@@ -49,6 +49,7 @@ input[type=date],input[type=number],input[type=text]{width:100%;padding:11px;fon
 .rthumb .x{position:absolute;top:2px;right:2px;background:rgba(0,0,0,.65);color:#fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/draft.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/favicon-32.png">
@@ -196,7 +197,7 @@ function submitForm(){
   return fields; };
   if(navigator.onLine===false){msg.className="msg err";msg.textContent="You’re offline right now — move to better signal and tap Submit again.";return;}btn.disabled=true;msg.className="msg ok";msg.textContent="Submitting...";
   var acct=msal_i.getActiveAccount()||msal_i.getAllAccounts()[0];
-  msal_i.acquireTokenSilent({scopes:[GRAPH_SCOPE],account:acct}).catch(function(){msal_i.acquireTokenRedirect({scopes:[GRAPH_SCOPE]});return new Promise(function(){});}).then(function(tok){ return uploadReceipts(tok.accessToken,its,function(k,n){msg.textContent="Uploading receipt "+k+" of "+n+"…";}).then(function(){ msg.textContent="Submitting…"; return vmPostRetry(GRAPH_ITEMS_URL,tok.accessToken,{fields:buildFields()}); }); }).then(function(){msg.className="msg ok";msg.textContent="Submitted. Sent to accounting.";btn.textContent="Submitted";}).catch(function(e){msg.className="msg err";msg.textContent="Could not submit yet ("+e.message+"). Move to better signal and tap Submit again — receipts already uploaded won't upload twice.";btn.disabled=false;});
+  msal_i.acquireTokenSilent({scopes:[GRAPH_SCOPE],account:acct}).catch(function(){msal_i.acquireTokenRedirect({scopes:[GRAPH_SCOPE]});return new Promise(function(){});}).then(function(tok){ return uploadReceipts(tok.accessToken,its,function(k,n){msg.textContent="Uploading receipt "+k+" of "+n+"…";}).then(function(){ msg.textContent="Submitting…"; return vmPostRetry(GRAPH_ITEMS_URL,tok.accessToken,{fields:buildFields()}); }); }).then(function(){msg.className="msg ok";msg.textContent="Submitted. Sent to accounting.";if(window.VMDraft)VMDraft.clear("vm_exp_draft_v1");btn.textContent="Submitted";}).catch(function(e){msg.className="msg err";msg.textContent="Could not submit yet ("+e.message+"). Move to better signal and tap Submit again — receipts already uploaded won't upload twice.";btn.disabled=false;});
 }
 E("submitBtn").onclick=submitForm;start();
 </script>
@@ -235,6 +236,18 @@ E("submitBtn").onclick=submitForm;start();
   var tmr=null; new MutationObserver(function(){ if(busy) return; clearTimeout(tmr); tmr=setTimeout(scan,30); }).observe(document.documentElement,{childList:true,subtree:true});
   if(document.readyState!=="loading") scan(); else document.addEventListener("DOMContentLoaded",scan);
   window.vmJobScan=scan;
+})();
+</script>
+<script>
+/* running draft — saved on this device until Submit */
+(function(){ var started=false; function go(){ if(started||!window.VMDraft) return; started=true; VMDraft.form({key:"vm_exp_draft_v1",
+    label:function(){ var t=0; items.forEach(function(it){t+=parseFloat(it.amount)||0;}); return items.length+" item"+(items.length===1?"":"s")+", $"+t.toFixed(2); },
+    extra:{get:function(){ return {t:formType,items:items.map(function(it){ return {date:it.date,project:it.project,code:it.code,desc:it.desc,receipt:it.receipt,amount:it.amount}; })}; },
+           set:function(x){ if(x.t) setType(x.t); if(Array.isArray(x.items)&&x.items.length){ items=x.items.map(function(it){ it.files=[]; return it; }); render(); } }},
+    files:{get:function(){ return items.map(function(it){ return (it.files||[]).map(function(f){ return {kind:f.kind,data:f.data,thumb:f.thumb,blob:f.blob,name:f.name,url:null}; }); }); },
+           set:function(L){ (L||[]).forEach(function(f,i){ if(items[i]) items[i].files=f||[]; }); render(); }}}); }
+  var _o=window.showApp; window.showApp=function(){ var r=_o.apply(this,arguments); setTimeout(go,300); return r; };
+  window.addEventListener("load",function(){ setTimeout(function(){ var app=document.getElementById("app"); if(app&&app.style.display!=="none") go(); },2500); });
 })();
 </script>
 <script src="/feedback.js" defer></script>

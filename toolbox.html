@@ -77,6 +77,7 @@ table.att td.y{color:var(--ok);font-weight:800}table.att td.n{color:#d1d5db}
 @media(max-width:520px){.crew{grid-template-columns:1fr}.talk{flex-wrap:wrap}.talk .b{width:100%;justify-content:stretch}.talk .b .btn{flex:1}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/draft.js"></script>
 <script src="/roles.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
@@ -398,7 +399,7 @@ E("sSubmit").onclick=async function(){
       Attendees:attendees().join("; "), AttendeeCount:attendees().length+OTHERS.length, Visitors:OTHERS.map(function(o){return o.name+(o.company?" ("+o.company+")":"");}).join("; "),
       Comments:E("sComments").value.trim(), SignatureFolder:folderUrl, LoginEmail:loginEmail, SubmittedAt:new Date().toLocaleString(), ReportHTML:buildReport(t,jv) });
     await gfetch(GRAPH+listId+"/items",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fields:f})});
-    m.className="msg ok"; m.textContent="Submitted. "+(attendees().length+OTHERS.length)+" people signed off on “"+t.Title+"”."; E("sSubmit").textContent="Submitted"; PEOPLE={}; OTHERS=[];
+    if(window.VMDraft)VMDraft.clear("vm_tbx_draft_v1"); TBX_DONE=true; m.className="msg ok"; m.textContent="Submitted. "+(attendees().length+OTHERS.length)+" people signed off on “"+t.Title+"”."; E("sSubmit").textContent="Submitted"; PEOPLE={}; OTHERS=[];
     setTimeout(function(){ closeAll(); window.scrollTo(0,0); },2500);
   }catch(e){ E("sSubmit").disabled=false; m.className="msg err"; m.textContent="Couldn't submit yet ("+e.message+"). Signatures are still on this screen — tap Submit again."; }
 };
@@ -519,6 +520,30 @@ async function loadAtt(){
   var tmr=null; new MutationObserver(function(){ if(busy) return; clearTimeout(tmr); tmr=setTimeout(scan,30); }).observe(document.documentElement,{childList:true,subtree:true});
   if(document.readyState!=="loading") scan(); else document.addEventListener("DOMContentLoaded",scan);
   window.vmJobScan=scan;
+})();
+</script>
+<script>
+/* running draft for a sign-off in progress (signatures included) — saved on this device until Submit */
+var TBX_DONE=false;
+(function(){ if(!window.VMDraft) return; var KEY="vm_tbx_draft_v1", ready=false, t=null;
+  function open(){ var el=E("signoff"); return CUR&&el&&el.style.display!=="none"; }
+  function save(){ if(!ready||TBX_DONE||!open()) return; if(!Object.keys(PEOPLE).length&&!OTHERS.length&&!E("sComments").value.trim()) return;
+    try{ localStorage.setItem(KEY,JSON.stringify({ts:Date.now(),talkId:String(CUR._id),title:CUR.Title,people:PEOPLE,others:OTHERS,mode:MODE,date:E("sDate").value,presenter:E("sPresenter").value,job:E("sJob").value,comments:E("sComments").value})); VMDraft.mark(); }catch(e){ VMDraft.toast("Too many signatures to keep a draft on this device — finish and submit."); } }
+  function later(){ clearTimeout(t); t=setTimeout(save,600); }
+  var _rc=window.renderCrew; window.renderCrew=function(){ var r=_rc.apply(this,arguments); later(); return r; };
+  var _os=window.openSignoff; window.openSignoff=function(x){ TBX_DONE=false; return _os.apply(this,arguments); };
+  document.addEventListener("input",function(e){ if(e.target.closest&&e.target.closest("#signoff")) later(); },true);
+  document.addEventListener("visibilitychange",function(){ if(document.visibilityState==="hidden") save(); });
+  var _st=window.start; window.start=async function(){ var r=await _st.apply(this,arguments); offer(); return r; };
+  var offered=false; window.addEventListener("load",function(){ setTimeout(function(){ if(!offered&&account) offer(); },5000); });
+  function offer(){ if(offered) return; offered=true; var d; try{ d=JSON.parse(localStorage.getItem(KEY)||"null"); }catch(e){} if(!d||!d.talkId){ ready=true; return; }
+    var n=Object.keys(d.people||{}).length+(d.others||[]).length;
+    VMDraft.prompt({title:"Continue your toolbox sign-off?",detail:"“"+(d.title||"Toolbox talk")+"” — "+n+" "+(n===1?"person":"people")+" so far, saved "+VMDraft.when(d.ts)+".",
+      onContinue:async function(){ var tk=TALKS.filter(function(x){return String(x._id)===d.talkId;})[0]; if(!tk){ await loadTalkById(d.talkId); tk=TALKS.filter(function(x){return String(x._id)===d.talkId;})[0]; }
+        if(!tk){ VMDraft.toast("That talk couldn't be found."); ready=true; return; }
+        openSignoff(tk); PEOPLE=d.people||{}; OTHERS=d.others||[]; E("sDate").value=d.date||E("sDate").value; E("sPresenter").value=d.presenter||E("sPresenter").value; E("sJob").value=d.job||""; E("sComments").value=d.comments||"";
+        setMode(d.mode||MODE); ready=true; VMDraft.mark(d.ts); },
+      onFresh:function(){ VMDraft.clear(KEY); ready=true; }}); }
 })();
 </script>
 <script src="/feedback.js" defer></script>

@@ -68,6 +68,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--vm);back
 .done{text-align:center;padding:24px 14px}.done .ic{font-size:44px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/draft.js"></script>
 <script src="/roles.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -302,7 +303,7 @@ E("submit").onclick=async function(){
   try{ var r=await gfetch(GRAPH+WU_ID+"/items",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fields:f})});
     try{ var k=await empKey(e); await gfetch(GRAPH+TALLY_ID+"/items",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fields:{Title:k,Level:LVL,IncidentDate:f.IncidentDate}})}); }catch(er){}
     LAST=Object.assign({_id:r.id,_by:loginEmail},f);
-    E("vNew").style.display="none"; E("vDone").style.display=""; E("doneTxt").textContent=LVL+" for "+e.name+" — "+CAT+". It's in the office's file now. Print a copy for the employee if they want one.";
+    if(window.VMDraft)VMDraft.clear("vm_wu_draft_v1");E("vNew").style.display="none"; E("vDone").style.display=""; E("doneTxt").textContent=LVL+" for "+e.name+" — "+CAT+". It's in the office's file now. Print a copy for the employee if they want one.";
     btn.disabled=false; E("msg").className="msg"; window.scrollTo(0,0);
   }catch(er){ btn.disabled=false; showMsg("msg","err","Didn't file ("+er.message+"). Nothing was lost — try again."); } };
 E("donePrint").onclick=function(){ if(LAST) printWU(LAST); };
@@ -380,6 +381,15 @@ function printWU(r){ var w=window.open("","_blank"); if(!w){ alert("Allow pop-up
     '<script>window.onload=function(){setTimeout(function(){window.print();},400);};<\/script></body></html>');
   w.document.close(); }
 window.addEventListener("keydown",function(e){ if(e.key==="Escape") E("rvModal").style.display="none"; });
+</script>
+<script>
+/* running draft — saved on this device until Submit */
+(function(){ var started=false; function go(){ if(started||!window.VMDraft) return; started=true; VMDraft.form({key:"vm_wu_draft_v1",root:"#vNew",label:function(){ var o=E("emp").selectedOptions[0]; return o&&E("emp").value!==""?o.textContent:""; },
+    extra:{get:function(){ return {cat:CAT,lvl:LVL,mode:EMODE}; },
+           set:function(x){ if(!x) return; [["cat",x.cat],["lvl",x.lvl],["empMode",x.mode]].forEach(function(p){ if(!p[1]) return; var b=E(p[0]).querySelector('[data-v="'+p[1]+'"]'); if(b) b.click(); }); }}}); }
+  var _o=window.start; window.start=function(){ var r=_o.apply(this,arguments); Promise.resolve(r).then(function(){ setTimeout(go,300); }); return r; };
+  window.addEventListener("load",function(){ setTimeout(function(){ var app=document.getElementById("app"); if(app&&app.style.display!=="none") go(); },2500); });
+})();
 </script>
 <script src="/feedback.js" defer></script>
 </body>

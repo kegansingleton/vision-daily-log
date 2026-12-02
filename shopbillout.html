@@ -81,6 +81,7 @@ table.h a{color:var(--vm);font-weight:700;text-decoration:none}
 @media(max-width:560px){.pr.px{grid-template-columns:1fr 1fr}.pr.duct{grid-template-columns:1fr 1fr 1fr}.pr .cn{grid-column:span 2}.cnt{grid-template-columns:1fr 1fr}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/draft.js"></script>
 <script src="/roles.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -517,7 +518,7 @@ E("saveBtn").onclick=async function(){
   E("saveBtn").disabled=true; msg.className="msg"; msg.textContent="Saving…";
   try{ var t=await getToken(), r=await fetch(GRAPH+BO_LIST+"/items",{method:"POST",headers:{Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify({fields:f})});
     if(!r.ok) throw new Error("HTTP "+r.status+" "+(await r.text()).slice(0,140));
-    E("form").classList.add("hide"); E("done").classList.remove("hide"); E("doneDetail").textContent=jn+" · "+phases.join(", ")+" · "+lines.length+" items · "+money(total)+" — sent to accounts payable"+(CUR_FT?" · "+CUR_FT.no+" marked billed":"");
+    if(window.VMDraft)VMDraft.clear("vm_bo_draft_v1");E("form").classList.add("hide"); E("done").classList.remove("hide"); E("doneDetail").textContent=jn+" · "+phases.join(", ")+" · "+lines.length+" items · "+money(total)+" — sent to accounts payable"+(CUR_FT?" · "+CUR_FT.no+" marked billed":"");
     if(CUR_FT&&FT_LIST&&FT_COLS.BilledOut){ try{ var t2=await getToken(); var bo=d+" · "+money(total)+" · "+loginName; await fetch(GRAPH+FT_LIST+"/items/"+CUR_FT.id+"/fields",{method:"PATCH",headers:{Authorization:"Bearer "+t2,"Content-Type":"application/json"},body:JSON.stringify({BilledOut:bo})}); var row=FT_ROWS.filter(function(x){return x._id===CUR_FT.id;})[0]; if(row) row.BilledOut=bo; }catch(e2){} }
   }catch(e){ E("saveBtn").disabled=false; msg.className="msg err"; msg.textContent="Couldn't save ("+e.message+"). Tap Submit again."; }
 };
@@ -577,6 +578,17 @@ E("mx").onclick=function(){ E("modal").style.display="none"; };
   var tmr=null; new MutationObserver(function(){ if(busy) return; clearTimeout(tmr); tmr=setTimeout(scan,30); }).observe(document.documentElement,{childList:true,subtree:true});
   if(document.readyState!=="loading") scan(); else document.addEventListener("DOMContentLoaded",scan);
   window.vmJobScan=scan;
+})();
+</script>
+<script>
+/* running draft — saved on this device until Submit */
+(function(){ var started=false; function go(){ if(started||!window.VMDraft) return; started=true; VMDraft.form({key:"vm_bo_draft_v1",root:"#form",skip:["scrap"],label:function(){ return [fabType,E("job")&&E("job").value].filter(Boolean).join(" — "); },
+    extra:{get:function(){ return {t:fabType,src:PSRC,steel:STEEL,duct:DUCT,pipe:PIPE,px:PX,bo:BO,extra:EXTRA,ft:CUR_FT}; },
+           set:function(x){ if(!x) return; STEEL=x.steel||STEEL; DUCT=x.duct||[]; PIPE=x.pipe||[]; PX=x.px||[]; BO=x.bo||{}; EXTRA=x.extra||[]; CUR_FT=x.ft||null;
+             if(x.src){ PSRC=x.src; E("srcSeg").querySelectorAll("button").forEach(function(b){ b.classList.toggle("on",b.getAttribute("data-s")===PSRC); });  E("pulledWrap").classList.toggle("hide",!/field/.test(PSRC)); }
+             setType(x.t||fabType); }}}); }
+  var _o=window.afterLogin; window.afterLogin=function(){ var r=_o.apply(this,arguments); Promise.resolve(r).then(function(){ setTimeout(go,300); }); return r; };
+  window.addEventListener("load",function(){ setTimeout(function(){ var app=document.getElementById("app"); if(app&&app.style.display!=="none") go(); },2500); });
 })();
 </script>
 <script src="/feedback.js" defer></script>

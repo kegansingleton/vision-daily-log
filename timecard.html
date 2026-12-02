@@ -133,6 +133,7 @@ select{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns=
 </div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/draft.js"></script>
 <script>
 /* ============ CONFIG ============ */
 var SITE_ID="visionmech.sharepoint.com,ccfe4256-b2bf-4a3b-8e37-50f8021bb3b2,acce7714-1643-4364-86e0-8641745e0281";
@@ -388,7 +389,7 @@ async function submit(){
       var r=await fetch(GRAPH+LIST.tc+"/items",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({fields:rows[i]})});
       if(r.ok)ok++; else {var er=await r.json();throw new Error((er.error&&er.error.message)||("HTTP "+r.status));}
     }
-    msg.className="msg ok"; msg.textContent="✓ Submitted "+ok+" time lines for "+crew.length+" crew on "+fmtDateText(iso)+". You can close this or enter another day.";
+    if(window.VMDraft)VMDraft.clear("vm_tc_draft_v1");msg.className="msg ok"; msg.textContent="✓ Submitted "+ok+" time lines for "+crew.length+" crew on "+fmtDateText(iso)+". You can close this or enter another day.";
     var fabSeen={}, fabList=[]; rows.forEach(function(r){ if(FAB_CODES[r.PhaseCode]){ var k=r.JobNo+"|"+r.PhaseCode; if(!fabSeen[k]){ fabSeen[k]=1; fabList.push({job:r.JobNo,phase:r.PhaseCode,name:FAB_CODES[r.PhaseCode]}); } } });
     entries=[]; addEntry(); renderEntries(); renderSummary();
     window.scrollTo({top:0,behavior:"smooth"});
@@ -432,6 +433,16 @@ async function submit(){
   var tmr=null; new MutationObserver(function(){ if(busy) return; clearTimeout(tmr); tmr=setTimeout(scan,30); }).observe(document.documentElement,{childList:true,subtree:true});
   if(document.readyState!=="loading") scan(); else document.addEventListener("DOMContentLoaded",scan);
   window.vmJobScan=scan;
+})();
+</script>
+<script>
+/* running draft — saved on this device until Submit */
+(function(){ var started=false; function go(){ if(started||!window.VMDraft) return; started=true; VMDraft.form({key:"vm_tc_draft_v1",root:"#main",skip:["crewSearch"],
+    label:function(){ return Object.keys(crewSel).length+" crew, "+entries.length+" line"+(entries.length===1?"":"s"); },
+    extra:{get:function(){ return {crew:crewSel,entries:entries}; },
+           set:function(x){ if(!x) return; crewSel=x.crew||{}; entries=(x.entries&&x.entries.length)?x.entries:entries; entries.forEach(function(en){ if(en.id>=eid) eid=en.id+1; }); saveCrew(); renderCrew(); renderChips(); renderEntries(); renderSummary(); }}}); }
+  var _o=window.initUI; window.initUI=function(){ var r=_o.apply(this,arguments); setTimeout(go,300); return r; };
+  window.addEventListener("load",function(){ setTimeout(function(){ var app=document.getElementById("main"); if(app&&app.style.display==="block") go(); },2500); });
 })();
 </script>
 <script src="/feedback.js" defer></script>

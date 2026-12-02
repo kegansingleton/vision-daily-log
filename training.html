@@ -38,6 +38,8 @@ textarea{min-height:70px;resize:vertical}
 .msg.ok{background:var(--okbg);color:var(--ok);display:block}.msg.err{background:#fde8e8;color:#b91c1c;display:block}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/report.js"></script>
+<script src="/draft.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/favicon-32.png">
@@ -123,7 +125,14 @@ function chips(){var n=Object.keys(sel).length;E("count").textContent=n+" select
 function showApp(a){E("gate").style.display="none";E("app").style.display="block";E("foot").style.display="block";E("who").textContent=a.username||"";loginEmail=a.username||"";if(!E("instructor").value)E("instructor").value=(a.name||"").trim();if(!E("tDate").value)E("tDate").value=today();E("crewSearch").oninput=function(){renderCrew(E("crewSearch").value);};loadCrew();loadJobPicks();}
 function start(){msal_i.handleRedirectPromise().then(function(resp){RTOKEN=(resp&&resp.accessToken)?resp.accessToken:null;var a=msal_i.getAllAccounts()[0];if(a){msal_i.setActiveAccount(a);showApp(a);}}).catch(function(e){E("gateMsg").textContent="Sign-in problem: "+String(e);});}
 E("signin").onclick=function(){msal_i.loginRedirect({scopes:["openid","profile","email",GRAPH_SCOPE]});};
-function buildText(a){var L=["VISION MECHANICAL - TRAINING SIGN-IN","========================================","Topic: "+a.topic,"Date: "+a.tDate,"Instructor: "+a.instructor,"Location: "+a.loc,"","Attendees ("+a.attendees.length+"):"];a.attendees.forEach(function(n,i){L.push("  "+(i+1)+". "+n);});if(a.notes){L.push("");L.push("Notes: "+a.notes);}L.push("");L.push("Submitted: "+a.submittedAt+" by "+a.loginEmail);L.push("========================================");return L.join("\n");}
+function buildPlain(a){var L=["VISION MECHANICAL - TRAINING SIGN-IN","========================================","Topic: "+a.topic,"Date: "+a.tDate,"Instructor: "+a.instructor,"Location: "+a.loc,"","Attendees ("+a.attendees.length+"):"];a.attendees.forEach(function(n,i){L.push("  "+(i+1)+". "+n);});if(a.notes){L.push("");L.push("Notes: "+a.notes);}L.push("");L.push("Submitted: "+a.submittedAt+" by "+a.loginEmail);L.push("========================================");return L.join("\n");}
+function buildText(a){ var R=window.VMRep; if(!R) return buildPlain(a);
+  return R.doc({title:"Training Sign-In Sheet",
+    info:[["Topic",a.topic],["Date",R.nice(a.tDate)],["Instructor",a.instructor],["Location",a.loc],["Attendees",String(a.attendees.length)]],
+    sections:[{h:"Attendees",html:R.table({cols:["#","Name"],rows:a.attendees.map(function(n,i){return [String(i+1),n];})})},
+              {h:"Notes",text:a.notes}],
+    sign:{label:"Instructor signature",name:a.instructor},
+    foot:"Submitted "+a.submittedAt+" by "+a.loginEmail+" \u00b7 dailylog.visionmech.net"}); }
 function submitSheet(){
   var msg=E("msg"),btn=E("submitBtn");
   if(!E("topic").value.trim()){msg.className="msg err";msg.textContent="Enter the training topic";return;}
@@ -134,7 +143,7 @@ function submitSheet(){
   var a={topic:E("topic").value.trim(),tDate:E("tDate").value,instructor:E("instructor").value.trim(),loc:E("loc").value.trim(),attendees:names,notes:E("notes").value.trim(),loginEmail:loginEmail,submittedAt:new Date().toLocaleString()};
   var fields={Title:a.tDate+" | "+a.topic,Topic:a.topic,TrainingDate:a.tDate+"T12:00:00Z",TrainingDateText:a.tDate,Instructor:a.instructor,Location:a.loc,Attendees:JSON.stringify(a.attendees),AttendeeCount:a.attendees.length,Notes:a.notes,SubmittedBy:a.loginEmail,SubmittedAt:a.submittedAt,ReportText:buildText(a)};
   if(navigator.onLine===false){msg.className="msg err";msg.textContent="You’re offline right now — move to better signal and tap Submit again.";return;}btn.disabled=true;msg.className="msg ok";msg.textContent="Submitting sign-in sheet...";
-  tok().then(function(t){return vmPostRetry(GRAPH_ITEMS_URL,t.accessToken,{fields:fields});}).then(function(){msg.className="msg ok";msg.textContent="Submitted. Training recorded with "+names.length+" attendees.";btn.textContent="Submitted";}).catch(function(e){msg.className="msg err";msg.textContent="Could not submit yet ("+e.message+"). Move to better signal and tap Submit again.";btn.disabled=false;});
+  tok().then(function(t){return vmPostRetry(GRAPH_ITEMS_URL,t.accessToken,{fields:fields});}).then(function(){if(window.VMDraft)VMDraft.clear("vm_trn_draft_v1");msg.className="msg ok";msg.textContent="Submitted. Training recorded with "+names.length+" attendees.";btn.textContent="Submitted";}).catch(function(e){msg.className="msg err";msg.textContent="Could not submit yet ("+e.message+"). Move to better signal and tap Submit again.";btn.disabled=false;});
 }
 E("submitBtn").onclick=submitSheet;start();
 </script>
@@ -173,6 +182,15 @@ E("submitBtn").onclick=submitSheet;start();
   var tmr=null; new MutationObserver(function(){ if(busy) return; clearTimeout(tmr); tmr=setTimeout(scan,30); }).observe(document.documentElement,{childList:true,subtree:true});
   if(document.readyState!=="loading") scan(); else document.addEventListener("DOMContentLoaded",scan);
   window.vmJobScan=scan;
+})();
+</script>
+<script>
+/* running draft — saved on this device until Submit */
+(function(){ var started=false; function go(){ if(started||!window.VMDraft) return; started=true; VMDraft.form({key:"vm_trn_draft_v1",label:function(){return E("topic").value;},
+    extra:{get:function(){ return Object.keys(sel).map(function(i){return crew[i]&&crew[i].name;}).filter(Boolean); },
+           set:function(names){ var n=0,t=setInterval(function(){ n++; if(crew.length){ clearInterval(t); sel={}; crew.forEach(function(c,i){ if(names.indexOf(c.name)>-1) sel[i]=true; }); renderCrew(""); } else if(n>40) clearInterval(t); },500); }}}); }
+  var _o=window.showApp; window.showApp=function(){ var r=_o.apply(this,arguments); setTimeout(go,300); return r; };
+  window.addEventListener("load",function(){ setTimeout(function(){ var app=document.getElementById("app"); if(app&&app.style.display!=="none") go(); },2500); });
 })();
 </script>
 <script src="/feedback.js" defer></script>

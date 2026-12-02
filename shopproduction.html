@@ -39,6 +39,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--vm);outline:none}
 .footer{text-align:center;font-size:11px;color:var(--muted);margin-top:20px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/draft.js"></script>
 <script src="/roles.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -338,7 +339,7 @@ E("logBtn").onclick=async function(){
   try{ var token=await getToken();
     var r=await fetch(GRAPH+SHOP+"/items",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({fields:fields})});
     if(!r.ok) throw new Error("HTTP "+r.status+" "+(await r.text()).slice(0,160));
-    E("form").className="card hide";
+    E("form").className="card hide";if(window.VMDraft)VMDraft.clear("vm_fab_draft_v1");
     var rt=(curHours>0)?(" ("+(Math.round(output/curHours*10)/10)+" "+RATEUNIT[fabType]+")"):" (rate fills in once hours post)";
     E("doneDetail").textContent=jn+" · "+phase+" · "+output+" "+OUTLABEL[fabType].toLowerCase()+rt;
     E("done").className="card done";
@@ -387,6 +388,14 @@ E("newRun").onclick=function(){
   var tmr=null; new MutationObserver(function(){ if(busy) return; clearTimeout(tmr); tmr=setTimeout(scan,30); }).observe(document.documentElement,{childList:true,subtree:true});
   if(document.readyState!=="loading") scan(); else document.addEventListener("DOMContentLoaded",scan);
   window.vmJobScan=scan;
+})();
+</script>
+<script>
+/* running draft — saved on this device until Submit */
+(function(){ var started=false; function go(){ if(started||!window.VMDraft) return; var q=new URLSearchParams(location.search); if(q.get("ft")||q.get("job")) return; started=true; VMDraft.form({key:"vm_fab_draft_v1",root:"#form",label:function(){ return [fabType,E("job").value].filter(Boolean).join(" — "); },
+    extra:{get:function(){return fabType;},set:function(x){ if(x&&x!==fabType) setType(x); }}}); }
+  var _o=window.afterLogin; window.afterLogin=function(){ var r=_o.apply(this,arguments); Promise.resolve(r).then(function(){ setTimeout(go,300); }); return r; };
+  window.addEventListener("load",function(){ setTimeout(function(){ var app=document.getElementById("app"); if(app&&app.style.display!=="none") go(); },2500); });
 })();
 </script>
 <script src="/feedback.js" defer></script>

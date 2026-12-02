@@ -44,6 +44,7 @@ textarea{min-height:80px;resize:vertical}
 .hint{font-size:12px;color:var(--mut);margin-top:6px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/draft.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/favicon-32.png">
@@ -201,7 +202,7 @@ function submitReport(){
   var fields={Title:a.tDate+" | "+a.receivedBy+" | "+a.items.slice(0,40),TransmittalDate:a.tDate+"T12:00:00Z",FromPerson:a.fromPerson,ReceivedBy:a.receivedBy,PartyType:a.partyType,JobProject:a.jobProject,ItemsTransmitted:a.items,LeftAtHandedTo:a.leftAt,Notes:a.notes,SubmittedBy:a.loginEmail,SubmittedAt:a.submittedAt,ReportText:printHTML(a,sig),ReceivedCompany:a.receivedCo,ReceivedSigned:sig?"Yes":"No"};
   if(navigator.onLine===false){msg.className="msg err";msg.textContent="You’re offline right now — move to better signal and tap Submit again.";return;}btn.disabled=true;msg.className="msg ok";msg.textContent="Submitting transmittal...";
   var acct=msal_i.getActiveAccount()||msal_i.getAllAccounts()[0];
-  msal_i.acquireTokenSilent({scopes:[GRAPH_SCOPE],account:acct}).catch(function(){msg.className="msg ok";msg.textContent="Confirming your sign-in…";msal_i.acquireTokenRedirect({scopes:[GRAPH_SCOPE]});return new Promise(function(){});}).then(async function(tok){ var pm=await pmFor(a.jobProject); fields.PMName=pm.name; fields.PMEmail=pm.email||"reports@visionmech.net"; a._pm=pm; return vmPostRetry(GRAPH_ITEMS_URL,tok.accessToken,{fields:fields});}).then(function(){LAST_A=a;msg.className="msg ok";msg.textContent="Submitted. A PDF is on its way to "+(a._pm&&a._pm.email?a._pm.name+" (PM)":"reports@visionmech.net")+". Tap Print for a paper copy.";btn.textContent="Submitted";}).catch(function(e){msg.className="msg err";msg.textContent="Could not submit yet ("+e.message+"). Move to better signal and tap Submit again.";btn.disabled=false;});
+  msal_i.acquireTokenSilent({scopes:[GRAPH_SCOPE],account:acct}).catch(function(){msg.className="msg ok";msg.textContent="Confirming your sign-in…";msal_i.acquireTokenRedirect({scopes:[GRAPH_SCOPE]});return new Promise(function(){});}).then(async function(tok){ var pm=await pmFor(a.jobProject); fields.PMName=pm.name; fields.PMEmail=pm.email||"reports@visionmech.net"; a._pm=pm; return vmPostRetry(GRAPH_ITEMS_URL,tok.accessToken,{fields:fields});}).then(function(){if(window.VMDraft)VMDraft.clear("vm_tr_draft_v1");LAST_A=a;msg.className="msg ok";msg.textContent="Submitted. A PDF is on its way to "+(a._pm&&a._pm.email?a._pm.name+" (PM)":"reports@visionmech.net")+". Tap Print for a paper copy.";btn.textContent="Submitted";}).catch(function(e){msg.className="msg err";msg.textContent="Could not submit yet ("+e.message+"). Move to better signal and tap Submit again.";btn.disabled=false;});
 }
 E("submitBtn").onclick=submitReport;start();
 </script>
@@ -240,6 +241,15 @@ E("submitBtn").onclick=submitReport;start();
   var tmr=null; new MutationObserver(function(){ if(busy) return; clearTimeout(tmr); tmr=setTimeout(scan,30); }).observe(document.documentElement,{childList:true,subtree:true});
   if(document.readyState!=="loading") scan(); else document.addEventListener("DOMContentLoaded",scan);
   window.vmJobScan=scan;
+})();
+</script>
+<script>
+/* running draft — saved on this device until Submit */
+(function(){ var started=false; function go(){ if(started||!window.VMDraft) return; started=true; VMDraft.form({key:"vm_tr_draft_v1",label:function(){return [E("jobProject").value,E("receivedBy").value].filter(Boolean).join(" — ");},
+    extra:{get:function(){return partyType;},set:function(x){partyType=x||"";renderParties();}},
+    files:{get:function(){return photos.slice();},set:function(L){ photos.length=0; (L||[]).forEach(function(p){photos.push(p);}); renderThumbs(); }}}); }
+  var _o=window.showApp; window.showApp=function(){ var r=_o.apply(this,arguments); setTimeout(go,300); return r; };
+  window.addEventListener("load",function(){ setTimeout(function(){ var app=document.getElementById("app"); if(app&&app.style.display!=="none") go(); },2500); });
 })();
 </script>
 <script src="/feedback.js" defer></script>

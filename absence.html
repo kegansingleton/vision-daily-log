@@ -38,6 +38,8 @@ textarea{min-height:90px;resize:vertical}
 .msg.ok{background:var(--okbg);color:var(--ok);display:block}.msg.err{background:#fde8e8;color:#b91c1c;display:block}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/report.js"></script>
+<script src="/draft.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/favicon-32.png">
@@ -102,7 +104,14 @@ function renderTypes(){var h="";TYPES.forEach(function(t){h+='<div class="opt'+(
 function showApp(a){E("gate").style.display="none";E("app").style.display="block";E("foot").style.display="block";E("who").textContent=a.username||"";loginEmail=a.username||"";if(!E("empName").value)E("empName").value=(a.name||"").trim();renderTypes();}
 function start(){msal_i.handleRedirectPromise().then(function(){var a=msal_i.getAllAccounts()[0];if(a){msal_i.setActiveAccount(a);showApp(a);}}).catch(function(e){E("gateMsg").textContent="Sign-in problem: "+String(e);});}
 E("signin").onclick=function(){msal_i.loginRedirect({scopes:["openid","profile","email",GRAPH_SCOPE]});};
-function buildText(a){return ["VISION MECHANICAL - ABSENCE / SICK REQUEST","========================================","Employee: "+a.empName+"  (#"+a.empNum+")","Department: "+a.dept,"Manager: "+a.manager,"Type: "+a.absType,"Dates: "+a.dFrom+" to "+a.dTo,"","Reason: "+a.reason,"","Status: Pending manager approval","Submitted: "+a.submittedAt+" by "+a.loginEmail,"========================================"].join("\n");}
+function buildPlain(a){return ["VISION MECHANICAL - ABSENCE / SICK REQUEST","========================================","Employee: "+a.empName+"  (#"+a.empNum+")","Department: "+a.dept,"Manager: "+a.manager,"Type: "+a.absType,"Dates: "+a.dFrom+" to "+a.dTo,"","Reason: "+a.reason,"","Status: Pending manager approval","Submitted: "+a.submittedAt+" by "+a.loginEmail,"========================================"].join("\n");}
+function buildText(a){ var R=window.VMRep; if(!R) return buildPlain(a);
+  var days=""; try{ var d1=new Date(a.dFrom+"T12:00:00"), d2=new Date((a.dTo||a.dFrom)+"T12:00:00"); var n=Math.round((d2-d1)/864e5)+1; if(n>0) days=n+" day"+(n===1?"":"s"); }catch(e){}
+  return R.doc({title:"Absence / Sick Request",
+    info:[["Employee",a.empName+(a.empNum?" (#"+a.empNum+")":"")],["Type",a.absType],["Department",a.dept],["Manager",a.manager],["From",R.nice(a.dFrom)],["To",R.nice(a.dTo)],["Length",days],["Status","Pending manager approval"]],
+    sections:[{h:"Reason",text:a.reason}],
+    sign:{label:"Manager approval",name:""},
+    foot:"Submitted "+a.submittedAt+" by "+a.loginEmail+" \u00b7 dailylog.visionmech.net"}); }
 function submitReq(){
   var msg=E("msg"),btn=E("submitBtn");
   if(!E("empName").value.trim()){msg.className="msg err";msg.textContent="Enter employee name";return;}
@@ -113,9 +122,16 @@ function submitReq(){
   var fields={Title:a.empName+" | "+a.absType+" | "+a.dFrom,EmployeeName:a.empName,EmployeeNumber:a.empNum,Department:a.dept,Manager:a.manager,AbsenceType:a.absType,DateFrom:a.dFrom+"T12:00:00Z",DateFromText:a.dFrom,DateTo:a.dTo+"T12:00:00Z",DateToText:a.dTo,Reason:a.reason,ApprovalStatus:"Pending",SubmittedBy:a.loginEmail,SubmittedAt:a.submittedAt,ReportText:buildText(a)};
   if(navigator.onLine===false){msg.className="msg err";msg.textContent="You’re offline right now — move to better signal and tap Submit again.";return;}btn.disabled=true;msg.className="msg ok";msg.textContent="Submitting request...";
   var acct=msal_i.getActiveAccount()||msal_i.getAllAccounts()[0];
-  msal_i.acquireTokenSilent({scopes:[GRAPH_SCOPE],account:acct}).catch(function(){msal_i.acquireTokenRedirect({scopes:[GRAPH_SCOPE]});return new Promise(function(){});}).then(function(tok){return vmPostRetry(GRAPH_ITEMS_URL,tok.accessToken,{fields:fields});}).then(function(){msg.className="msg ok";msg.textContent="Submitted. Your request has been sent for approval.";btn.textContent="Submitted";}).catch(function(e){msg.className="msg err";msg.textContent="Could not submit yet ("+e.message+"). Move to better signal and tap Submit again.";btn.disabled=false;});
+  msal_i.acquireTokenSilent({scopes:[GRAPH_SCOPE],account:acct}).catch(function(){msal_i.acquireTokenRedirect({scopes:[GRAPH_SCOPE]});return new Promise(function(){});}).then(function(tok){return vmPostRetry(GRAPH_ITEMS_URL,tok.accessToken,{fields:fields});}).then(function(){if(window.VMDraft)VMDraft.clear("vm_abs_draft_v1");msg.className="msg ok";msg.textContent="Submitted. Your request has been sent for approval.";btn.textContent="Submitted";}).catch(function(e){msg.className="msg err";msg.textContent="Could not submit yet ("+e.message+"). Move to better signal and tap Submit again.";btn.disabled=false;});
 }
 E("submitBtn").onclick=submitReq;start();
+</script>
+<script>
+/* running draft — saved on this device until Submit */
+(function(){ var started=false; function go(){ if(started||!window.VMDraft) return; started=true; VMDraft.form({key:"vm_abs_draft_v1",extra:{get:function(){return absType;},set:function(x){absType=x||"";renderTypes();}}}); }
+  var _o=window.showApp; window.showApp=function(){ var r=_o.apply(this,arguments); setTimeout(go,300); return r; };
+  window.addEventListener("load",function(){ setTimeout(function(){ var app=document.getElementById("app"); if(app&&app.style.display!=="none") go(); },2500); });
+})();
 </script>
 <script src="/feedback.js" defer></script>
 </body>

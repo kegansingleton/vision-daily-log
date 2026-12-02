@@ -86,6 +86,8 @@ border-bottom:1px solid var(--line);padding-bottom:5px;margin:0 0 8px}
 .hide{display:none!important}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/report.js"></script>
+<script src="/draft.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/favicon-32.png">
@@ -338,7 +340,7 @@ speak(spoken);
 var dailyPhotos=[];
 function dScale(img,max,q){var w=img.width,h=img.height;if(w>h&&w>max){h=Math.round(h*max/w);w=max;}else if(h>=w&&h>max){w=Math.round(w*max/h);h=max;}var c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);return c.toDataURL("image/jpeg",q);}
 function dAddFiles(files){Array.prototype.forEach.call(files,function(file){if(!/^image\//.test(file.type))return;var reader=new FileReader();reader.onload=function(e){var img=new Image();img.onload=function(){dailyPhotos.push({full:dScale(img,1600,0.8),thumb:dScale(img,280,0.5),url:null});dRenderThumbs();};img.src=e.target.result;};reader.readAsDataURL(file);});}
-function dRenderThumbs(){var el=E('dthumbs');if(!el)return;var h="";dailyPhotos.forEach(function(p,i){h+='<div class="thumb"><img src="'+p.thumb+'"><div class="x" data-i="'+i+'">&times;</div></div>';});el.innerHTML=h;el.querySelectorAll(".x").forEach(function(x){x.onclick=function(){dailyPhotos.splice(parseInt(x.getAttribute("data-i"),10),1);dRenderThumbs();};});var hint=E('dphotohint');if(hint)hint.textContent=dailyPhotos.length?(dailyPhotos.length+" photo"+(dailyPhotos.length>1?"s":"")+" added"):"";}
+function dRenderThumbs(){setTimeout(function(){saveDraft(false,true);},0);var el=E('dthumbs');if(!el)return;var h="";dailyPhotos.forEach(function(p,i){h+='<div class="thumb"><img src="'+p.thumb+'"><div class="x" data-i="'+i+'">&times;</div></div>';});el.innerHTML=h;el.querySelectorAll(".x").forEach(function(x){x.onclick=function(){dailyPhotos.splice(parseInt(x.getAttribute("data-i"),10),1);dRenderThumbs();};});var hint=E('dphotohint');if(hint)hint.textContent=dailyPhotos.length?(dailyPhotos.length+" photo"+(dailyPhotos.length>1?"s":"")+" added"):"";}
 function buildInput(q){
 var v=answers[q.id];
 switch(q.type){
@@ -439,8 +441,11 @@ answers[q.id]=v;
 idx++;
 rebuildVisible();
 render();
+saveDraft(false,true);
 }
-function back(){ if(idx>0){ idx--; render(); } }
+function back(){ if(idx>0){ grabCurrent(); idx--; render(); saveDraft(false,true); } }
+/* keep whatever is typed on the current question, without validating it */
+function grabCurrent(){ try{ if(idx<visible.length&&!E('qcard').classList.contains('hide')){ var q=QUESTIONS[visible[idx]], v=collect(q); if(!isEmpty(q,v)) answers[q.id]=v; } }catch(e){} }
 
 /* ---------- Review & Output ---------- */
 function showReview(){
@@ -458,16 +463,41 @@ var val=answers[q.id];
 if(Array.isArray(val)) val=val.join(', ');
 if(q.type==='confirm') val=val?'Certified':'';
 var empty=val===''||val===undefined||val===null;
-h+='<div class="rev-item"><div class="k">'+esc(q.label.replace(/\?.*/,'?'))+'</div>'+
+h+='<div class="rev-item" data-q="'+q.id+'" title="Tap to change" style="cursor:pointer"><div class="k">'+esc(q.label.replace(/\?.*/,'?'))+'</div>'+
 '<div class="v '+(empty?'empty':'')+'">'+(empty?'--':esc(String(val)))+'</div></div>';
 });
 h+='</div>';
 });
-E('reviewBody').innerHTML=h;
-E('outText').value=buildText();
+E('reviewBody').innerHTML='<div style="font-size:12.5px;color:#6b7280;margin-bottom:4px">Tap any line to add or change it.</div>'+h;
+E('reviewBody').querySelectorAll('[data-q]').forEach(function(r){ r.onclick=function(){ var id=r.getAttribute('data-q'); rebuildVisible(); for(var k=0;k<visible.length;k++){ if(QUESTIONS[visible[k]].id===id){ idx=k; render(); window.scrollTo(0,0); return; } } }; });
+E('outText').value=buildPlain();
+saveDraft(false,true);
 }
 
 function buildText(){
+var a=answers, R=window.VMRep;
+if(!R) return buildPlain();
+var J=function(v){return Array.isArray(v)?v.join(", "):v;};
+return R.doc({title:"Daily Field Log",
+ info:[["Date",R.nice(a.date)],["Project",a.project],["Foreman / super",a.foreman],["Submitted by",a.submittedBy],["Craft",J(a.craft)],["Activity status",a.actStatus]],
+ sections:[
+  {h:"Site conditions",rows:[["Weather",a.weather],["Temperature",a.temp],["Weather impacted work",a.weatherImpact],["Impact detail",a.weatherImpactDetail]]},
+  {h:"Crew & labor",rows:[["Crew on site",a.crew],["Total workers",a.crewCount],["Regular man-hours",a.regHours],["Overtime man-hours",a.otHours],["Labor notes",a.laborNotes]]},
+  {h:"Work performed",rows:[["Work performed",a.activities],["Areas / locations",a.location],["Quantities installed",a.quantities]]},
+  {h:"Equipment & materials",rows:[["Equipment",a.equipment],["Deliveries received",a.deliveries],["Shortages / backorders",a.shortages]]},
+  {h:"Other parties on site",rows:[["Subcontractors",a.subs],["Visitors / inspectors",a.visitors]]},
+  {h:"Safety",rows:[["Toolbox talk held",a.toolbox],["Safety topic",a.toolboxTopic],["Incidents / near misses",a.incidents],["Safety notes",a.safetyNotes]]},
+  {h:"Quality & inspections",rows:[["Inspections / tests",a.inspections],["Quality issues / rework",a.quality]]},
+  {h:"Challenges & delays",rows:[["Status",a.chalStatus],["Escalated to",a.escalatedTo],["Challenges / delays",a.challenges],["Cause",a.delayCause],["Directed / out-of-scope work",a.directed]]},
+  {h:"Look ahead",rows:[["Status",a.lookStatus],["Next-day plan",a.lookAhead]]},
+  {h:"Notes",rows:[["Additional notes",a.notes]]},
+  {h:"Photos",html:dailyPhotos.length?R.photos(dailyPhotos.slice(0,8),PHOTO_FOLDER_URL)+(dailyPhotos.length>8?'<div style="font-size:12px;color:#6b7280">+'+(dailyPhotos.length-8)+' more in the photo folder</div>':''):""}
+ ],
+ sign:{name:a.signature,label:"Foreman / superintendent signature",certified:!!a.certify},
+ foot:"Submitted "+new Date().toLocaleString()+(loginEmail?" by "+loginEmail:"")+" \u00b7 dailylog.visionmech.net"});
+}
+
+function buildPlain(){
 var a=answers; var L=[];
 function line(k,v){ if(v===undefined||v===null||v===''||(Array.isArray(v)&&!v.length))return; L.push(k+": "+(Array.isArray(v)?v.join(', '):v)); }
 L.push("VISION MECHANICAL - DAILY FIELD LOG");
@@ -551,9 +581,31 @@ var MSAL_CONFIG={auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority
 var msalInstance=new msal.PublicClientApplication(MSAL_CONFIG);
 /* ---------- Draft persistence: a redirect sign-in must never lose a filled-in log ---------- */
 var DRAFT_KEY="dfl_draft_v1";
-function saveDraft(){ try{ localStorage.setItem(DRAFT_KEY, JSON.stringify({answers:answers, resume:true, ts:Date.now()})); }catch(e){} }
-function clearDraft(){ try{ localStorage.removeItem(DRAFT_KEY); }catch(e){} }
-function restoreDraft(){ try{ var raw=localStorage.getItem(DRAFT_KEY); if(!raw) return false; var d=JSON.parse(raw); if(d&&d.answers){ for(var k in d.answers){ answers[k]=d.answers[k]; } return !!d.resume; } }catch(e){} return false; }
+/* Running draft: saved on this device after every question, every photo, and whenever the app is closed or put away.
+   resume:true = mid-submit (sign-in redirect) — go straight back to Submit. */
+var DRAFT_READY=false;
+function hasContent(){ for(var k in answers){ var v=answers[k]; if(k==="submittedBy"||k==="date") continue; if(v!==""&&v!=null&&!(Array.isArray(v)&&!v.length)) return true; } return dailyPhotos.length>0; }
+function saveDraft(resume,quiet){ if(resume===undefined) resume=true; if(!resume&&!DRAFT_READY) return;
+  if(!resume&&!hasContent()) return;
+  try{ localStorage.setItem(DRAFT_KEY, JSON.stringify({answers:answers, resume:!!resume, idx:idx, ts:Date.now(), photoFolder:PHOTO_FOLDER, photoFolderUrl:PHOTO_FOLDER_URL})); }catch(e){}
+  if(window.VMDraft){ VMDraft.idb.set(DRAFT_KEY+"_photos", dailyPhotos.slice()); VMDraft.mark(); } }
+function clearDraft(){ try{ localStorage.removeItem(DRAFT_KEY); }catch(e){} if(window.VMDraft){ VMDraft.idb.del(DRAFT_KEY+"_photos"); VMDraft.clear(DRAFT_KEY); } }
+function readDraft(){ try{ var raw=localStorage.getItem(DRAFT_KEY); return raw?JSON.parse(raw):null; }catch(e){ return null; } }
+function loadDraft(d){ for(var k in answers) delete answers[k]; for(var k2 in d.answers){ answers[k2]=d.answers[k2]; }
+  if(d.photoFolder){ PHOTO_FOLDER=d.photoFolder; PHOTO_FOLDER_URL=d.photoFolderUrl||null; }
+  return (window.VMDraft?VMDraft.idb.get(DRAFT_KEY+"_photos"):Promise.resolve(null)).then(function(ph){ if(Array.isArray(ph)){ dailyPhotos.length=0; ph.forEach(function(p){ dailyPhotos.push(p); }); } }); }
+function restoreDraft(){ var d=readDraft(); if(d&&d.answers&&d.resume){ for(var k in d.answers){ answers[k]=d.answers[k]; } if(d.photoFolder){ PHOTO_FOLDER=d.photoFolder; PHOTO_FOLDER_URL=d.photoFolderUrl||null; } return true; } return false; }
+function offerDraft(){ var d=readDraft(); if(!d||!d.answers){ DRAFT_READY=true; render(); return; }
+  var td=today(), stale=d.answers.date&&d.answers.date<td, pj=d.answers.project||"";
+  var nice=function(x){ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(x||""); return m?new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString([], {weekday:"short",month:"numeric",day:"numeric"}):x; };
+  render();
+  VMDraft.prompt({title:stale?("You have an unsubmitted daily from "+nice(d.answers.date)):"Continue today's daily?",
+    detail:(pj?pj+" — ":"")+"last saved "+VMDraft.when(d.ts)+"."+(stale?" Finish and submit it (it will be marked late), or start fresh.":" Pick up where you left off and keep adding through the day."),
+    onContinue:function(){ loadDraft(d).then(function(){ idx=(typeof d.idx==="number")?d.idx:0; rebuildVisible(); if(idx>visible.length) idx=visible.length; DRAFT_READY=true; render(); VMDraft.mark(d.ts); }); },
+    onFresh:function(){ clearDraft(); DRAFT_READY=true; render(); }});
+}
+document.addEventListener("visibilitychange",function(){ if(document.visibilityState==="hidden"){ grabCurrent(); saveDraft(false,true); } });
+window.addEventListener("pagehide",function(){ grabCurrent(); saveDraft(false,true); });
 function hideGate(){var g=E("authGate");if(g)g.style.display="none";}
 function startAuth(){
 msalInstance.handleRedirectPromise().then(function(resp){
@@ -563,7 +615,8 @@ if(!acct){ msalInstance.loginRedirect({scopes:["openid","profile","email",GRAPH_
 msalInstance.setActiveAccount(acct);
 loginEmail=acct.username||"";
 hideGate();
-if(restoreDraft()){ idx=999; render(); var m=E('okMsg'); if(m){ m.style.color=""; m.textContent="You're signed in — tap Submit to file your log."; } }
+if(restoreDraft()){ DRAFT_READY=true; loadDraft(readDraft()).then(function(){ idx=999; render(); var m=E('okMsg'); if(m){ m.style.color=""; m.textContent="You're signed in — tap Submit to file your log."; } }); }
+else if(window.VMDraft){ offerDraft(); }
 else { render(); }
 loadJobs();
 }).catch(function(e){
@@ -654,7 +707,7 @@ E('nextBtn').onclick=next;
 E('backBtn').onclick=back;
 E('replay').onclick=function(e){ e.preventDefault(); var qi=visible[idx]; if(qi!=null) speak(QUESTIONS[qi].label.replace(/[*]/g,'')); };
 E('copyBtn').onclick=function(){
-var t=E('outText');
+var t=E('outText'); t.value=buildPlain();
 if(navigator.clipboard&&navigator.clipboard.writeText){
 navigator.clipboard.writeText(t.value).then(function(){E('okMsg').textContent="Copied to clipboard.";})
 .catch(function(){ t.select(); document.execCommand('copy'); E('okMsg').textContent="Copied."; });
@@ -669,7 +722,7 @@ var acct=msalInstance.getActiveAccount()||msalInstance.getAllAccounts()[0];
 msalInstance.acquireTokenSilent({scopes:[GRAPH_SCOPE],account:acct}).then(function(tok){
 uploadPhotos(tok.accessToken,function(i,n){ msg.textContent="Uploading photo "+i+" of "+n+"…"; }).then(function(){ msg.textContent="Saving your log to SharePoint..."; return postLog(tok.accessToken); }).then(function(){
 msg.style.color="#15803d";msg.textContent="Submitted. Your daily log has been filed to SharePoint. Tap \u201cStart New Log\u201d to file another.";
-btn.textContent="Submitted"; clearDraft();
+btn.textContent="Submitted"; clearDraft(); DRAFT_READY=false;
 }).catch(function(e){
 msg.style.color="#b8462b";msg.textContent="Couldn't submit yet ("+e.message+"). Your entry is saved — move to better signal and tap Submit again, or tap Copy and email it to "+REPORTS_TO+" as a backup.";
 btn.disabled=false;
@@ -682,7 +735,7 @@ msalInstance.acquireTokenRedirect({scopes:[GRAPH_SCOPE]});
 });
 };
 E('editBtn').onclick=function(){ idx=visible.length-1; render(); };
-E('newBtn').onclick=function(){ if(confirm("Start a new blank log? Current entries will be cleared.")){ for(var k in answers) delete answers[k]; dailyPhotos.length=0; PHOTO_FOLDER=null; PHOTO_FOLDER_URL=null; clearDraft(); var sb=E('emailBtn'); if(sb){ sb.disabled=false; sb.textContent="\u2709 Submit Log"; } var m=E('okMsg'); if(m) m.textContent=""; idx=0; render(); } };
+E('newBtn').onclick=function(){ if(confirm("Start a new blank log? Current entries will be cleared.")){ for(var k in answers) delete answers[k]; dailyPhotos.length=0; PHOTO_FOLDER=null; PHOTO_FOLDER_URL=null; clearDraft(); DRAFT_READY=true; var sb=E('emailBtn'); if(sb){ sb.disabled=false; sb.textContent="\u2709 Submit Log"; } var m=E('okMsg'); if(m) m.textContent=""; idx=0; render(); } };
 E('voiceOn').onchange=function(){ if(!E('voiceOn').checked&&window.speechSynthesis) window.speechSynthesis.cancel(); };
 
 document.addEventListener('keydown',function(e){

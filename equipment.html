@@ -155,7 +155,7 @@ async function openReport(s){
   var p=s.split("|"), kind=p[0], id=p[1]; E("modal").style.display="block"; E("mbody").innerHTML="Loading report…";
   try{ var f=(await gget(GRAPH+(kind==="su"?SU_ID:SV_LIST)+"/items/"+id+"?$expand=fields")).fields||{};
     if(kind==="su"&&f.ReportHTML) E("mbody").innerHTML=f.ReportHTML;
-    else if(f.ReportText) E("mbody").innerHTML='<pre>'+esc(f.ReportText)+'</pre>';
+    else if(f.ReportText) E("mbody").innerHTML=/^\s*</.test(f.ReportText)?f.ReportText:'<pre>'+esc(f.ReportText)+'</pre>';
     else E("mbody").innerHTML='<p>No stored report text for this entry.</p>';
   }catch(e){ E("mbody").textContent="Couldn't load the report ("+e.message+")."; }
 }

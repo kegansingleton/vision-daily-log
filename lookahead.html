@@ -86,6 +86,8 @@ border-bottom:1px solid var(--line);padding-bottom:5px;margin:0 0 8px}
 .hide{display:none!important}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/report.js"></script>
+<script src="/draft.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/favicon-32.png">
@@ -310,7 +312,7 @@ speak(spoken);
 
 var dailyPhotos=[];
 function dAddFiles(files){Array.prototype.forEach.call(files,function(file){if(!/^image\//.test(file.type))return;var reader=new FileReader();reader.onload=function(e){var img=new Image();img.onload=function(){var max=900,w=img.width,h=img.height;if(w>h&&w>max){h=Math.round(h*max/w);w=max;}else if(h>=w&&h>max){w=Math.round(w*max/h);h=max;}var c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);dailyPhotos.push(c.toDataURL("image/jpeg",0.55));dRenderThumbs();};img.src=e.target.result;};reader.readAsDataURL(file);});}
-function dRenderThumbs(){var el=E('dthumbs');if(!el)return;var h="";dailyPhotos.forEach(function(p,i){h+='<div class="thumb"><img src="'+p+'"><div class="x" data-i="'+i+'">&times;</div></div>';});el.innerHTML=h;el.querySelectorAll(".x").forEach(function(x){x.onclick=function(){dailyPhotos.splice(parseInt(x.getAttribute("data-i"),10),1);dRenderThumbs();};});var hint=E('dphotohint');if(hint)hint.textContent=dailyPhotos.length?(dailyPhotos.length+" photo"+(dailyPhotos.length>1?"s":"")+" added"):"";}
+function dRenderThumbs(){setTimeout(function(){saveDraft(false,true);},0);var el=E('dthumbs');if(!el)return;var h="";dailyPhotos.forEach(function(p,i){h+='<div class="thumb"><img src="'+p+'"><div class="x" data-i="'+i+'">&times;</div></div>';});el.innerHTML=h;el.querySelectorAll(".x").forEach(function(x){x.onclick=function(){dailyPhotos.splice(parseInt(x.getAttribute("data-i"),10),1);dRenderThumbs();};});var hint=E('dphotohint');if(hint)hint.textContent=dailyPhotos.length?(dailyPhotos.length+" photo"+(dailyPhotos.length>1?"s":"")+" added"):"";}
 function buildInput(q){
 var v=answers[q.id];
 switch(q.type){
@@ -411,8 +413,10 @@ answers[q.id]=v;
 idx++;
 rebuildVisible();
 render();
+saveDraft(false,true);
 }
-function back(){ if(idx>0){ idx--; render(); } }
+function back(){ if(idx>0){ grabCurrent(); idx--; render(); saveDraft(false,true); } }
+function grabCurrent(){ try{ if(idx<visible.length&&!E('qcard').classList.contains('hide')){ var q=QUESTIONS[visible[idx]], v=collect(q); if(!isEmpty(q,v)) answers[q.id]=v; } }catch(e){} }
 
 /* ---------- Review & Output ---------- */
 function showReview(){
@@ -430,16 +434,35 @@ var val=answers[q.id];
 if(Array.isArray(val)) val=val.join(', ');
 if(q.type==='confirm') val=val?'Certified':'';
 var empty=val===''||val===undefined||val===null;
-h+='<div class="rev-item"><div class="k">'+esc(q.label.replace(/\?.*/,'?'))+'</div>'+
+h+='<div class="rev-item" data-q="'+q.id+'" title="Tap to change" style="cursor:pointer"><div class="k">'+esc(q.label.replace(/\?.*/,'?'))+'</div>'+
 '<div class="v '+(empty?'empty':'')+'">'+(empty?'--':esc(String(val)))+'</div></div>';
 });
 h+='</div>';
 });
-E('reviewBody').innerHTML=h;
-E('outText').value=buildText();
+E('reviewBody').innerHTML='<div style="font-size:12.5px;color:#6b7280;margin-bottom:4px">Tap any line to add or change it.</div>'+h;
+E('reviewBody').querySelectorAll('[data-q]').forEach(function(r){ r.onclick=function(){ var id=r.getAttribute('data-q'); rebuildVisible(); for(var k=0;k<visible.length;k++){ if(QUESTIONS[visible[k]].id===id){ idx=k; render(); window.scrollTo(0,0); return; } } }; });
+E('outText').value=buildPlain();
+saveDraft(false,true);
 }
 
 function buildText(){
+var a=answers, R=window.VMRep;
+if(!R) return buildPlain();
+return R.doc({title:"2-Week Look-Ahead",
+ info:[["Week of",R.nice(a.weekOf)],["Project",a.project],["Foreman / super",a.foreman],["Submitted by",a.submittedBy],["Status",a.status]],
+ sections:[
+  {h:"Areas of work",rows:[["Week 1",a.areasW1],["Week 2",a.areasW2]]},
+  {h:"Materials needed",rows:[["Week 1",a.materialsW1],["Week 2",a.materialsW2]]},
+  {h:"Manpower requests",rows:[["Week 1",a.manpowerW1],["Week 2",a.manpowerW2]]},
+  {h:"Hurdles & needs",rows:[["Needs solved",a.hurdles]]},
+  {h:"Drawings & notes",rows:[["Drawing notes",a.drawingNotes],["Photos",a.drawings],["Additional notes",a.notes]]},
+  {h:"Drawings & photos",html:dailyPhotos.length?dailyPhotos.map(function(p){return '<img src="'+p+'" style="max-width:100%;margin:6px 0;border:1px solid #d1d5db;border-radius:4px">';}).join(""):""}
+ ],
+ sign:{name:a.signature,label:"Foreman / superintendent signature",certified:!!a.certify},
+ foot:"Submitted "+new Date().toLocaleString()+(typeof loginEmail!=="undefined"&&loginEmail?" by "+loginEmail:"")+" \u00b7 dailylog.visionmech.net"});
+}
+
+function buildPlain(){
 var a=answers; var L=[];
 function line(k,v){ if(v===undefined||v===null||v===''||(Array.isArray(v)&&!v.length))return; L.push(k+": "+(Array.isArray(v)?v.join(', '):v)); }
 L.push("VISION MECHANICAL - 2-WEEK LOOK-AHEAD");
@@ -487,9 +510,24 @@ var MSAL_CONFIG={auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority
 var msalInstance=new msal.PublicClientApplication(MSAL_CONFIG);
 /* ---------- Draft persistence: a redirect sign-in must never lose a filled-in log ---------- */
 var DRAFT_KEY="la2w_draft_v1";
-function saveDraft(){ try{ localStorage.setItem(DRAFT_KEY, JSON.stringify({answers:answers, resume:true, ts:Date.now()})); }catch(e){} }
-function clearDraft(){ try{ localStorage.removeItem(DRAFT_KEY); }catch(e){} }
-function restoreDraft(){ try{ var raw=localStorage.getItem(DRAFT_KEY); if(!raw) return false; var d=JSON.parse(raw); if(d&&d.answers){ for(var k in d.answers){ answers[k]=d.answers[k]; } return !!d.resume; } }catch(e){} return false; }
+var DRAFT_READY=false;
+function hasContent(){ for(var k in answers){ var v=answers[k]; if(k==="submittedBy"||k==="weekOf") continue; if(v!==""&&v!=null&&!(Array.isArray(v)&&!v.length)) return true; } return dailyPhotos.length>0; }
+function saveDraft(resume,quiet){ if(resume===undefined) resume=true; if(!resume&&!DRAFT_READY) return; if(!resume&&!hasContent()) return;
+  try{ localStorage.setItem(DRAFT_KEY, JSON.stringify({answers:answers, resume:!!resume, idx:idx, ts:Date.now()})); }catch(e){}
+  if(window.VMDraft){ VMDraft.idb.set(DRAFT_KEY+"_photos", dailyPhotos.slice()); VMDraft.mark(); } }
+function clearDraft(){ try{ localStorage.removeItem(DRAFT_KEY); }catch(e){} if(window.VMDraft){ VMDraft.idb.del(DRAFT_KEY+"_photos"); VMDraft.clear(DRAFT_KEY); } }
+function readDraft(){ try{ var raw=localStorage.getItem(DRAFT_KEY); return raw?JSON.parse(raw):null; }catch(e){ return null; } }
+function loadDraft(d){ for(var k in answers) delete answers[k]; for(var k2 in d.answers){ answers[k2]=d.answers[k2]; }
+  return (window.VMDraft?VMDraft.idb.get(DRAFT_KEY+"_photos"):Promise.resolve(null)).then(function(ph){ if(Array.isArray(ph)){ dailyPhotos.length=0; ph.forEach(function(p){ dailyPhotos.push(p); }); } }); }
+function restoreDraft(){ var d=readDraft(); if(d&&d.answers&&d.resume){ for(var k in d.answers){ answers[k]=d.answers[k]; } return true; } return false; }
+function offerDraft(){ var d=readDraft(); if(!d||!d.answers){ DRAFT_READY=true; render(); return; }
+  render();
+  VMDraft.prompt({title:"Continue your look-ahead?",detail:(d.answers.project?d.answers.project+" — ":"")+"last saved "+VMDraft.when(d.ts)+". Pick up where you left off.",
+    onContinue:function(){ loadDraft(d).then(function(){ idx=(typeof d.idx==="number")?d.idx:0; rebuildVisible(); if(idx>visible.length) idx=visible.length; DRAFT_READY=true; render(); VMDraft.mark(d.ts); }); },
+    onFresh:function(){ clearDraft(); DRAFT_READY=true; render(); }});
+}
+document.addEventListener("visibilitychange",function(){ if(document.visibilityState==="hidden"){ grabCurrent(); saveDraft(false,true); } });
+window.addEventListener("pagehide",function(){ grabCurrent(); saveDraft(false,true); });
 function hideGate(){var g=E("authGate");if(g)g.style.display="none";}
 function startAuth(){
 msalInstance.handleRedirectPromise().then(function(resp){
@@ -499,7 +537,8 @@ if(!acct){ msalInstance.loginRedirect({scopes:["openid","profile","email",GRAPH_
 msalInstance.setActiveAccount(acct);
 loginEmail=acct.username||"";
 hideGate();
-if(restoreDraft()){ idx=999; render(); var m=E('okMsg'); if(m){ m.style.color=""; m.textContent="You're signed in — tap Submit to file your log."; } }
+if(restoreDraft()){ DRAFT_READY=true; loadDraft(readDraft()).then(function(){ idx=999; render(); var m=E('okMsg'); if(m){ m.style.color=""; m.textContent="You're signed in — tap Submit to file your log."; } }); }
+else if(window.VMDraft){ offerDraft(); }
 else { render(); }
 loadJobs();
 }).catch(function(e){
@@ -585,7 +624,7 @@ E('nextBtn').onclick=next;
 E('backBtn').onclick=back;
 E('replay').onclick=function(e){ e.preventDefault(); var qi=visible[idx]; if(qi!=null) speak(QUESTIONS[qi].label.replace(/[*]/g,'')); };
 E('copyBtn').onclick=function(){
-var t=E('outText');
+var t=E('outText'); t.value=buildPlain();
 if(navigator.clipboard&&navigator.clipboard.writeText){
 navigator.clipboard.writeText(t.value).then(function(){E('okMsg').textContent="Copied to clipboard.";})
 .catch(function(){ t.select(); document.execCommand('copy'); E('okMsg').textContent="Copied."; });
@@ -600,7 +639,7 @@ var acct=msalInstance.getActiveAccount()||msalInstance.getAllAccounts()[0];
 msalInstance.acquireTokenSilent({scopes:[GRAPH_SCOPE],account:acct}).then(function(tok){
 postLog(tok.accessToken).then(function(){
 msg.style.color="#15803d";msg.textContent="Submitted. Your daily log has been filed to SharePoint. Tap \u201cStart New Log\u201d to file another.";
-btn.textContent="Submitted"; clearDraft();
+btn.textContent="Submitted"; clearDraft(); DRAFT_READY=false;
 }).catch(function(e){
 msg.style.color="#b8462b";msg.textContent="Couldn't submit yet ("+e.message+"). Your entry is saved — move to better signal and tap Submit again, or tap Copy and email it to "+REPORTS_TO+" as a backup.";
 btn.disabled=false;
@@ -613,7 +652,7 @@ msalInstance.acquireTokenRedirect({scopes:[GRAPH_SCOPE]});
 });
 };
 E('editBtn').onclick=function(){ idx=visible.length-1; render(); };
-E('newBtn').onclick=function(){ if(confirm("Start a new blank log? Current entries will be cleared.")){ for(var k in answers) delete answers[k]; dailyPhotos.length=0; clearDraft(); var sb=E('emailBtn'); if(sb){ sb.disabled=false; sb.textContent="\u2709 Submit Log"; } var m=E('okMsg'); if(m) m.textContent=""; idx=0; render(); } };
+E('newBtn').onclick=function(){ if(confirm("Start a new blank log? Current entries will be cleared.")){ for(var k in answers) delete answers[k]; dailyPhotos.length=0; clearDraft(); DRAFT_READY=true; var sb=E('emailBtn'); if(sb){ sb.disabled=false; sb.textContent="\u2709 Submit Log"; } var m=E('okMsg'); if(m) m.textContent=""; idx=0; render(); } };
 E('voiceOn').onchange=function(){ if(!E('voiceOn').checked&&window.speechSynthesis) window.speechSynthesis.cancel(); };
 
 document.addEventListener('keydown',function(e){

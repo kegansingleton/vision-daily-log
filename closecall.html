@@ -46,6 +46,8 @@ table.dt{border-collapse:collapse;width:100%;font-size:14px}table.dt td{padding:
 .lnk{background:none;border:none;color:var(--vm);font-weight:700;font-size:13px;cursor:pointer;padding:4px 0}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/report.js"></script>
+<script src="/draft.js"></script>
 <script src="/roles.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -144,7 +146,14 @@ function today(){return new Date().toISOString().slice(0,10);}
 function showApp(a){E("gate").style.display="none";E("app").style.display="block";E("foot").style.display="block";E("who").textContent=a.username||"";loginEmail=a.username||"";if(!E("worker").value)E("worker").value=(a.name||"").trim();if(!E("ccDate").value)E("ccDate").value=today();loadJobPicks();checkAdmin(a);}
 function start(){msal_i.handleRedirectPromise().then(function(resp){RTOKEN=(resp&&resp.accessToken)?resp.accessToken:null;var a=msal_i.getAllAccounts()[0];if(a){msal_i.setActiveAccount(a);showApp(a);}}).catch(function(e){E("gateMsg").textContent="Sign-in problem: "+String(e);});}
 E("signin").onclick=function(){msal_i.loginRedirect({scopes:["openid","profile","email",GRAPH_SCOPE]});};
-function buildText(a){var L=["VISION MECHANICAL - SAFETY CLOSE-CALL REPORT","========================================","Worker: "+a.worker,"Date: "+a.ccDate,"Supervisor: "+a.sup,"Jobsite: "+a.site,"","-- INJURY --","Type: "+a.injType+"   Body part: "+a.bodyPart,"Details: "+a.injDetails,"","-- INCIDENT / CLOSE-CALL --","Type: "+a.accType,"Details: "+a.incDetails,"","Submitted: "+a.submittedAt+" by "+a.loginEmail,"========================================"];return L.join("\n");}
+function buildPlain(a){var L=["VISION MECHANICAL - SAFETY CLOSE-CALL REPORT","========================================","Worker: "+a.worker,"Date: "+a.ccDate,"Supervisor: "+a.sup,"Jobsite: "+a.site,"","-- INJURY --","Type: "+a.injType+"   Body part: "+a.bodyPart,"Details: "+a.injDetails,"","-- INCIDENT / CLOSE-CALL --","Type: "+a.accType,"Details: "+a.incDetails,"","Submitted: "+a.submittedAt+" by "+a.loginEmail,"========================================"];return L.join("\n");}
+function buildText(a){ var R=window.VMRep; if(!R) return buildPlain(a);
+  return R.doc({title:"Safety Close-Call Report",
+    info:[["Worker",a.worker],["Date",R.nice(a.ccDate)],["Supervisor",a.sup],["Jobsite",a.site],["Report type",a.kind]],
+    sections:[{h:"Injury",rows:[["Type of injury",a.injType],["Body part",a.bodyPart],["Details",a.injDetails]]},
+              {h:"Incident / close call",rows:[["Type",a.accType],["What happened",a.incDetails]]}],
+    sign:{label:"Reviewed by (safety)",name:""},
+    foot:"Submitted "+a.submittedAt+" by "+a.loginEmail+" \u00b7 dailylog.visionmech.net"}); }
 function submitReport(){
   var msg=E("msg"),btn=E("submitBtn");
   if(!E("worker").value.trim()){msg.className="msg err";msg.textContent="Enter worker name";return;}
@@ -159,7 +168,7 @@ function submitReport(){
   var fields={Title:a.ccDate+" | "+a.worker+" | "+a.kind,WorkerName:a.worker,CloseCallDate:a.ccDate+"T12:00:00Z",CloseCallDateText:a.ccDate,SupervisorName:a.sup,Jobsite:a.site,ReportKind:a.kind,InjuryType:a.injType,BodyPart:a.bodyPart,InjuryDetails:a.injDetails,AccidentType:a.accType,IncidentDetails:a.incDetails,SubmittedBy:a.loginEmail,SubmittedAt:a.submittedAt,ReportText:buildText(a)};
   if(navigator.onLine===false){msg.className="msg err";msg.textContent="You’re offline right now — move to better signal and tap Submit again.";return;}btn.disabled=true;msg.className="msg ok";msg.textContent="Submitting report...";
   var acct=msal_i.getActiveAccount()||msal_i.getAllAccounts()[0];
-  msal_i.acquireTokenSilent({scopes:[GRAPH_SCOPE],account:acct}).catch(function(){msal_i.acquireTokenRedirect({scopes:[GRAPH_SCOPE]});return new Promise(function(){});}).then(function(tok){return vmPostRetry(GRAPH_ITEMS_URL,tok.accessToken,{fields:fields});}).then(function(){msg.className="msg ok";msg.textContent="Submitted. Thank you for reporting.";btn.textContent="Submitted";}).catch(function(e){msg.className="msg err";msg.textContent="Could not submit yet ("+e.message+"). Move to better signal and tap Submit again.";btn.disabled=false;});
+  msal_i.acquireTokenSilent({scopes:[GRAPH_SCOPE],account:acct}).catch(function(){msal_i.acquireTokenRedirect({scopes:[GRAPH_SCOPE]});return new Promise(function(){});}).then(function(tok){return vmPostRetry(GRAPH_ITEMS_URL,tok.accessToken,{fields:fields});}).then(function(){if(window.VMDraft)VMDraft.clear("vm_cc_draft_v1");msg.className="msg ok";msg.textContent="Submitted. Thank you for reporting.";btn.textContent="Submitted";}).catch(function(e){msg.className="msg err";msg.textContent="Could not submit yet ("+e.message+"). Move to better signal and tap Submit again.";btn.disabled=false;});
 }
 E("submitBtn").onclick=submitReport;
 /* ===== Turned-in reports: everyone sees their own; admins (site owners) see all + review =====
@@ -286,6 +295,13 @@ start();
   var tmr=null; new MutationObserver(function(){ if(busy) return; clearTimeout(tmr); tmr=setTimeout(scan,30); }).observe(document.documentElement,{childList:true,subtree:true});
   if(document.readyState!=="loading") scan(); else document.addEventListener("DOMContentLoaded",scan);
   window.vmJobScan=scan;
+})();
+</script>
+<script>
+/* running draft — saved on this device until Submit */
+(function(){ var started=false; function go(){ if(started||!window.VMDraft) return; started=true; VMDraft.form({key:"vm_cc_draft_v1",root:"#formView",label:function(){return E("worker").value;}}); }
+  var _o=window.showApp; window.showApp=function(){ var r=_o.apply(this,arguments); setTimeout(go,300); return r; };
+  window.addEventListener("load",function(){ setTimeout(function(){ var app=document.getElementById("app"); if(app&&app.style.display!=="none") go(); },2500); });
 })();
 </script>
 <script src="/feedback.js" defer></script>

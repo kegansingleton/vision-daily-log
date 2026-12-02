@@ -242,7 +242,7 @@ function renderReports(elId,rows,listId,bodyField,isHtml,cols){
   E(elId).querySelectorAll(".viewbtn").forEach(function(b){ b.onclick=async function(){ var i=b.getAttribute("data-i"), dr=E(elId+"-d"+i), box=E(elId+"-t"+i), show=dr.style.display==="none";
     dr.style.display=show?"table-row":"none"; b.textContent=show?"Hide":"View";
     if(show&&!box.getAttribute("data-ok")){ try{ var t=await getToken(); var j=await fetch(GRAPH+listId+"/items/"+rows[i].id+"?$expand=fields($select="+bodyField+")",{headers:{Authorization:"Bearer "+t}}).then(function(x){return x.json();});
-      var body=(j.fields&&j.fields[bodyField])||""; box.innerHTML=body?(isHtml?body:'<pre style="white-space:pre-wrap;font-family:inherit;margin:0">'+esc(body)+'</pre>'):"(no detail saved)"; box.setAttribute("data-ok","1"); }catch(e){ box.textContent="Could not load ("+(e.message||e)+")."; } } }; });
+      var body=(j.fields&&j.fields[bodyField])||""; box.innerHTML=body?((isHtml||/^\s*</.test(body))?body:'<pre style="white-space:pre-wrap;font-family:inherit;margin:0">'+esc(body)+'</pre>'):"(no detail saved)"; box.setAttribute("data-ok","1"); }catch(e){ box.textContent="Could not load ("+(e.message||e)+")."; } } }; });
 }
 async function loadSvc(){
   try{ var rows=await getMineBy(SVC_LIST,"WorkDate","SubmittedBy",iso(addDays(new Date(),-120)),"WorkDate,JobNo,JobName,ServiceStatus,LaborHours,OvertimeHours,SubmittedBy");

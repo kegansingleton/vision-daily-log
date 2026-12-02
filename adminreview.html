@@ -63,6 +63,7 @@ table.list tr.open td{background:#fdf2f1}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
 <script src="/roles.js"></script>
+<script src="/report.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/favicon-32.png">
@@ -258,7 +259,10 @@ function svcText(f,o,who){
   L.push("");L.push("Signed: "+(f.ForemanSignature||""));L.push("Submitted: "+(f.SubmittedAt||"")+" by "+(f.SubmittedBy||""));
   L.push("Corrected: "+new Date().toLocaleString()+" by "+who);
   L.push("========================================");
-  return {text:L.join("\n"),reg:reg,ot:ot};
+  var txt=L.join("\n");
+  if(window.VMRep&&VMRep.service) txt=VMRep.service({date:date,jobNo:f.JobNo,jobName:f.JobName,phase:f.PhaseCode,status:f.ServiceStatus,tech:f.Technician,reason:f.ReasonForCall,work:f.WorkPerformed,labor:o.labor,materials:o.materials,refrigerant:o.refrigerant,filters:o.filters,reg:reg,ot:ot,
+    mfr:f.Manufacturer,model:f.Model,serial:f.SerialNumber,belt:[f.BeltQty?f.BeltQty+" x":"",f.BeltSize,f.BeltType?"("+f.BeltType+")":""].filter(Boolean).join(" "),dataPlate:f.DataPlatePhoto,photoFolder:f.PhotoFolder,sig:f.ForemanSignature,submitted:(f.SubmittedAt||"")+" by "+(f.SubmittedBy||""),corrected:new Date().toLocaleString()+" by "+who});
+  return {text:txt,reg:reg,ot:ot};
 }
 async function openDetail(id){
   var tab=TAB, box=E("detail"); if(!box) return;
@@ -275,7 +279,7 @@ async function openDetail(id){
       else inp='<input type="text" data-c="'+c.name+'" value="'+esc(val)+'">';
       return '<div class="fld"><label>'+esc(c.displayName||c.name)+'</label>'+inp+'</div>'; }).join("");
     var body=f[tab.body]||"";
-    var prev=body?(tab.html?body:'<pre>'+esc(body)+'</pre>'):'<span style="color:#9ca3af">(no report text saved)</span>';
+    var prev=body?((tab.html||/^\s*</.test(body))?body:'<pre>'+esc(body)+'</pre>'):'<span style="color:#9ca3af">(no report text saved)</span>';
     if(tab.k==="fb"){ prev+='<p style="font-size:12px;color:#6b7280">'+(f.PageUrl?'<a href="'+esc(f.PageUrl)+'" target="_blank">'+esc(f.PageUrl)+'</a><br>':'')+esc(f.Device||"")+'</p>'+(f.Screenshot&&/^data:image\//.test(f.Screenshot)?'<img src="'+f.Screenshot+'" style="max-width:100%;border:1px solid #e5e7eb;border-radius:8px">':''); }
     var bodyEdit=(!tab.html && tab.names[tab.body] && tab.k!=="svc")?'<div class="fld" style="margin-top:10px"><label>Edit report text</label><textarea data-c="'+tab.body+'" style="min-height:200px">'+esc(body)+'</textarea></div>':'';
     var liBox=""; if(tab.k==="svc"){ var pl=parseLI(f.LineItems); CURREC.li=JSON.stringify(pl.v); CURREC.liBad=pl.bad; liBox='<h4 style="margin-top:14px">Labor &amp; materials</h4>'+liHtml(pl.v,pl.bad,f.LineItems)+'<div class="note">Saving rebuilds the report (and the printout) from these rows and the fields above.</div>'; }
@@ -294,7 +298,7 @@ async function openDetail(id){
 }
 /* ===== Print: the report as it stands now (with corrections), plus the record's fields ===== */
 function printRecord(){ var rec=CURREC, tab=TAB; if(!rec) return; var f=rec.f, body=f[tab.body]||"";
-  var rep=body?(tab.html?body:'<pre style="white-space:pre-wrap;font-family:inherit">'+esc(body)+'</pre>'):'';
+  var rep=body?((tab.html||/^\s*</.test(body))?body:'<pre style="white-space:pre-wrap;font-family:inherit">'+esc(body)+'</pre>'):'';
   var rows=rec.cols.filter(function(c){ var v=f[c.name]; return v!=null&&v!==""&&c.name!==tab.body; }).map(function(c){ var v=f[c.name];
     if(c.dateTime) v=d10(v); else if(c.boolean||typeof v==="boolean") v=v?"Yes":"No"; return '<tr><td>'+esc(c.displayName||c.name)+'</td><td>'+esc(v)+'</td></tr>'; }).join("");
   var edited=rec.j&&rec.j.createdDateTime&&rec.j.lastModifiedDateTime&&(new Date(rec.j.lastModifiedDateTime)-new Date(rec.j.createdDateTime)>120000);
@@ -329,7 +333,7 @@ async function save(id,box,orig){
     if(!r.ok) throw new Error("HTTP "+r.status+" "+(await r.text()).slice(0,160));
     var row=ROWS.filter(function(x){return x.id===id;})[0]; if(row) Object.keys(patch).forEach(function(k){ row.f[k]=patch[k]; });
     if(rec){ Object.keys(patch).forEach(function(k){ rec.f[k]=patch[k]; }); if(patch[bodyCol]!==undefined&&tab.html){ var pv=box.querySelector(".preview"); if(pv) pv.innerHTML=patch[bodyCol]; }
-      if(tab.k==="svc"){ rec.li=JSON.stringify(readLI(box)); rec.liBad=false; var er=box.querySelector(".lierr"); if(er) er.remove(); if(patch.ReportText){ var pv2=box.querySelector(".preview"); if(pv2) pv2.innerHTML='<pre>'+esc(patch.ReportText)+'</pre>'; } } }
+      if(tab.k==="svc"){ rec.li=JSON.stringify(readLI(box)); rec.liBad=false; var er=box.querySelector(".lierr"); if(er) er.remove(); if(patch.ReportText){ var pv2=box.querySelector(".preview"); if(pv2) pv2.innerHTML=/^\s*</.test(patch.ReportText)?patch.ReportText:'<pre>'+esc(patch.ReportText)+'</pre>'; } } }
     var nf=Object.keys(patch).filter(function(k){return k!==bodyCol||!tab.html;}).length;
     m.style.color="#15803d"; m.textContent="Saved "+nf+" change"+(nf>1?"s":"")+"."+(fixed?" Report updated to match.":"");
     Object.keys(patch).forEach(function(k){ var el=box.querySelector('[data-c="'+k+'"]'); if(el){ orig[k]=el.value; el.parentNode.classList.remove("chg"); } });
