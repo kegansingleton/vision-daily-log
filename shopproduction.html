@@ -128,6 +128,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--vm);outline:none}
     <label class="f">Notes (optional)</label>
     <textarea id="notes" rows="2" placeholder="Anything worth noting…"></textarea>
 
+    <div id="dupBox" style="display:none;margin:12px 0 0;border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.45"></div>
     <button class="submit" id="logBtn">Log run</button>
     <div class="msg" id="msg"></div>
   </div>
@@ -186,7 +187,7 @@ async function afterLogin(acct){
   if(!ok){ document.body.innerHTML='<div class="denied"><h2>Not authorized</h2><p>Shop Fab Run is limited to shop staff — tick <b>Shop access</b> in Employee Setup. Signed in as <b>'+esc(loginEmail)+'</b>.</p></div>'; return; }
   E("app").style.display="block"; E("who").textContent=loginName;
   E("rundate").value=todayISO();
-  setType("Sheet Metal"); loadJobs().then(applyPrefill);
+  setType("Sheet Metal"); loadJobs().then(applyPrefill).then(function(){ loadRuns(); });
   try{ var t=await getToken(); var c=await fetch(GRAPH+SHOP+"/columns?$select=name,readOnly",{headers:{Authorization:"Bearer "+t}}).then(function(r){return r.json();}); SHOP_COLS={}; (c.value||[]).forEach(function(x){ if(!x.readOnly) SHOP_COLS[x.name]=1; }); }catch(e){ SHOP_COLS=null; }
 }
 function autoEmail(name){ var p=String(name||"").trim().split(/\s+/).filter(Boolean); if(!p.length) return ""; var fi=(p[0][0]||"").toLowerCase(), ln=p[p.length-1].toLowerCase().replace(/[^a-z0-9]/g,""); return (fi&&ln)?(fi+ln+"@visionmech.net"):""; }
@@ -256,6 +257,35 @@ function fillPhases(){
   showGroup(); showJoin(); lookupHours();
 }
 
+/* ===== Duplicate check: flag a run that matches one already logged =====
+   Red  = same job, phase, date and amount (and same material / pipe size) — almost surely a repeat.
+   Amber = other runs already logged for the same job, phase and date — check before adding. */
+var RUNS=null, RUNS_LOADING=null;
+function loadRuns(){ if(RUNS_LOADING) return RUNS_LOADING;
+  var from=new Date(); from.setDate(from.getDate()-120); var f=from.toISOString().slice(0,10);
+  RUNS_LOADING=pull(SHOP,"RunDate,FabType,JobNo,PhaseCode,Output,Material,PipeSize,Liner,LoggedBy,Notes,Created","fields/RunDate ge '"+f+"T00:00:00Z'")
+    .catch(function(){ return pull(SHOP,"RunDate,FabType,JobNo,PhaseCode,Output,Material,PipeSize,Liner,LoggedBy,Notes,Created"); })
+    .then(function(r){ RUNS=r||[]; checkDup(); return RUNS; }).catch(function(){ RUNS=[]; });
+  return RUNS_LOADING; }
+function curMaterial(){ if(fabType==="Sheet Metal") return E("material").value||""; if(fabType==="Pipe"&&E("phase").value==="1810"&&E("pipejoin").value) return "Steel — "+E("pipejoin").value.toLowerCase(); return ""; }
+var DUP={exact:[],same:[]};
+function checkDup(){ var box=E("dupBox"); DUP={exact:[],same:[]};
+  if(!RUNS){ box.style.display="none"; return DUP; }
+  var jn=E("job").value, ph=E("phase").value, dt=E("rundate").value, out=parseFloat(E("output").value), mat=curMaterial(), ps=(E("pipesize").value||"").trim().toLowerCase();
+  if(!jn||!ph||!dt){ box.style.display="none"; return DUP; }
+  RUNS.forEach(function(r){ if(String(r.JobNo||"")!==jn||String(r.PhaseCode||"")!==ph||String(r.RunDate||"").slice(0,10)!==dt) return;
+    var same=(out>0&&Math.abs((parseFloat(r.Output)||0)-out)<0.001) && (!mat||!r.Material||r.Material===mat) && (!ps||!r.PipeSize||String(r.PipeSize).trim().toLowerCase()===ps);
+    (same?DUP.exact:DUP.same).push(r); });
+  var line=function(r){ var t=r.Created?new Date(r.Created):null; return esc(String(r.Output||"?"))+" "+esc(OUTLABEL[r.FabType||fabType]?OUTLABEL[r.FabType||fabType].toLowerCase():"")+(r.Material?" · "+esc(r.Material):"")+(r.PipeSize?" · "+esc(r.PipeSize):"")+" — "+esc(r.LoggedBy||"someone")+(t?" at "+t.toLocaleString([], {month:"numeric",day:"numeric",hour:"numeric",minute:"2-digit"}):""); };
+  if(DUP.exact.length){ box.style.display="block"; box.style.background="#fde8e8"; box.style.border="1.5px solid #b91c1c"; box.style.color="#7f1d1d";
+    box.innerHTML='<b>&#9888;&#65039; Looks like this run is already logged.</b> Same job, phase, date and amount:<br>'+DUP.exact.map(line).join("<br>")+'<br>Only log it again if this is a second, separate batch.'; }
+  else if(DUP.same.length){ box.style.display="block"; box.style.background="#fef3c7"; box.style.border="1.5px solid #d97706"; box.style.color="#78350f";
+    box.innerHTML='<b>Heads up:</b> '+DUP.same.length+' run'+(DUP.same.length>1?"s":"")+' already logged for '+esc(jn)+' / '+esc(ph)+' on '+esc(dt)+':<br>'+DUP.same.map(line).join("<br>"); }
+  else box.style.display="none";
+  return DUP; }
+["job","phase","rundate","material","pipejoin"].forEach(function(id){ E(id).addEventListener("change",checkDup); });
+["output","pipesize"].forEach(function(id){ E(id).addEventListener("input",checkDup); });
+
 /* ===== Live hours from timecards (Job + PhaseCode + date) ===== */
 var curHours=null, hoursCache={}, lookupSeq=0;
 E("output").oninput=renderRate;
@@ -302,6 +332,8 @@ E("logBtn").onclick=async function(){
   if(fabType==="Pipe"){ fields.PipeSize=E("pipesize").value.trim(); if(phase==="1810"){ if(!E("pipejoin").value) return fail("Pick threaded, welded or grooved for steel pipe."); fields.Material="Steel — "+E("pipejoin").value.toLowerCase(); } }
   if(fabType==="Sheet Metal") fields.SMGroup=SM_GROUP[phase]||"";
   if(SHOP_COLS) Object.keys(fields).forEach(function(k){ if(k!=="Title"&&!SHOP_COLS[k]) delete fields[k]; });
+  if(!RUNS) await loadRuns();
+  var d=checkDup(); if(d.exact.length&&!confirm("This matches a run already logged ("+jn+" / "+phase+" / "+rundate+" / "+output+").\n\nLog it again anyway? Only do this if it's a separate batch.")) return;
   E("logBtn").disabled=true; E("msg").className="msg"; E("msg").textContent="Saving…";
   try{ var token=await getToken();
     var r=await fetch(GRAPH+SHOP+"/items",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({fields:fields})});
@@ -310,13 +342,14 @@ E("logBtn").onclick=async function(){
     var rt=(curHours>0)?(" ("+(Math.round(output/curHours*10)/10)+" "+RATEUNIT[fabType]+")"):" (rate fills in once hours post)";
     E("doneDetail").textContent=jn+" · "+phase+" · "+output+" "+OUTLABEL[fabType].toLowerCase()+rt;
     E("done").className="card done";
+    if(RUNS) RUNS.push(Object.assign({Created:new Date().toISOString()},fields));
   }catch(e){ E("logBtn").disabled=false; fail("Save failed: "+(e.message||e)); }
 };
 function fail(m){ E("msg").className="msg err"; E("msg").textContent=m; }
 E("newRun").onclick=function(){
   E("output").value=""; E("stretch").value=""; E("pipesize").value=""; E("pipejoin").value=""; E("notes").value=""; E("rate").value="—"; E("hoursAuto").value="—"; E("hoursHint").textContent=""; E("liner").selectedIndex=0; curHours=null;
   E("rundate").value=todayISO(); E("msg").textContent=""; E("logBtn").disabled=false;
-  E("done").className="card done hide"; E("form").className="card"; lookupHours();
+  E("done").className="card done hide"; E("form").className="card"; lookupHours(); checkDup();
 };
 </script>
 <script>
