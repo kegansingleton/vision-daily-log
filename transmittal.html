@@ -69,7 +69,10 @@ textarea{min-height:80px;resize:vertical}
       <div><label>Date <span class="req">*</span></label><input type="date" id="tDate"></div>
       <div><label>From (you)</label><input type="text" id="fromPerson"></div>
     </div>
-    <label>Received by <span class="req">*</span></label><input type="text" id="receivedBy" placeholder="Person and/or company who received it">
+    <div class="grid2">
+      <div><label>Received by <span class="req">*</span></label><input type="text" id="receivedBy" placeholder="Name of the person"></div>
+      <div><label>Their company</label><input type="text" id="receivedCo" placeholder="e.g. GE Johnson, owner, supplier"></div>
+    </div>
     <label>Who are they?</label>
     <div class="opts" id="partyOpts"></div>
     <label style="margin-top:10px">Job / Project</label><input type="text" id="jobProject" list="joblist" placeholder="Pick from list or type"><datalist id="joblist"></datalist>
@@ -95,6 +98,13 @@ textarea{min-height:80px;resize:vertical}
   <div class="card">
     <h2><span class="n">4</span> Notes</h2>
     <textarea id="notes" placeholder="Anything else worth recording (optional)"></textarea>
+  </div>
+  <div class="card">
+    <h2><span class="n">5</span> Receiver signs</h2>
+    <p class="desc">Hand them the phone to sign — or print it and have them sign the paper copy.</p>
+    <div style="position:relative;border:1.5px dashed #9ca3af;border-radius:10px;background:#fff"><canvas id="sigR" width="600" height="160" style="width:100%;height:130px;display:block;touch-action:none"></canvas><button type="button" id="sigRx" style="position:absolute;right:6px;top:6px;border:none;background:#f3f4f6;border-radius:7px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer">Clear</button></div>
+    <div id="pmLine" class="hint" style="margin-top:8px"></div>
+    <button type="button" class="pbtn" id="printBtn" style="margin-top:10px;width:100%;text-align:center">&#128424;&#65039; Print transmittal (with signature lines)</button>
   </div>
   <div class="msg" id="msg"></div>
 </div>
@@ -127,17 +137,71 @@ function showApp(a){E("gate").style.display="none";E("app").style.display="block
 function start(){msal_i.handleRedirectPromise().then(function(resp){RTOKEN=(resp&&resp.accessToken)?resp.accessToken:null;var a=msal_i.getAllAccounts()[0];if(a){msal_i.setActiveAccount(a);showApp(a);}}).catch(function(e){E("gateMsg").textContent="Sign-in problem: "+String(e);});}
 E("signin").onclick=function(){msal_i.loginRedirect({scopes:["openid","profile","email",GRAPH_SCOPE]});};
 function buildText(a){var L=["VISION MECHANICAL - TRANSMITTAL","========================================","Date: "+a.tDate,"From: "+a.fromPerson,"Received by: "+a.receivedBy+(a.partyType?"  ("+a.partyType+")":""),"Job / Project: "+a.jobProject,"","Items transmitted:","  "+a.items,"","Left at / Handed to: "+a.leftAt,"","Notes: "+a.notes,"","Submitted: "+a.submittedAt+" by "+a.loginEmail,"========================================"];var t=L.join("\n");if(photos.length){t+="\n\n-- PHOTOS --";photos.forEach(function(p){t+="\n<img src=\""+p+"\" style=\"max-width:100%;margin:8px 0;border:1px solid #ccc;border-radius:6px;\">";});}return t;}
+/* ===== receiver signature ===== */
+var SIGR=(function(){ var c=E("sigR"), g=c.getContext("2d"), on=false, used=false; g.lineWidth=2.4; g.lineCap="round"; g.strokeStyle="#111";
+  function pt(e){ var r=c.getBoundingClientRect(), t=e.touches?e.touches[0]:e; return [(t.clientX-r.left)*c.width/r.width,(t.clientY-r.top)*c.height/r.height]; }
+  function dn(e){ e.preventDefault(); on=true; used=true; var p=pt(e); g.beginPath(); g.moveTo(p[0],p[1]); }
+  function mv(e){ if(!on) return; e.preventDefault(); var p=pt(e); g.lineTo(p[0],p[1]); g.stroke(); }
+  c.addEventListener("mousedown",dn); c.addEventListener("mousemove",mv); window.addEventListener("mouseup",function(){on=false;});
+  c.addEventListener("touchstart",dn,{passive:false}); c.addEventListener("touchmove",mv,{passive:false}); c.addEventListener("touchend",function(){on=false;});
+  E("sigRx").onclick=function(){ g.clearRect(0,0,c.width,c.height); used=false; };
+  return {data:function(){ return used?c.toDataURL("image/png"):""; }}; })();
+
+/* ===== the job's PM gets the transmittal (no PM on the job → reports@) ===== */
+var PM_CACHE={};
+async function pmFor(jobText){
+  var no=String(jobText||"").trim().split(/\s+/)[0]; if(!no) return {name:"",email:""};
+  if(PM_CACHE[no]) return PM_CACHE[no];
+  var out={name:"",email:""};
+  try{
+    var acct=msal_i.getActiveAccount()||msal_i.getAllAccounts()[0]; var tok=(await msal_i.acquireTokenSilent({scopes:[GRAPH_SCOPE],account:acct})).accessToken;
+    var G="https://graph.microsoft.com/v1.0/sites/"+SITE+"/lists/";
+    var j=await fetch(G+"836523ba-cd20-4736-98ce-5716668b8973/items?$expand=fields($select=Title,JobNo,PMName)&$top=999",{headers:{Authorization:"Bearer "+tok}}).then(function(r){return r.json();});
+    var hit=(j.value||[]).map(function(i){return i.fields||{};}).filter(function(f){ return String(f.JobNo||f.Title||"").trim().toUpperCase()===no.toUpperCase(); })[0];
+    out.name=hit?String(hit.PMName||"").trim():"";
+    if(out.name){
+      var e=await fetch(G+"537b8d9b-e666-43d1-9441-efc2bed48d73/items?$expand=fields($select=EmployeeName,LoginEmail,Active)&$top=999",{headers:{Authorization:"Bearer "+tok}}).then(function(r){return r.json();});
+      var nm=out.name.toLowerCase(), em=(e.value||[]).map(function(i){return i.fields||{};}).filter(function(f){ return String(f.EmployeeName||"").trim().toLowerCase()===nm; })[0];
+      out.email=em&&em.LoginEmail?String(em.LoginEmail).trim().toLowerCase():"";
+      if(!out.email){ var p=out.name.split(/\s+/); if(p.length>1) out.email=(p[0][0]+p[p.length-1]).toLowerCase().replace(/[^a-z0-9]/g,"")+"@visionmech.net"; }
+    }
+  }catch(err){}
+  PM_CACHE[no]=out; return out;
+}
+function pmHint(){ var v=E("jobProject").value.trim(); if(!v){ E("pmLine").textContent=""; return; } pmFor(v).then(function(pm){ E("pmLine").innerHTML=pm.email?"&#9993;&#65039; A copy goes to the job's PM: <b>"+pm.name+"</b> ("+pm.email+")":"&#9993;&#65039; No PM set on this job — the copy goes to reports@visionmech.net."; }); }
+E("jobProject").addEventListener("change",pmHint); E("jobProject").addEventListener("blur",pmHint);
+
+function printHTML(a,sig){
+  var esc=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
+  var row=function(k,v){ return '<tr><td style="padding:5px 14px 5px 0;color:#555;width:150px;vertical-align:top">'+k+'</td><td style="padding:5px 0;font-weight:700;vertical-align:top">'+v+'</td></tr>'; };
+  return '<div style="font-family:Arial,Helvetica,sans-serif;color:#111;font-size:14px;max-width:760px">'+
+    '<div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #c0392b;padding-bottom:6px;margin-bottom:12px"><div><div style="font-size:22px;font-weight:800;color:#7f1d1d">VISION MECHANICAL</div><div style="color:#555">Transmittal</div></div><div style="text-align:right;color:#555">'+esc(a.tDate)+'</div></div>'+
+    '<table style="border-collapse:collapse;width:100%">'+row("Job / project",esc(a.jobProject||"—"))+row("From",esc(a.fromPerson)+" — Vision Mechanical")+row("To",esc(a.receivedBy)+(a.receivedCo?" — "+esc(a.receivedCo):"")+(a.partyType?" ("+esc(a.partyType)+")":""))+row("Left at / handed to",esc(a.leftAt||"—"))+'</table>'+
+    '<div style="margin:14px 0 4px;font-weight:800;color:#7f1d1d">Items transmitted</div><div style="border:1px solid #ccc;border-radius:6px;padding:10px;white-space:pre-wrap;min-height:60px">'+esc(a.items)+'</div>'+
+    (a.notes?'<div style="margin:12px 0 4px;font-weight:800;color:#7f1d1d">Notes</div><div style="white-space:pre-wrap">'+esc(a.notes)+'</div>':'')+
+    '<div style="margin-top:34px;display:flex;gap:24px">'+
+      '<div style="flex:1.3"><div style="height:62px;display:flex;align-items:flex-end">'+(sig?'<img src="'+sig+'" style="height:60px">':'')+'</div><div style="border-top:1px solid #111;padding-top:3px;font-size:12px;color:#555">Received by — signature</div></div>'+
+      '<div style="flex:1"><div style="height:62px;display:flex;align-items:flex-end;font-weight:700">'+esc(a.receivedBy||"")+'</div><div style="border-top:1px solid #111;padding-top:3px;font-size:12px;color:#555">Printed name</div></div></div>'+
+    '<div style="margin-top:22px;display:flex;gap:24px">'+
+      '<div style="flex:1.3"><div style="height:30px;font-weight:700">'+esc(a.receivedCo||"")+'</div><div style="border-top:1px solid #111;padding-top:3px;font-size:12px;color:#555">Company</div></div>'+
+      '<div style="flex:1"><div style="height:30px;font-weight:700">'+(sig?esc(a.tDate):'')+'</div><div style="border-top:1px solid #111;padding-top:3px;font-size:12px;color:#555">Date</div></div></div>'+
+    (photos.length?'<div style="margin-top:18px;page-break-inside:avoid">'+photos.map(function(p){return '<img src="'+p+'" style="width:220px;margin:0 6px 6px 0;border:1px solid #ccc;border-radius:4px">';}).join("")+'</div>':'')+
+    '<div style="margin-top:14px;font-size:11px;color:#777">Vision Mechanical · dailylog.visionmech.net'+(a.submittedAt?' · submitted '+esc(a.submittedAt):'')+'</div></div>';
+}
+function formData(){ return {tDate:E("tDate").value,fromPerson:E("fromPerson").value.trim(),receivedBy:E("receivedBy").value.trim(),receivedCo:E("receivedCo").value.trim(),partyType:partyType,jobProject:E("jobProject").value.trim(),items:E("items").value.trim(),leftAt:E("leftAt").value.trim(),notes:E("notes").value.trim(),loginEmail:loginEmail,submittedAt:""}; }
+E("printBtn").onclick=function(){ var w=window.open("","_blank"); if(!w){ alert("Allow pop-ups to print."); return; } var a=LAST_A||formData(); w.document.write('<html><head><title>Transmittal '+(a.jobProject||"")+' '+a.tDate+'</title><style>@page{size:letter;margin:.5in}</style></head><body>'+printHTML(a,SIGR.data())+'</body></html>'); w.document.close(); setTimeout(function(){ w.print(); },400); };
+var LAST_A=null;
 function submitReport(){
   var msg=E("msg"),btn=E("submitBtn");
   if(!E("tDate").value){msg.className="msg err";msg.textContent="Pick the date";return;}
   if(!E("receivedBy").value.trim()){msg.className="msg err";msg.textContent="Enter who received it";return;}
   if(!E("items").value.trim()){msg.className="msg err";msg.textContent="List what was handed off";return;}
   if(!photos.length){msg.className="msg err";msg.textContent="Add at least one photo";return;}
-  var a={tDate:E("tDate").value,fromPerson:E("fromPerson").value.trim(),receivedBy:E("receivedBy").value.trim(),partyType:partyType,jobProject:E("jobProject").value.trim(),items:E("items").value.trim(),leftAt:E("leftAt").value.trim(),notes:E("notes").value.trim(),loginEmail:loginEmail,submittedAt:new Date().toLocaleString()};
-  var fields={Title:a.tDate+" | "+a.receivedBy+" | "+a.items.slice(0,40),TransmittalDate:a.tDate+"T12:00:00Z",FromPerson:a.fromPerson,ReceivedBy:a.receivedBy,PartyType:a.partyType,JobProject:a.jobProject,ItemsTransmitted:a.items,LeftAtHandedTo:a.leftAt,Notes:a.notes,SubmittedBy:a.loginEmail,SubmittedAt:a.submittedAt,ReportText:buildText(a)};
+  var a=formData(); a.submittedAt=new Date().toLocaleString(); var sig=SIGR.data();
+  var fields={Title:a.tDate+" | "+a.receivedBy+" | "+a.items.slice(0,40),TransmittalDate:a.tDate+"T12:00:00Z",FromPerson:a.fromPerson,ReceivedBy:a.receivedBy,PartyType:a.partyType,JobProject:a.jobProject,ItemsTransmitted:a.items,LeftAtHandedTo:a.leftAt,Notes:a.notes,SubmittedBy:a.loginEmail,SubmittedAt:a.submittedAt,ReportText:printHTML(a,sig),ReceivedCompany:a.receivedCo,ReceivedSigned:sig?"Yes":"No"};
   if(navigator.onLine===false){msg.className="msg err";msg.textContent="You’re offline right now — move to better signal and tap Submit again.";return;}btn.disabled=true;msg.className="msg ok";msg.textContent="Submitting transmittal...";
   var acct=msal_i.getActiveAccount()||msal_i.getAllAccounts()[0];
-  msal_i.acquireTokenSilent({scopes:[GRAPH_SCOPE],account:acct}).catch(function(){msg.className="msg ok";msg.textContent="Confirming your sign-in…";msal_i.acquireTokenRedirect({scopes:[GRAPH_SCOPE]});return new Promise(function(){});}).then(function(tok){return vmPostRetry(GRAPH_ITEMS_URL,tok.accessToken,{fields:fields});}).then(function(){msg.className="msg ok";msg.textContent="Submitted. A PDF has been sent to the office.";btn.textContent="Submitted";}).catch(function(e){msg.className="msg err";msg.textContent="Could not submit yet ("+e.message+"). Move to better signal and tap Submit again.";btn.disabled=false;});
+  msal_i.acquireTokenSilent({scopes:[GRAPH_SCOPE],account:acct}).catch(function(){msg.className="msg ok";msg.textContent="Confirming your sign-in…";msal_i.acquireTokenRedirect({scopes:[GRAPH_SCOPE]});return new Promise(function(){});}).then(async function(tok){ var pm=await pmFor(a.jobProject); fields.PMName=pm.name; fields.PMEmail=pm.email||"reports@visionmech.net"; a._pm=pm; return vmPostRetry(GRAPH_ITEMS_URL,tok.accessToken,{fields:fields});}).then(function(){LAST_A=a;msg.className="msg ok";msg.textContent="Submitted. A PDF is on its way to "+(a._pm&&a._pm.email?a._pm.name+" (PM)":"reports@visionmech.net")+". Tap Print for a paper copy.";btn.textContent="Submitted";}).catch(function(e){msg.className="msg err";msg.textContent="Could not submit yet ("+e.message+"). Move to better signal and tap Submit again.";btn.disabled=false;});
 }
 E("submitBtn").onclick=submitReport;start();
 </script>

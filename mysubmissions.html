@@ -96,9 +96,9 @@ td.oth{background:#eef4ff;color:#1e3a8a;font-weight:700;cursor:help}td.both{back
 
   <div class="panel" id="panel-tc">
     <div class="scope" id="tcScope"><button id="scMine" class="on">My entries</button><button id="scAll">Everyone</button><input type="search" id="tcFind" placeholder="Find a worker…" style="display:none"></div>
-    <div class="navbar"><button id="prev">&larr; Prev</button><div class="wk" id="wkLabel"></div><button id="next">Next &rarr;</button><button class="today" id="thisWk">This Week</button></div>
+    <div class="navbar"><button id="prev">&larr; Prev</button><div class="wk" id="wkLabel"></div><button id="next">Next &rarr;</button><button class="today" id="thisWk">This Pay Period</button></div>
     <div class="tablewrap" id="tcGrid"><div class="empty">Loading…</div></div>
-    <div class="legend" id="tcLegend">Hours you entered, by day. <b>Shaded ⚠</b> = a weekday with no hours for that person.</div>
+    <div class="legend" id="tcLegend">Hours you entered, by pay period (Wed–Tue). <b>Shaded ⚠</b> = a weekday with no hours for that person.</div>
     <div class="editwrap">
       <div class="edithdr">Edit this pay week's entries <span class="mut" id="payWkLabel"></span></div>
       <div class="tablewrap" id="editList"><div class="empty">Loading…</div></div>
@@ -284,7 +284,7 @@ async function loadExtras(){
 }
 
 /* ===== Timecards (weekly grid) ===== */
-var tcRows=[], tcAll=[], TC_SCOPE="mine", CAN_ALL=false, FOREMAN_NAME={}, selMon=mondayOf(new Date());
+var tcRows=[], tcAll=[], TC_SCOPE="mine", CAN_ALL=false, FOREMAN_NAME={}, selMon=payWeek(new Date()).start;
 var EMP_LIST="537b8d9b-e666-43d1-9441-efc2bed48d73", TC_SUPER=VMR.owners.slice();
 function autoEmailTC(n){var p=String(n||"").trim().split(/\s+/).filter(Boolean);if(!p.length)return "";var fi=(p[0][0]||"").toLowerCase(),ln=p[p.length-1].toLowerCase().replace(/[^a-z0-9]/g,"");return (fi&&ln)?(fi+ln+"@visionmech.net"):"";}
 async function getAllTC(fromISO){
@@ -309,39 +309,41 @@ async function loadTC(){
   if(CAN_ALL){ E("tcScope").style.display="flex"; }
 }
 function setScope(sc){ TC_SCOPE=sc; E("scMine").classList.toggle("on",sc==="mine"); E("scAll").classList.toggle("on",sc==="all"); E("tcFind").style.display=sc==="all"?"":"none";
-  E("tcLegend").innerHTML=sc==="all"?'Everyone\'s hours by day (read-only). <span class="key" style="background:#eef4ff"></span>entered by another foreman <span class="key" style="background:#fff4d6"></span>two foremen entered time for the same person that day — check for a double entry. Hover or tap a cell to see who entered it.':'Hours you entered, by day. <b>Shaded ⚠</b> = a weekday with no hours for that person.';
+  E("tcLegend").innerHTML=sc==="all"?'Everyone\'s hours by day (read-only). <span class="key" style="background:#eef4ff"></span>entered by another foreman <span class="key" style="background:#fff4d6"></span>two foremen entered time for the same person that day — check for a double entry. Hover or tap a cell to see who entered it.':'Hours you entered, by pay period (Wed–Tue). <b>Shaded ⚠</b> = a weekday with no hours for that person.';
   if(sc==="all"&&!tcAll.length){ E("tcGrid").innerHTML='<div class="empty">Loading everyone\'s time…</div>'; getAllTC(iso(addDays(mondayOf(new Date()),-35))).then(function(r){ tcAll=r; renderTC(); }).catch(function(e){ E("tcGrid").innerHTML='<div class="empty">Could not load: '+esc(e.message||e)+'</div>'; }); return; }
   renderTC(); }
 E("scMine").onclick=function(){ setScope("mine"); }; E("scAll").onclick=function(){ setScope("all"); }; E("tcFind").oninput=function(){ renderTC(); };
 function fmName(e){ e=String(e||"").toLowerCase(); return FOREMAN_NAME[e]||e.split("@")[0]||"?"; }
 function renderTC(){
   if(TC_SCOPE==="all") return renderAll();
-  var days=[]; for(var i=0;i<5;i++) days.push(iso(addDays(selMon,i)));
-  E("wkLabel").textContent="Week of "+shortD(iso(selMon))+" – "+shortD(iso(addDays(selMon,4)));
-  var prevStart=iso(addDays(selMon,-7)), prevEnd=iso(addDays(selMon,-3)), ws=days[0], we=days[4];
+  var days=ppDays(), ND=days.length;
+  ppLabel();
+  var prevStart=iso(addDays(selMon,-7)), prevEnd=iso(addDays(selMon,-1)), ws=days[0], we=days[ND-1];
   var byEmp={}, rel={};
   tcRows.forEach(function(r){ var k=dkey(r.WorkDate), emp=r.EmployeeName||r.EmployeeNumber||"—"; (byEmp[emp]=byEmp[emp]||{}); byEmp[emp][k]=(byEmp[emp][k]||0)+hoursNum(r.Hours); if(k>=ws&&k<=we) rel[emp]=1; if(k>=prevStart&&k<=prevEnd) rel[emp]=1; });
   var emps=Object.keys(rel).sort();
-  if(!emps.length){ E("tcGrid").innerHTML='<div class="empty">No time entered for this week.</div>'; return; }
-  var dayTot=[0,0,0,0,0], grand=0;
-  var h='<table><thead><tr><th class="name">Employee</th>';
-  for(var d=0;d<5;d++) h+='<th>'+DOW[d]+'<br><span style="font-weight:400;color:#9aa6b3">'+shortD(days[d])+'</span></th>';
-  h+='<th class="tot">Week</th></tr></thead><tbody>';
-  emps.forEach(function(emp){ h+='<tr><td class="name">'+esc(emp)+'</td>'; var wk=0; for(var d=0;d<5;d++){ var hv=(byEmp[emp][days[d]]||0); wk+=hv; dayTot[d]+=hv; h+= hv>0 ? '<td class="num">'+(Math.round(hv*100)/100)+'</td>' : '<td class="gap">0</td>'; } grand+=wk; h+='<td class="tot">'+(Math.round(wk*100)/100)+'</td></tr>'; });
-  h+='<tr class="totals"><td class="name">Daily total</td>'; for(var d2=0;d2<5;d2++) h+='<td class="num">'+(Math.round(dayTot[d2]*100)/100)+'</td>'; h+='<td class="tot">'+(Math.round(grand*100)/100)+'</td></tr></tbody></table>';
+  if(!emps.length){ E("tcGrid").innerHTML='<div class="empty">No time entered for this pay period.</div>'; return; }
+  var dayTot=days.map(function(){return 0;}), grand=0;
+  var h='<table><thead><tr><th class="name">Employee</th>'+ppHead(days)+'<th class="tot">Pay period</th></tr></thead><tbody>';
+  emps.forEach(function(emp){ h+='<tr><td class="name">'+esc(emp)+'</td>'; var wk=0; for(var d=0;d<ND;d++){ var hv=(byEmp[emp][days[d]]||0); wk+=hv; dayTot[d]+=hv; h+= hv>0 ? '<td class="num">'+(Math.round(hv*100)/100)+'</td>' : (isWkend(days[d])?'<td class="num" style="color:#cbd5e1">–</td>':'<td class="gap">0</td>'); } grand+=wk; h+='<td class="tot">'+(Math.round(wk*100)/100)+'</td></tr>'; });
+  h+='<tr class="totals"><td class="name">Daily total</td>'; for(var d2=0;d2<ND;d2++) h+='<td class="num">'+(Math.round(dayTot[d2]*100)/100)+'</td>'; h+='<td class="tot">'+(Math.round(grand*100)/100)+'</td></tr></tbody></table>';
   E("tcGrid").innerHTML=h;
 }
+/* pay period = Wed through Tue */
+function ppDays(){ var d=[]; for(var i=0;i<7;i++) d.push(iso(addDays(selMon,i))); return d; }
+function ppLabel(){ E("wkLabel").textContent="Pay period Wed "+shortD(iso(selMon))+" – Tue "+shortD(iso(addDays(selMon,6))); }
+function isWkend(k){ var p=k.split("-"), x=new Date(+p[0],+p[1]-1,+p[2]).getDay(); return x===0||x===6; }
+function ppHead(days){ var N=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]; return days.map(function(k){ var p=k.split("-"); return '<th>'+N[new Date(+p[0],+p[1]-1,+p[2]).getDay()]+'<br><span style="font-weight:400;color:#9aa6b3">'+shortD(k)+'</span></th>'; }).join(""); }
 function renderAll(){
-  var days=[]; for(var i=0;i<5;i++) days.push(iso(addDays(selMon,i)));
-  E("wkLabel").textContent="Week of "+shortD(iso(selMon))+" – "+shortD(iso(addDays(selMon,4)));
+  var days=ppDays(); ppLabel();
   var q=String(E("tcFind").value||"").toLowerCase().trim(), cell={}, emps={};
   tcAll.forEach(function(r){ var k=dkey(r.WorkDate); if(days.indexOf(k)<0) return; var emp=r.EmployeeName||r.EmployeeNumber||"—"; if(q&&String(emp).toLowerCase().indexOf(q)<0) return;
     emps[emp]=1; var c=(cell[emp+"|"+k]=cell[emp+"|"+k]||{h:0,by:{}}); var hv=hoursNum(r.Hours); c.h+=hv; var fm=String(r.ForemanEmail||"").toLowerCase(); (c.by[fm]=c.by[fm]||[]).push((r.JobNo||"?")+" "+hv+"h"); });
   var list=Object.keys(emps).sort();
-  if(!list.length){ E("tcGrid").innerHTML='<div class="empty">'+(q?"No one by that name has time this week.":"No time entered for this week.")+'</div>'; return; }
-  var h='<table><thead><tr><th class="name">Employee</th>'; for(var d=0;d<5;d++) h+='<th>'+DOW[d]+'<br><span style="font-weight:400;color:#9aa6b3">'+shortD(days[d])+'</span></th>'; h+='<th class="tot">Week</th></tr></thead><tbody>';
+  if(!list.length){ E("tcGrid").innerHTML='<div class="empty">'+(q?"No one by that name has time this pay period.":"No time entered for this pay period.")+'</div>'; return; }
+  var h='<table><thead><tr><th class="name">Employee</th>'+ppHead(days)+'<th class="tot">Pay period</th></tr></thead><tbody>';
   list.forEach(function(emp){ var wk=0; h+='<tr><td class="name">'+esc(emp)+'</td>';
-    days.forEach(function(k){ var c=cell[emp+"|"+k]; if(!c){ h+='<td class="gap">0</td>'; return; } wk+=c.h;
+    days.forEach(function(k){ var c=cell[emp+"|"+k]; if(!c){ h+=isWkend(k)?'<td class="num" style="color:#cbd5e1">–</td>':'<td class="gap">0</td>'; return; } wk+=c.h;
       var fms=Object.keys(c.by), mine=fms.indexOf(loginEmail)>-1, cls=fms.length>1?"both":(mine?"num":"oth");
       var tip=fms.map(function(f){ return fmName(f)+": "+c.by[f].join(", "); }).join(" \n");
       h+='<td class="'+cls+'" title="'+esc(tip)+'" onclick="alert(this.title)">'+(Math.round(c.h*100)/100)+'</td>'; });
@@ -350,7 +352,7 @@ function renderAll(){
 }
 E("prev").onclick=function(){ selMon=addDays(selMon,-7); renderTC(); };
 E("next").onclick=function(){ selMon=addDays(selMon,7); renderTC(); };
-E("thisWk").onclick=function(){ selMon=mondayOf(new Date()); renderTC(); };
+E("thisWk").onclick=function(){ selMon=payWeek(new Date()).start; renderTC(); };
 
 /* ===== Edit current pay week (Wed–Tue): hours / pay type + delete ===== */
 var PAYTYPES=["Regular","Sick","Vacation","Holiday"];

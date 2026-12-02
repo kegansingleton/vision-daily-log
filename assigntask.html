@@ -53,6 +53,23 @@ textarea{min-height:80px;resize:vertical}
 .ai .mvbox button{border:none;border-radius:8px;padding:8px 12px;font-weight:800;cursor:pointer;font-size:13px}
 .ai .mvgo{background:var(--vm);color:#fff}.ai .mvx{background:#eef0f2;color:var(--ink)}
 .ai .mvmsg{font-size:12px;color:#b91c1c}
+.ai .ipill{display:inline-block;font-size:10px;font-weight:800;border-radius:7px;padding:1px 6px;margin-left:6px;background:#dbeafe;color:#1d4ed8;vertical-align:1px}
+.ai.inp .chk{border-color:#3b82f6;color:#1d4ed8}
+.ai .last{font-size:12.5px;color:#1e3a8a;background:#eff6ff;border-radius:6px;padding:4px 8px;margin-top:5px;white-space:pre-wrap;word-wrap:break-word}
+.ai .last small{color:var(--mut);font-weight:600}
+.ai .upbox{display:none;margin-top:8px;background:#f5f8ff;border:1px solid #c7d7fe;border-radius:10px;padding:10px}
+.ai .upbox.open{display:block}
+.ai .upbox .seg{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.ai .upbox .seg button{border:1.5px solid #c7d2fe;background:#fff;border-radius:8px;padding:7px 10px;font-weight:800;font-size:13px;cursor:pointer;color:var(--ink)}
+.ai .upbox .seg button.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.ai .upbox textarea{width:100%;min-height:54px;padding:8px;font-size:14px;border:1.5px solid #9ca3af;border-radius:8px;background:#fff;font-family:inherit}
+.ai .upbox .hist{margin-top:8px;max-height:220px;overflow:auto}
+.ai .upbox .hist div{font-size:12.5px;padding:5px 0;border-top:1px solid #e0e7ff;white-space:pre-wrap;word-wrap:break-word}
+.ai .upbox .hist small{display:block;color:var(--mut);font-size:11px}
+.ai .upgo{background:#1d4ed8;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-weight:800;cursor:pointer;font-size:13px}
+.ai .upx{background:#eef0f2;color:var(--ink);border:none;border-radius:8px;padding:8px 12px;font-weight:800;cursor:pointer;font-size:13px}
+.ai .upmsg{font-size:12px;margin-left:6px}
+.ai .up{color:#1d4ed8;font-weight:700;text-decoration:none}
 .kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 10px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.04)}
 .kpi b{display:block;font-size:26px;font-weight:800;line-height:1}
 .kpi span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em;font-weight:700}
@@ -223,7 +240,7 @@ var msal_i=new msal.PublicClientApplication(MSAL_CONFIG);
 var RTOKEN=null, loginEmail="", myName="", ITEMS=[];
 var LOOK="3c787f11-c841-4fc9-a4c1-d04e11b6cd2c";   /* Weekly 2-Week Look Ahead */
 var RN={}, RN_ALL=[], RN_LOADED=false;
-var LA={}, LA_LOADED=false, OPEN_ADD={}, ASSIGNEE_OPTS="", IS_ADMIN=false;
+var LA={}, LA_LOADED=false, OPEN_ADD={}, OPEN_UP={}, ASSIGNEE_OPTS="", IS_ADMIN=false, CAN_EDIT=false;
 var GROUP=(function(){ try{ return localStorage.getItem("vm_ai_group")||"job"; }catch(e){ return "job"; } })();
 
 function E(id){return document.getElementById(id);}
@@ -256,6 +273,7 @@ async function showApp(a){
     var me=emps.filter(function(e){ return emailOf(e)===loginEmail; })[0];
     IS_ADMIN = SUPERADMIN.indexOf(loginEmail)>-1 || !!(me&&truthy(me.Admin));
     CAN_FLAG = IS_ADMIN || NAMED_PM.indexOf(loginEmail)>-1;
+    CAN_EDIT = CAN_FLAG;   /* admins and PMs edit items; every lead can post updates + status */
     var canAssign = SUPERADMIN.indexOf(loginEmail)>-1 || NAMED_PM.indexOf(loginEmail)>-1 || (me&&(truthy(me.Admin)||truthy(me.Foreman)));
     if(!canAssign){ E("denied").style.display="block"; return; }
     E("main").style.display="block";
@@ -448,13 +466,13 @@ function render(){
   var rows=ITEMS.map(function(r){ var f=r.f; var jn=(f.JobNo||"").trim(); var em=String(f.AssignedTo||"").toLowerCase().trim(); var who=f.AssignedToName||f.AssignedTo||"";
     return { email:em, id:r.id, task:f.Title||"(blank item — delete in SharePoint)", who:who, whoKey:em||("name:"+who.toLowerCase())||"__NOBODY__",
       jobNo:jn, jobName:(f.JobName||"").trim(), jobKey:jn||"__GENERAL__",
-      due:(f.DueDate||"").slice(0,10), pri:f.Priority||"Normal", status:(f.Status||"Open"), details:String(f.Details||"").trim(), by:f.CreatedByName||f.CreatedByEmail||"", doneOn:String(f.CompletedDate||"").slice(0,10) }; });
+      due:(f.DueDate||"").slice(0,10), pri:f.Priority||"Normal", status:(f.Status||"Open"), details:String(f.Details||"").trim(), by:f.CreatedByName||f.CreatedByEmail||"", doneOn:String(f.CompletedDate||"").slice(0,10), notes:parseNotes(f.ProgressNotes) }; });
   rows.forEach(function(r){ r.recent=(r.status==="Done" && r.doneOn && r.doneOn>=since); });
   var kOver=0,kWeek=0,kOpen=0,kDone=0;
   rows.forEach(function(r){ if(r.status==="Done"){ if(r.recent)kDone++; return; } kOpen++; if(r.due&&r.due<td)kOver++; else if(r.due&&r.due<=weekEnd)kWeek++; });
   E("kOver").textContent=kOver; E("kWeek").textContent=kWeek; E("kOpen").textContent=kOpen; E("kDone").textContent=kDone;
   E("kDoneLbl").textContent="Done since "+shortDate(since);
-  var match=function(r){ if(!q)return true; return (r.task+" "+r.who+" "+r.jobNo+" "+r.jobName+" "+r.details).toLowerCase().indexOf(q)>-1; };
+  var match=function(r){ if(!q)return true; return (r.task+" "+r.who+" "+r.jobNo+" "+r.jobName+" "+r.details+" "+r.notes.map(function(n){return n.t;}).join(" ")).toLowerCase().indexOf(q)>-1; };
   /* group: open items + anything done since last meeting (so a person/job with only finished work still gets credit) */
   var groups={};
   rows.forEach(function(r){
@@ -480,18 +498,20 @@ function render(){
     var pills=""; if(g.over)pills+='<span class="pill red">'+g.over+' overdue</span> '; if(g.week)pills+='<span class="pill amb">'+g.week+' this week</span> '; pills+='<span class="pill ink">'+g.open+' open</span>'; if(g.done)pills+=' <span class="pill grn">&#10003; '+g.done+' done since '+shortDate(since)+'</span>';
     g.items.sort(function(a,b){ var ad=a.status==="Done",bd=b.status==="Done"; if(ad!==bd)return ad?1:-1; if(ad)return (b.doneOn||"").localeCompare(a.doneOn||""); return (a.due||"9999").localeCompare(b.due||"9999"); });
     var body=g.items.map(function(r){
-      var done=r.status==="Done";
+      var done=r.status==="Done", inp=r.status==="In Process";
       var overdue=!done&&r.due&&r.due<td, soon=!done&&!overdue&&r.due&&r.due<=weekEnd;
       var dtxt=r.due?shortDate(r.due):"no date";
       var duePart=done?("done"+(r.doneOn?" "+shortDate(r.doneOn):"")):(overdue?'<span class="ov">'+dtxt+' (overdue)</span>':(soon?'<span class="soon">due '+dtxt+'</span>':"due "+dtxt));
       var lead=byPerson?'<span class="jb">'+(r.jobNo?esc(r.jobNo):"General")+'</span>':esc(r.who);
-      return '<div class="ai'+(done?" done":"")+'" data-id="'+esc(r.id)+'" data-status="'+esc(r.status)+'">'+
+      var ln=r.notes.filter(function(n){ return !/^Status → /.test(n.t||""); }).slice(-1)[0];
+      return '<div class="ai'+(done?" done":inp?" inp":"")+'" data-id="'+esc(r.id)+'" data-status="'+esc(r.status)+'">'+
         '<button class="chk" title="'+(done?"Reopen":"Mark done")+'">'+(done?"↩":"✓")+'</button>'+
-        '<div class="body"><div class="t">'+esc(r.task)+'<span class="pri '+esc(r.pri)+'">'+esc(r.pri)+'</span></div>'+
+        '<div class="body"><div class="t">'+esc(r.task)+'<span class="pri '+esc(r.pri)+'">'+esc(r.pri)+'</span>'+(inp?'<span class="ipill">IN PROGRESS</span>':'')+'</div>'+
         '<div class="meta">'+lead+' · '+duePart+'</div>'+
         (r.details?'<div class="det" title="Tap to expand"><span>'+esc(r.details)+'</span></div>':'')+
-        (r.by?'<div class="by">Assigned by '+esc(r.by)+(IS_ADMIN?' · <a href="#" class="mv">&#9998; Edit</a>':'')+'</div>':(IS_ADMIN?'<div class="by"><a href="#" class="mv">&#9998; Edit</a></div>':''))+
-        (IS_ADMIN?editBox(r):'')+'</div></div>';
+        (ln?'<div class="last">'+esc(ln.t)+' <small>— '+esc(ln.by||"")+(ln.d?" "+shortDate(String(ln.d).slice(0,10)):"")+'</small></div>':'')+
+        '<div class="by">'+(r.by?'Assigned by '+esc(r.by)+' · ':'')+'<a href="#" class="up">&#128172; Update'+(r.notes.length?' ('+r.notes.length+')':'')+'</a>'+(CAN_EDIT?' · <a href="#" class="mv">&#9998; Edit</a>':'')+'</div>'+
+        upBox(r)+(CAN_EDIT?editBox(r):'')+'</div></div>';
     }).join("");
     if(!body) body='<div class="empty" style="padding:10px 2px;text-align:left">'+(byPerson?'Nothing open':'No open action items')+(g.done?' — tick "show completed" to see what got done.':'.')+'</div>';
     if(byPerson) return '<div class="job"><div class="jh"><div class="jname">'+title+'</div><div>'+pills+'</div></div><div class="jbody">'+body+'</div></div>';
@@ -513,7 +533,40 @@ function render(){
   Array.prototype.forEach.call(E("jobs").querySelectorAll(".ai .mvx"),function(b){ b.onclick=function(){ b.closest(".mvbox").classList.remove("open"); }; });
   Array.prototype.forEach.call(E("jobs").querySelectorAll(".ai .mvgo"),function(b){ b.onclick=function(){ moveItem(b.closest(".ai").getAttribute("data-id"),b.closest(".mvbox")); }; });
   Array.prototype.forEach.call(E("jobs").querySelectorAll(".ai .mvjob"),function(i){ i.onkeydown=function(e){ if(e.key==="Enter"){ e.preventDefault(); moveItem(i.closest(".ai").getAttribute("data-id"),i.closest(".mvbox")); } }; });
+  Array.prototype.forEach.call(E("jobs").querySelectorAll(".ai .up"),function(a){ a.onclick=function(e){ e.preventDefault(); var row=a.closest(".ai"), id=row.getAttribute("data-id"), box=row.querySelector(".upbox"); box.classList.toggle("open"); if(box.classList.contains("open")){ OPEN_UP[id]=1; box.querySelector("textarea").focus(); } else delete OPEN_UP[id]; }; });
+  Array.prototype.forEach.call(E("jobs").querySelectorAll(".ai .upbox .seg button"),function(b){ b.onclick=function(){ Array.prototype.forEach.call(b.parentNode.children,function(x){ x.classList.toggle("on",x===b); }); }; });
+  Array.prototype.forEach.call(E("jobs").querySelectorAll(".ai .upx"),function(b){ b.onclick=function(){ var row=b.closest(".ai"); delete OPEN_UP[row.getAttribute("data-id")]; b.closest(".upbox").classList.remove("open"); }; });
+  Array.prototype.forEach.call(E("jobs").querySelectorAll(".ai .upgo"),function(b){ b.onclick=function(){ saveUpdate(b.closest(".ai").getAttribute("data-id"),b.closest(".upbox")); }; });
   Array.prototype.forEach.call(E("jobs").querySelectorAll(".ai .chk"),function(btn){ btn.onclick=function(){ var row=btn.parentNode; toggleDone(row.getAttribute("data-id"),row.getAttribute("data-status"),btn); }; });
+}
+/* ===== Progress updates: any lead can set Open / In progress / Done and add a note ===== */
+function parseNotes(v){ if(!v) return []; try{ var a=JSON.parse(v); return Array.isArray(a)?a:[]; }catch(e){ return [{d:"",by:"",t:String(v)}]; } }
+function stLbl(s){ return s==="In Process"?"In progress":(s||"Open"); }
+function upBox(r){
+  var h='<div class="upbox'+(OPEN_UP[r.id]?" open":"")+'"><div class="seg">'+["Open","In Process","Done"].map(function(s){ return '<button type="button" data-st="'+s+'"'+(s===r.status?' class="on"':'')+'>'+stLbl(s)+'</button>'; }).join("")+'</div>'+
+    '<textarea placeholder="Progress update (optional if you only change the status)"></textarea>'+
+    '<div style="margin-top:6px"><button class="upgo">Save update</button> <button class="upx">Close</button><span class="upmsg"></span></div>';
+  if(r.notes.length) h+='<div class="hist">'+r.notes.slice().reverse().map(function(n){ return '<div><small>'+esc(n.by||"")+(n.d?' · '+shortDate(String(n.d).slice(0,10))+' '+esc(String(n.d).slice(11,16)):'')+(n.s?' · '+esc(stLbl(n.s)):'')+'</small>'+esc(n.t||"")+'</div>'; }).join("")+'</div>';
+  return h+'</div>';
+}
+async function saveUpdate(id,box){
+  var msg=box.querySelector(".upmsg"), btn=box.querySelector(".upgo"), txt=box.querySelector("textarea").value.trim();
+  var on=box.querySelector(".seg button.on"), st=on?on.getAttribute("data-st"):"Open";
+  var it=ITEMS.filter(function(x){return x.id===id;})[0]; if(!it) return; var prev=it.f.Status||"Open";
+  if(!txt && st===prev){ msg.style.color="#b91c1c"; msg.textContent="Type an update or change the status."; return; }
+  btn.disabled=true; msg.style.color="#6b7280"; msg.textContent="Saving…";
+  try{
+    var tok=await getToken();
+    var cur=await fetch(GRAPH+LIST+"/items/"+id+"/fields?$select=ProgressNotes",{headers:{Authorization:"Bearer "+tok}}).then(function(r){return r.json();});
+    var notes=parseNotes(cur&&cur.ProgressNotes), now=new Date().toISOString(), by=myName||loginEmail;
+    if(st!==prev) notes.push({d:now,by:by,e:loginEmail,s:st,t:"Status → "+stLbl(st)});
+    if(txt) notes.push({d:now,by:by,e:loginEmail,s:st,t:txt});
+    var body={ProgressNotes:JSON.stringify(notes)};
+    if(st!==prev){ body.Status=st; if(st==="Done"){ body.CompletedDate=today()+"T12:00:00Z"; body.CompletedBy=loginEmail; } else { body.CompletedDate=null; body.CompletedBy=""; } }
+    var r=await fetch(GRAPH+LIST+"/items/"+id+"/fields",{method:"PATCH",headers:{Authorization:"Bearer "+tok,"Content-Type":"application/json"},body:JSON.stringify(body)});
+    if(!r.ok) throw new Error("HTTP "+r.status+" "+(await r.text()).slice(0,120));
+    Object.keys(body).forEach(function(k){ it.f[k]=body[k]; }); delete OPEN_UP[id]; render();
+  }catch(e){ btn.disabled=false; msg.style.color="#b91c1c"; msg.textContent="Didn't save: "+(e.message||e)+" — your note is still in the box."; }
 }
 /* ===== Admins: edit an item — task, job, assignee, due date, priority, details ===== */
 function editBox(r){
@@ -529,7 +582,7 @@ function editBox(r){
     '<div class="ebtns"><button class="mvgo">Save changes</button><button class="mvx">Cancel</button><span class="mvmsg"></span></div></div>';
 }
 function moveItem(id,box){
-  if(!IS_ADMIN) return;
+  if(!CAN_EDIT) return;
   var msg=box.querySelector(".mvmsg"), btn=box.querySelector(".mvgo");
   var it=ITEMS.filter(function(x){return x.id===id;})[0]; if(!it) return;
   var task=box.querySelector(".e-task").value.trim(), whoSel=box.querySelector(".e-who"), due=box.querySelector(".e-due").value, pri=box.querySelector(".e-pri").value, det=box.querySelector(".e-det").value.trim();

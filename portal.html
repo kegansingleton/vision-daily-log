@@ -114,7 +114,7 @@ var T={
  actions:{h:"/assigntask.html",i:"&#9745;&#65039;",n:"Action Items",s:"Assign & track tasks by job",w:"lead"},
  tasksched:{h:"/taskschedule.html",i:"&#128200;",n:"Task Schedule",s:"Budget vs. earned hours by phase"},
  punch:{h:"/punch.html",i:"&#128203;",n:"Punch & Deficiency",s:"Punch lists, photos & sign-off",w:"lead"},
- pressure:{h:"/pressuretest.html",i:"&#127777;&#65039;",n:"Pressure Test",s:"Piping QC test verification"},
+ pressure:{h:"/pressuretest.html",i:"&#127777;&#65039;",n:"Pressure Test",s:"Pipe, gas, med gas, refrigerant, duct leakage"},
  transmittal:{h:"/transmittal.html",i:"&#128228;",n:"Transmittal",s:"Hand-off of items, with photo"},
  files:{h:"/fieldfiles.html",i:"&#128193;",n:"Field Files",s:"Your job's drawings & files"},
  closeout:{h:"/closeout.html",i:"&#9989;",n:"Job Closeout",s:"O&Ms, warranties, permits, punch",w:"pm"},
@@ -138,6 +138,7 @@ var T={
  bids:{h:"/bids.html",i:"&#127919;",n:"Bid Tracking",s:"Bids, hit ratios, GCs",w:"owner"},
  compliance:{h:"/compliance.html",i:"&#9989;",n:"Compliance",s:"Timecards, logs & look-aheads in vs. not",w:"admin"},
  adminreview:{h:"/adminreview.html",i:"&#128269;",n:"Admin Review",s:"Review & correct submitted reports",w:"admin"},
+ curjobs:{h:"/jobs.html",i:"&#128679;",n:"Current Jobs",s:"Open jobs · close, certified payroll, per diem",w:"pm"},
  jobsetup:{h:"/jobsetup.html",i:"&#9881;&#65039;",n:"Job Setup",s:"Load a job's phase & line codes",w:"pm"},
  phasecodes:{h:"/phasecodes.html",i:"&#10133;",n:"Phase Codes",s:"Add, lock or delete phase/line codes",w:"admin"},
  employees:{h:"/employees.html",i:"&#128101;",n:"Employee Setup",s:"Crew list & who has which role",w:"admin"},
@@ -151,7 +152,7 @@ var SECTIONS=[
  ["Shop",["shopqueue","fabrun","billout","shoplog","shopdash"]],
  ["HR & documents",["absence","expense","sop","sds","writeup"]],
  ["Management",["dashboard","lareview","weekly","manpower","bids","compliance","adminreview"]],
- ["Office setup",["jobsetup","phasecodes","employees","tcadmin"]]
+ ["Office setup",["curjobs","jobsetup","phasecodes","employees","tcadmin"]]
 ];
 var MIN_SECTION=3;   /* a section showing fewer tools than this folds into "More tools" — no 1- or 2-button headings */
 /* My day: the handful of tools each kind of person uses most, in the order the day runs */

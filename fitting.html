@@ -125,6 +125,13 @@ canvas.sk{width:100%;height:auto;border:1.5px dashed #9ca3af;border-radius:10px;
     <div><label>Unit</label><select id="spUnit"></select></div>
   </div>
   <label>Note (optional)</label><input type="text" id="spNote" placeholder="e.g. HDG, for 3/8 rod, color">
+  <label>Photo (optional) — show the shop exactly what you need</label>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <label class="btn btn-g btn-s" style="margin:0;cursor:pointer">&#128247; Take photo<input type="file" id="spCam" accept="image/*" capture="environment" style="display:none"></label>
+    <label class="btn btn-g btn-s" style="margin:0;cursor:pointer">&#128444;&#65039; Gallery / file<input type="file" id="spFile" accept="image/*" style="display:none"></label>
+    <button type="button" class="btn btn-g btn-s" id="spPhX" style="display:none;color:#b91c1c;border-color:#b91c1c">Remove photo</button>
+  </div>
+  <img id="spImg" alt="" style="display:none;max-width:100%;max-height:220px;margin-top:8px;border:1px solid #e5e7eb;border-radius:8px">
   <div class="msg" id="spMsg"></div>
   <div class="row-b"><button class="btn btn-g" id="spCancel">Cancel</button><button class="btn btn-p" id="spSave">Add to ticket</button></div>
 </div></div>
@@ -486,19 +493,22 @@ var ROD=['1/4"','3/8"','1/2"','5/8"','3/4"','1"'];
 var SUPCAT=[
  {c:"Screws",items:[{n:'1/4" zip screws',len:"Length (optional)",u:["box","ea"]},{n:'1/4" tek screws',len:"Length (optional)",u:["box","ea"]},{n:'5/16" zip screws',len:"Length (optional)",u:["box","ea"]},{n:'5/16" tek screws',len:"Length (optional)",u:["box","ea"]},{n:"Super tek screws",len:"Length (optional)",u:["box","ea"]}]},
  {c:"Sealant & tape",items:[{n:"Duct sealer",u:["gal","5-gal pail","tube"]},{n:"Sikaflex",u:["tube","case"]},{n:"Tacky tape",u:["roll","box"]},{n:"RTU curb gasket",len:"Width / thickness (optional)",u:["roll","ft"]},{n:"Pookie brushes",u:["ea","box"]}]},
- {c:"Hangers & anchors",items:[{n:"Sammy — metal deck",s:ROD.slice(0,3),u:["ea","box"]},{n:"Sammy — wood",s:ROD.slice(0,3),u:["ea","box"]},{n:"Sammy — side winder",s:ROD.slice(0,3),u:["ea","box"]},{n:"Sammy — purlin",s:ROD.slice(0,3),u:["ea","box"]},{n:"Sammy — concrete",s:ROD.slice(0,3),u:["ea","box"]},{n:"Knock-in anchors",s:ROD.slice(0,4),u:["ea","box"]},{n:"Shot pins",len:"Length (optional)",u:["box","ea"]},{n:"Beam clamps",s:ROD.slice(0,4),u:["ea","box"]},{n:"Hanger strap",s:['1" × 22 ga','1" × 20 ga','1" × 18 ga','1-1/2" × 18 ga','2" × 16 ga'],m:{full:"Full 10' lengths",cut:"Cut to length",uf:"lengths"},u:["lengths","pcs"]}]},
+ {c:"Hangers & anchors",items:[{n:"Sammy — metal deck",s:ROD.slice(0,3),u:["ea","box"]},{n:"Sammy — wood",s:ROD.slice(0,3),u:["ea","box"]},{n:"Sammy — side winder",s:ROD.slice(0,3),u:["ea","box"]},{n:"Sammy — purlin",s:ROD.slice(0,3),u:["ea","box"]},{n:"Sammy — concrete",s:ROD.slice(0,3),u:["ea","box"]},{n:"Knock-in anchors",s:ROD.slice(0,4),u:["ea","box"]},{n:"Shot pins",len:"Length (optional)",u:["box","ea"]},{n:"Beam clamps",s:ROD.slice(0,4),u:["ea","box"]},{n:"Swivels",s:ROD.slice(0,4),u:["ea","box"]},{n:"Hanger strap",s:['1" × 22 ga','1" × 20 ga','1" × 18 ga','1-1/2" × 18 ga','2" × 16 ga'],m:{full:"Full 10' lengths",cut:"Cut to length",uf:"lengths"},u:["lengths","pcs"]}]},
  {c:"Rod & hardware",items:[{n:"All thread",s:ROD,m:{full:"Full 10' sticks",cut:"Cut to length"},u:["sticks","pcs"]},{n:"Bolts",s:ROD,len:"Bolt length",u:["ea","box"]},{n:"Nuts",s:ROD,u:["ea","box"]},{n:"Washers",s:ROD,u:["ea","box"]},{n:"Fender washers",s:ROD,u:["ea","box"]},{n:"Strut nuts (spring)",s:ROD.slice(0,4),u:["ea","box"]}]},
  {c:"Unistrut",items:[{n:'Unistrut 1-5/8" (P1000)',m:{full:"Full 20' sticks",cut:"Cut to length"},u:["sticks","pcs"]},{n:'Unistrut 1-5/8" deep (P1001)',m:{full:"Full 20' sticks",cut:"Cut to length"},u:["sticks","pcs"]},{n:'Unistrut 13/16" half (P4000)',m:{full:"Full 20' sticks",cut:"Cut to length"},u:["sticks","pcs"]}]},
  {c:"Other",items:[{n:"Other",other:1,len:"Size / length (optional)",u:["ea","box","ft","roll","gal"]}]}
 ];
-var SUPS=[], SPI=-1, SPC=0, SPMODE="full";
+var SUPS=[], SPI=-1, SPC=0, SPMODE="full", SPPHOTO="";
+function spSetPhoto(d){ SPPHOTO=d||""; E("spImg").src=SPPHOTO; E("spImg").style.display=SPPHOTO?"block":"none"; E("spPhX").style.display=SPPHOTO?"":"none"; }
+function spPick(inp){ var f=inp.files[0]; if(!f) return; var rd=new FileReader(); rd.onload=function(e){ var im=new Image(); im.onload=function(){ var m=900,w=im.width,h=im.height; if(Math.max(w,h)>m){ var k=m/Math.max(w,h); w=Math.round(w*k); h=Math.round(h*k); } var c=document.createElement("canvas"); c.width=w; c.height=h; c.getContext("2d").drawImage(im,0,0,w,h); spSetPhoto(c.toDataURL("image/jpeg",0.68)); }; im.src=e.target.result; }; rd.readAsDataURL(f); inp.value=""; }
+E("spCam").onchange=function(){ spPick(E("spCam")); }; E("spFile").onchange=function(){ spPick(E("spFile")); }; E("spPhX").onclick=function(){ spSetPhoto(""); };
 function supDef(cat,name){ var c=SUPCAT.filter(function(x){return x.c===cat;})[0]; return c?(c.items.filter(function(i){return i.n===name;})[0]||c.items[0]):null; }
 function supText(x){ var d=supDef(x.cat,x.item)||{}; var nm=d.other?(x.name||"Other"):x.item;
   var bits=[x.size,nm]; if(d.m) bits.push(x.mode==="cut"?("cut to "+(x.len||"?")):d.m.full.toLowerCase()); else if(x.len) bits.push(x.len);
   return (x.qty+" "+x.unit+" · ")+bits.filter(Boolean).join(" ")+(x.note?" — "+x.note:""); }
 function renderSups(){ E("supCnt").textContent=SUPS.length?"("+SUPS.length+")":"";
   if(!SUPS.length){ E("sups").innerHTML='<div class="empty">Screws, sealer, Sikaflex, tacky tape, gasket, sammys, knock-ins, shot pins, rod, bolts, nuts, washers, Unistrut…</div>'; return; }
-  E("sups").innerHTML=SUPS.map(function(x,i){ return '<div class="item" style="padding:8px 10px"><div class="m"><div class="t" style="font-size:14.5px">'+esc(supText(x))+'</div><div class="s">'+esc(x.cat)+'</div></div><div class="acts" style="flex-direction:row"><button class="btn btn-g btn-s" data-sed="'+i+'">Edit</button><button class="btn btn-g btn-s" data-sdel="'+i+'" style="color:#b91c1c;border-color:#b91c1c">✕</button></div></div>'; }).join(""); }
+  E("sups").innerHTML=SUPS.map(function(x,i){ return '<div class="item" style="padding:8px 10px"><div class="m"><div class="t" style="font-size:14.5px">'+esc(supText(x))+'</div><div class="s">'+esc(x.cat)+(x.photo?' · &#128247; photo':'')+'</div>'+(x.photo?'<img src="'+x.photo+'" style="max-width:140px;max-height:100px;border-radius:6px;margin-top:4px;border:1px solid #e5e7eb">':'')+'</div><div class="acts" style="flex-direction:row"><button class="btn btn-g btn-s" data-sed="'+i+'">Edit</button><button class="btn btn-g btn-s" data-sdel="'+i+'" style="color:#b91c1c;border-color:#b91c1c">✕</button></div></div>'; }).join(""); }
 E("sups").addEventListener("click",function(e){ var b=e.target.closest("button"); if(!b) return;
   if(b.hasAttribute("data-sed")){ SPI=+b.getAttribute("data-sed"); openSup(SUPS[SPI]); }
   else if(b.hasAttribute("data-sdel")){ SUPS.splice(+b.getAttribute("data-sdel"),1); renderSups(); saveDraft(); renderItems(); } });
@@ -517,13 +527,13 @@ function spItemChanged(keep){ var d=supDef(SUPCAT[SPC].c,E("spItem").value);
 function openSup(x){ E("spMsg").className="msg";
   if(x){ SPC=Math.max(0,SUPCAT.map(function(c){return c.c;}).indexOf(x.cat)); SPMODE=x.mode||"full"; } else { SPMODE="full"; }
   spCatBtns(); spFillItems(x?x.item:null); spItemChanged(x||null);
-  E("spName").value=x?(x.name||""):""; E("spLen").value=x?(x.len||""):""; E("spQty").value=x?x.qty:1; E("spNote").value=x?(x.note||""):"";
+  spSetPhoto(x?(x.photo||""):""); E("spName").value=x?(x.name||""):""; E("spLen").value=x?(x.len||""):""; E("spQty").value=x?x.qty:1; E("spNote").value=x?(x.note||""):"";
   E("spSave").textContent=x?"Save":"Add to ticket"; E("supModal").style.display="block"; }
 E("supAdd").onclick=function(){ SPI=-1; openSup(null); };
 E("spClose").onclick=E("spCancel").onclick=function(){ E("supModal").style.display="none"; };
 E("spItem").onchange=function(){ spItemChanged(); };
 E("spSave").onclick=function(){ var cat=SUPCAT[SPC].c, d=supDef(cat,E("spItem").value), q=parseFloat(E("spQty").value)||0;
-  var x={cat:cat,item:d.n,name:d.other?E("spName").value.trim():"",size:d.s?E("spSize").value:"",mode:d.m?SPMODE:"",len:E("spLen").value.trim(),qty:q,unit:E("spUnit").value,note:E("spNote").value.trim()};
+  var x={cat:cat,item:d.n,name:d.other?E("spName").value.trim():"",size:d.s?E("spSize").value:"",mode:d.m?SPMODE:"",len:E("spLen").value.trim(),qty:q,unit:E("spUnit").value,note:E("spNote").value.trim(),photo:SPPHOTO};
   if(d.other&&!x.name){ showMsg("spMsg","err","Describe the item."); return; }
   if(!(q>0)){ showMsg("spMsg","err","Enter a quantity."); return; }
   if(d.m&&SPMODE==="cut"&&!x.len){ showMsg("spMsg","err","Enter the cut length."); return; }
@@ -553,7 +563,7 @@ async function buildReport(ticketNo){ var jn=E("job").value, jname=(E("job").sel
     '<table style="border-collapse:collapse;font-size:14px">'+row("Job",esc(jn+" "+(jname||"")))+row("Requested by",esc(MY_NAME)+" · "+esc(new Date().toLocaleDateString()))+row("Needed by",esc(nice(E("need").value)))+(E("deliver").value.trim()?row("Deliver to",esc(E("deliver").value.trim())):"")+(E("stratus").value.trim()?row("Stratus package",esc(E("stratus").value.trim())):"")+row("Totals",ITEMS.length+" fittings · "+pcs+" pc · ≈ "+Math.round(tot)+" lb"+(SUPS.length?" · "+SUPS.length+" supply lines":""))+'</table>'+
     (E("notes").value.trim()?'<div style="margin:8px 0;padding:8px;background:#fef3c7;border-radius:6px;white-space:pre-wrap">'+esc(E("notes").value.trim())+'</div>':'')+
     (ITEMS.length?'<table style="border-collapse:collapse;font-size:13px;width:100%;margin-top:10px"><tr style="background:#f3f4f6"><th style="padding:6px;border:1px solid #ddd">Mark</th><th style="padding:6px;border:1px solid #ddd">Drawing</th><th style="padding:6px;border:1px solid #ddd;text-align:left">Fitting</th><th style="padding:6px;border:1px solid #ddd">Qty</th><th style="padding:6px;border:1px solid #ddd">Est lb</th></tr>'+rows.join("")+'</table>':'')+
-    (SUPS.length?'<h3 style="color:#7f1d1d;margin:14px 0 4px">Hardware &amp; supplies</h3><table style="border-collapse:collapse;font-size:13px;width:100%"><tr style="background:#f3f4f6"><th style="padding:6px;border:1px solid #ddd;text-align:left">Item</th><th style="padding:6px;border:1px solid #ddd">Qty</th><th style="padding:6px;border:1px solid #ddd;text-align:left">Category</th><th style="padding:6px;border:1px solid #ddd">✓</th></tr>'+SUPS.map(function(x){ var t=supText(x).split(" · "); return '<tr><td style="padding:6px;border:1px solid #ddd;font-weight:700">'+esc(t.slice(1).join(" · "))+'</td><td style="padding:6px;border:1px solid #ddd;text-align:center;font-weight:800">'+esc(t[0])+'</td><td style="padding:6px;border:1px solid #ddd;color:#6b7280">'+esc(x.cat)+'</td><td style="padding:6px;border:1px solid #ddd;width:30px"></td></tr>'; }).join("")+'</table>':'')+
+    (SUPS.length?'<h3 style="color:#7f1d1d;margin:14px 0 4px">Hardware &amp; supplies</h3><table style="border-collapse:collapse;font-size:13px;width:100%"><tr style="background:#f3f4f6"><th style="padding:6px;border:1px solid #ddd;text-align:left">Item</th><th style="padding:6px;border:1px solid #ddd">Qty</th><th style="padding:6px;border:1px solid #ddd;text-align:left">Category</th><th style="padding:6px;border:1px solid #ddd">✓</th></tr>'+SUPS.map(function(x){ var t=supText(x).split(" · "); return '<tr><td style="padding:6px;border:1px solid #ddd;font-weight:700">'+esc(t.slice(1).join(" · "))+(x.photo?'<br><img src="'+x.photo+'" style="width:260px;margin-top:4px;border:1px solid #ddd;border-radius:6px">':'')+'</td><td style="padding:6px;border:1px solid #ddd;text-align:center;font-weight:800">'+esc(t[0])+'</td><td style="padding:6px;border:1px solid #ddd;color:#6b7280">'+esc(x.cat)+'</td><td style="padding:6px;border:1px solid #ddd;width:30px"></td></tr>'; }).join("")+'</table>':'')+
     (ITEMS.length?'<p style="font-size:12px;color:#6b7280">By gauge: '+gs.map(function(g){return g.phase+" "+(g.phase==="1230"?"duct":"fittings")+" "+g.gauge+" ga ≈ "+Math.round(g.lbs)+" lb ("+g.pcs+" pc)";}).join(" · ")+'. Weights are estimates (+15% seams/waste).</p>':''); }
 E("submitBtn").onclick=async function(){
   var miss=[]; if(!E("job").value) miss.push("Job"); if(!E("need").value) miss.push("Needed by"); if(!ITEMS.length&&!SUPS.length) miss.push("At least one fitting or supply item");
@@ -568,7 +578,7 @@ E("submitBtn").onclick=async function(){
       Priority:PRIO, Status:"New", DeliverTo:E("deliver").value.trim(), StratusPkg:E("stratus").value.trim(), Notes:E("notes").value.trim(), ItemCount:String(ITEMS.length), PieceCount:String(pcs), EstLbs:String(Math.round(tot)),
       GaugeSummary:gs.map(function(g){return g.phase+" "+g.gauge+"ga "+Math.round(g.lbs)+"lb";}).join(", "),
       Items:JSON.stringify(ITEMS.map(function(it){ var t=ftype(it.type); return {mark:it.mark,type:it.type,name:t.name,d:it.d,qty:it.qty,gauge:it.gauge,conn:it.conn,liner:it.liner,dimsAre:it.dimsAre,notes:it.notes,desc:it.desc||"",phase:t.phase,lbs:Math.round(estLbs(it)*10)/10,line:itemLine(it)}; })),
-      Supplies:JSON.stringify(SUPS), SupplyCount:String(SUPS.length),
+      Supplies:JSON.stringify(SUPS.map(function(x){ var o={}; for(var k in x) if(k!=="photo") o[k]=x[k]; if(x.photo) o.hasPhoto=true; return o; })), SupplyCount:String(SUPS.length),
       StatusLog:new Date().toLocaleString()+" · New · sent by "+MY_NAME };
     Object.keys(f).forEach(function(k){ if(k!=="Title"&&LIST_COLS&&!LIST_COLS[k]) delete f[k]; if(f[k]==="") delete f[k]; });
     var r=CREATED||await gfetch(GRAPH+LIST_ID+"/items",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fields:f})}); CREATED=r;

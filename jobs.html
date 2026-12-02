@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#7f1d1d">
+<title>Vision Mechanical — Current Jobs</title>
+<style>
+:root{--vm:#c0392b;--vm2:#7f1d1d;--ink:#1f2937;--mut:#6b7280;--line:#e5e7eb;--bg:#f4f5f7;--ok:#15803d;--okbg:#dcfce7;--pink:#be185d;--pinkbg:#fce7f3}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(135deg,var(--vm),var(--vm2));color:#fff;padding:12px 16px;position:sticky;top:0;z-index:10;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+header .row{max-width:900px;margin:0 auto;display:flex;align-items:center;gap:12px}
+header h1{margin:0;font-size:18px;font-weight:700}header .who{font-size:12px;opacity:.9;margin-top:2px}
+.wrap{max-width:900px;margin:0 auto;padding:12px 12px 80px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 10px}
+.bar input[type=search]{flex:1 1 220px;padding:11px;font-size:16px;border:1.5px solid var(--line);border-radius:10px}
+.bar label{font-size:13px;font-weight:700;color:var(--mut);display:flex;gap:6px;align-items:center}
+.kpis{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.kpis span{background:#fff;border:1px solid var(--line);border-radius:20px;padding:4px 10px;font-size:12.5px;font-weight:700}
+.help{color:var(--mut);font-size:13px;margin:2px 2px 10px}
+.sec{font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--vm2);margin:16px 4px 6px}
+.sec .n{color:var(--mut);font-weight:700}
+.jb{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.jb.arch{opacity:.6}
+.jb .id{flex:1 1 240px;min-width:0}
+.jb .no{font-weight:800;color:var(--vm2)}.jb .nm{font-weight:700}
+.jb .meta{font-size:12px;color:var(--mut);margin-top:2px}
+.tg{border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:6px 11px;font-size:12.5px;font-weight:800;cursor:pointer;color:var(--mut)}
+.tg.cp.on{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.tg.pd.on{background:var(--pinkbg);border-color:var(--pink);color:var(--pink)}
+.tg:disabled{cursor:default}
+.ar{border:none;border-radius:9px;padding:8px 12px;font-size:13px;font-weight:800;cursor:pointer;background:#6b7280;color:#fff}
+.ar.un{background:var(--ok)}
+.ar:disabled,.tg.busy{opacity:.5}
+.empty{background:#fff;border:1px dashed var(--line);border-radius:12px;color:var(--mut);padding:22px;text-align:center}
+.gate{position:fixed;inset:0;background:linear-gradient(135deg,var(--vm),var(--vm2));display:flex;align-items:center;justify-content:center;z-index:100;color:#fff;text-align:center;padding:24px}
+.gate button{background:#fff;color:var(--vm2);border:none;border-radius:10px;padding:13px 22px;font-size:15px;font-weight:700;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%) translateY(120px);background:#111827;color:#fff;border-radius:12px;padding:12px 14px;font-size:14px;display:flex;gap:14px;align-items:center;transition:transform .25s;z-index:200}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast button{background:none;border:none;color:#fca5a5;font-weight:800;font-size:14px;cursor:pointer}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/favicon-32.png">
+</head>
+<body>
+<div id="gate" class="gate"><div><h1>Current Jobs</h1><p>Sign in with your Vision Mechanical account.</p><button id="signin">Sign in with Microsoft</button><div id="gateMsg" style="margin-top:12px;font-size:13px"></div></div></div>
+<header><div class="row"><div><h1>Current Jobs</h1><div class="who" id="who"></div></div></div></header>
+<div class="wrap" id="app" style="display:none">
+  <p class="help" id="help">Open jobs, in order: A jobs, Q, T, Service, B. <b>Certified payroll</b> and <b>Per diem</b> tags feed the payroll sheet in Timecard Admin. <b>Close</b> archives the job — it drops off timecards and pick lists; history stays and you can reopen it.</p>
+  <div class="bar"><input type="search" id="q" placeholder="Search job # or name…"><label><input type="checkbox" id="showArch"> show closed</label></div>
+  <div class="kpis" id="kpis"></div>
+  <div id="list"><div class="empty">Loading jobs…</div></div>
+</div>
+<div class="toast" id="toast"><span id="toastTx"></span><button id="toastUndo">UNDO</button></div>
+<script src="/roles.js"></script>
+<script>
+var SITE="visionmech.sharepoint.com,ccfe4256-b2bf-4a3b-8e37-50f8021bb3b2,acce7714-1643-4364-86e0-8641745e0281";
+var GRAPH="https://graph.microsoft.com/v1.0/sites/"+SITE+"/lists/", SCOPE="https://graph.microsoft.com/Sites.ReadWrite.All";
+var JOBS="836523ba-cd20-4736-98ce-5716668b8973", EMP="537b8d9b-e666-43d1-9441-efc2bed48d73";
+var msal_i=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:location.origin+location.pathname},cache:{cacheLocation:"localStorage"}});
+var ROWS=[], CAN=false, me="";
+function E(i){return document.getElementById(i);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function yes(v){return v===true||v==="Yes"||v==="true";}
+async function tok(){ var a=msal_i.getActiveAccount()||msal_i.getAllAccounts()[0]; try{ return (await msal_i.acquireTokenSilent({scopes:[SCOPE],account:a})).accessToken; }catch(e){ msal_i.acquireTokenRedirect({scopes:[SCOPE]}); throw e; } }
+async function pull(list,sel){ var t=await tok(), url=GRAPH+list+"/items?$expand=fields($select="+sel+")&$top=999", out=[]; while(url){ var j=await fetch(url,{headers:{Authorization:"Bearer "+t}}).then(function(r){return r.json();}); if(j.error) throw new Error(j.error.message); (j.value||[]).forEach(function(i){ out.push({id:i.id,f:i.fields||{}}); }); url=j["@odata.nextLink"]||null; } return out; }
+/* A jobs, then Q, T, Service (S), B, then anything else */
+function kind(no){ no=String(no||"").toUpperCase().trim(); var m=/^\d{2}([A-Z])-/.exec(no); if(m) return m[1]; m=/^([A-Z])\d/.exec(no); return m?m[1]:"?"; }
+var ORDER={A:0,Q:1,T:2,S:3,B:4}, NAMES={A:"A jobs",Q:"Q jobs",T:"T&M jobs",S:"Service",B:"B jobs","?":"Other"};
+function rank(no){ var k=kind(no); return ORDER.hasOwnProperty(k)?ORDER[k]:9; }
+
+E("signin").onclick=function(){ msal_i.loginRedirect({scopes:["openid","profile","email",SCOPE]}); };
+msal_i.handleRedirectPromise().then(function(){ var a=msal_i.getAllAccounts()[0]; if(a){ msal_i.setActiveAccount(a); boot(a); } }).catch(function(e){ E("gateMsg").textContent=String(e); });
+
+async function boot(a){
+  E("gate").style.display="none"; E("app").style.display="block";
+  me=(a.username||"").toLowerCase(); E("who").textContent=a.username||"";
+  try{
+    var emps=await pull(EMP,"EmployeeName,LoginEmail,Admin,Active");
+    var row=emps.filter(function(e){ return String(e.f.LoginEmail||"").toLowerCase().trim()===me; })[0];
+    CAN=VMR.isOwner(me)||!!(row&&yes(row.f.Admin));
+    if(!CAN) E("help").innerHTML+=' <i>View only — an admin closes jobs and sets the tags.</i>';
+    await load();
+  }catch(e){ E("list").innerHTML='<div class="empty">Could not load ('+esc(e.message||e)+')</div>'; }
+  E("q").oninput=render; E("showArch").onchange=render;
+}
+async function load(){
+  ROWS=(await pull(JOBS,"Title,JobNo,JobName,Active,Archive,PMName,GC,CertifiedPayroll,PerDiem,StartDate,FinishDate")).map(function(r){ var f=r.f; return {id:r.id,f:f,no:String(f.JobNo||f.Title||"").trim(),name:String(f.JobName||"").trim()}; })
+    .filter(function(r){ return r.no && !/^A00000$|^A26TEST/i.test(r.no); });
+  render();
+}
+function render(){
+  var q=E("q").value.toLowerCase().trim(), sa=E("showArch").checked, toks=q.split(/\s+/).filter(Boolean);
+  var rows=ROWS.filter(function(r){ var arch=yes(r.f.Archive); if(arch&&!sa) return false; if(!toks.length) return true; var hay=(r.no+" "+r.name+" "+(r.f.PMName||"")+" "+(r.f.GC||"")).toLowerCase(); return toks.every(function(t){ return hay.indexOf(t)>-1; }); });
+  rows.sort(function(a,b){ var x=rank(a.no)-rank(b.no); if(x) return x; var ax=yes(a.f.Archive)?1:0, bx=yes(b.f.Archive)?1:0; if(ax!==bx) return ax-bx; return a.no.localeCompare(b.no,undefined,{numeric:true}); });
+  var open=ROWS.filter(function(r){ return !yes(r.f.Archive); });
+  var cnt={}; open.forEach(function(r){ var k=kind(r.no); cnt[k]=(cnt[k]||0)+1; });
+  E("kpis").innerHTML='<span>'+open.length+' open</span>'+["A","Q","T","S","B"].filter(function(k){return cnt[k];}).map(function(k){ return '<span>'+cnt[k]+' '+NAMES[k]+'</span>'; }).join("")+
+    '<span style="color:#15803d">'+open.filter(function(r){return yes(r.f.CertifiedPayroll);}).length+' certified payroll</span><span style="color:#be185d">'+open.filter(function(r){return yes(r.f.PerDiem);}).length+' per diem</span>';
+  if(!rows.length){ E("list").innerHTML='<div class="empty">'+(q?"No job matches that.":"No open jobs.")+'</div>'; return; }
+  var h="", last=null;
+  rows.forEach(function(r){ var k=kind(r.no); var g=ORDER.hasOwnProperty(k)?k:"?";
+    if(g!==last){ var n=rows.filter(function(x){ var kk=kind(x.no); return (ORDER.hasOwnProperty(kk)?kk:"?")===g; }).length; h+='<div class="sec">'+NAMES[g]+' <span class="n">· '+n+'</span></div>'; last=g; }
+    var arch=yes(r.f.Archive), cp=yes(r.f.CertifiedPayroll), pd=yes(r.f.PerDiem), dis=CAN?"":" disabled";
+    h+='<div class="jb'+(arch?" arch":"")+'" data-id="'+esc(r.id)+'"><div class="id"><span class="no">'+esc(r.no)+'</span> <span class="nm">'+esc(r.name)+'</span>'+
+      '<div class="meta">'+[r.f.PMName?"PM "+esc(r.f.PMName):"",r.f.GC?"GC "+esc(r.f.GC):"",arch?"<b>Closed</b>":""].filter(Boolean).join(" · ")+'</div></div>'+
+      '<button class="tg cp'+(cp?" on":"")+'" data-f="CertifiedPayroll"'+dis+'>'+(cp?"&#10003; ":"")+'Certified payroll</button>'+
+      '<button class="tg pd'+(pd?" on":"")+'" data-f="PerDiem"'+dis+'>'+(pd?"&#10003; ":"")+'Per diem</button>'+
+      (CAN?'<button class="ar'+(arch?" un":"")+'">'+(arch?"Reopen":"Close job")+'</button>':'')+'</div>';
+  });
+  E("list").innerHTML=h;
+  Array.prototype.forEach.call(document.querySelectorAll(".jb .tg"),function(b){ b.onclick=function(){ var id=b.closest(".jb").getAttribute("data-id"), r=ROWS.filter(function(x){return x.id===id;})[0], f=b.getAttribute("data-f"); save(r,f,yes(r.f[f])?"No":"Yes",b); }; });
+  Array.prototype.forEach.call(document.querySelectorAll(".jb .ar"),function(b){ b.onclick=function(){ var id=b.closest(".jb").getAttribute("data-id"), r=ROWS.filter(function(x){return x.id===id;})[0], to=yes(r.f.Archive)?"No":"Yes";
+    if(to==="Yes" && !confirm("Close "+r.no+" "+r.name+"?\n\nIt drops off timecards, pick lists, the manpower chart and task schedule. History stays — reopen it anytime with \"show closed\".")) return;
+    save(r,"Archive",to,b,true); }; });
+}
+var tt=null;
+async function save(r,field,val,btn,undoable){
+  if(!CAN) return; var prev=r.f[field]||"No"; btn.disabled=true; btn.classList.add("busy");
+  try{ var t=await tok(); var res=await fetch(GRAPH+JOBS+"/items/"+r.id+"/fields",{method:"PATCH",headers:{Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify((function(){var o={};o[field]=val;return o;})())});
+    if(!res.ok) throw new Error("HTTP "+res.status+" "+(await res.text()).slice(0,120));
+    r.f[field]=val; render();
+    if(undoable) toast(r.no+(val==="Yes"?" closed":" reopened"),function(){ var b2=document.querySelector('.jb[data-id="'+r.id+'"] .ar')||btn; save(r,field,prev,b2,false); });
+  }catch(e){ btn.disabled=false; btn.classList.remove("busy"); alert("Didn't save: "+(e.message||e)); }
+}
+function toast(m,undo){ E("toastTx").textContent=m; var t=E("toast"); t.classList.add("show"); E("toastUndo").onclick=function(){ t.classList.remove("show"); undo(); }; clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove("show"); },6000); }
+</script>
+<script src="/feedback.js" defer></script>
+</body>
+</html>

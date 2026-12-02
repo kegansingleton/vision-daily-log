@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>Vision Mechanical — Piping Pressure Test</title>
+<title>Vision Mechanical — Pressure Test</title>
 <style>
 :root{--vm:#c0392b;--vm2:#7f1d1d;--ink:#1f2937;--mut:#6b7280;--line:#e5e7eb;--bg:#f4f5f7;--ok:#15803d;--okbg:#dcfce7}
 *{box-sizing:border-box}
@@ -34,6 +34,30 @@ input[type=date],input[type=text]{width:100%;padding:11px;font-size:16px;border:
 .gate button{background:#fff;color:var(--vm2);border:none;border-radius:10px;padding:13px 22px;font-size:15px;font-weight:700;cursor:pointer}
 .msg{padding:12px;border-radius:9px;font-size:14px;margin:10px 0;display:none}
 .msg.ok{background:var(--okbg);color:var(--ok);display:block}.msg.err{background:#fde8e8;color:#b91c1c;display:block}
+select,textarea,input[type=time],input[type=number]{width:100%;padding:11px;font-size:16px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font-family:inherit}
+.hint{font-size:12.5px;color:var(--mut);margin:0 0 8px}.cnt{color:var(--mut);font-size:13px}
+.empty{border:1px dashed var(--line);border-radius:10px;padding:16px;text-align:center;color:var(--mut);font-size:14px;margin-bottom:10px}
+.btn-o{background:#fff;color:var(--vm);border:1.5px solid var(--vm)}
+.tcard{border:1.5px solid var(--line);border-left:5px solid var(--vm);border-radius:12px;padding:12px;margin:0 0 12px;background:#fffdfd}
+.tcard .th{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.tcard .tg{font-size:10.5px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}.tcard .tn{font-size:16px;font-weight:800;color:var(--vm2)}
+.tcard .x{border:none;background:#f3f4f6;border-radius:8px;width:34px;height:34px;font-size:20px;cursor:pointer;color:#6b7280}
+.ref{font-size:12px;color:#374151;background:#f8fafc;border-radius:8px;padding:7px 9px;margin:6px 0 2px;line-height:1.4}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media(max-width:520px){.g4{grid-template-columns:1fr 1fr}}
+.pre{display:flex;flex-wrap:wrap;gap:6px}.pre button,.nowrow button{border:1.5px solid #e2c7c3;background:#fff;color:var(--vm2);border-radius:20px;padding:7px 11px;font-size:13px;font-weight:700;cursor:pointer}
+.nowrow{display:flex;gap:6px;margin-top:6px}
+.sub{font-size:12px;font-weight:800;color:var(--vm2);margin:12px 0 0;text-transform:uppercase;letter-spacing:.04em}
+.calc{margin-top:8px}.calc .w{background:#fef3c7;color:#92400e;border-radius:8px;padding:7px 9px;font-size:13px;margin-bottom:5px}.calc .o{background:var(--okbg);color:var(--ok);border-radius:8px;padding:6px 9px;font-size:13px;margin-bottom:5px}
+.res{display:flex;gap:8px}.res button{flex:1;padding:12px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-size:15px;font-weight:800;cursor:pointer;color:var(--mut)}
+.res .pass.on{background:var(--ok);border-color:var(--ok);color:#fff}.res .fail.on{background:#b91c1c;border-color:#b91c1c;color:#fff}.res .retest.on{background:#b45309;border-color:#b45309;color:#fff}
+.pbtns{display:flex;gap:8px;flex-wrap:wrap}.pb{display:inline-block;margin:0;border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13.5px;font-weight:700;color:var(--ink);cursor:pointer;background:#fff}
+.thumbs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.thm{position:relative}.thm img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}.thm b{position:absolute;top:-6px;right:-6px;background:#b91c1c;color:#fff;border-radius:50%;width:22px;height:22px;text-align:center;line-height:21px;cursor:pointer}
+.sig{position:relative;border:1.5px dashed #9ca3af;border-radius:10px;background:#fff}.sig canvas{width:100%;height:120px;display:block;touch-action:none}.sigx{position:absolute;right:6px;top:6px;border:none;background:#f3f4f6;border-radius:7px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:300;overflow:auto;padding:20px 10px}.modal .box{background:#fff;border-radius:14px;max-width:560px;margin:0 auto;padding:14px}
+.tmg{font-size:11px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin:12px 2px 6px}.tmb{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:12px;font-size:15px;font-weight:700;margin-bottom:6px;cursor:pointer;color:var(--ink)}
+.chk{display:flex;align-items:flex-start;gap:9px;padding:8px 4px;font-size:14px;cursor:pointer;border-bottom:1px solid #f1f2f4;color:var(--ink);font-weight:500;margin:0}
+.card h2 .n{background:var(--vm);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
@@ -52,7 +76,7 @@ input[type=date],input[type=text]{width:100%;padding:11px;font-size:16px;border:
 </div></div>
 <header><div class="row">
   <img src="https://img1.wsimg.com/isteam/ip/758c2db3-5548-4484-9c69-07d1b4315f5e/logo%20main%20jpg.jpg/:/rs=h:96,m/qt=q:92" alt="Vision Mechanical">
-  <div><h1>Piping Pressure Test</h1><div class="who" id="who"></div></div>
+  <div><h1>Pressure &amp; Leak Test</h1><div class="who" id="who"></div></div>
 </div></header>
 <div class="wrap" id="app" style="display:none">
   <div class="card">
@@ -65,82 +89,262 @@ input[type=date],input[type=text]{width:100%;padding:11px;font-size:16px;border:
       <div><label>Date <span class="req">*</span></label><input type="date" id="testDate"></div>
     </div>
   </div>
-  <div id="systems"></div>
   <div class="card">
-    <h2><span class="n">7</span> Sign-off</h2>
+    <h2><span class="n">2</span> Tests <span class="cnt" id="tCnt"></span></h2>
+    <p class="hint" style="margin-top:-4px">Add one test per system and area. The presets are typical code minimums — <b>the job spec or the inspector wins when they ask for more.</b></p>
+    <div id="tests"></div>
+    <button type="button" class="btn btn-o" id="addTest">+ Add a test</button>
+  </div>
+  <div class="card">
+    <h2><span class="n">3</span> Sign-off</h2>
     <label>Vision foreman <span class="req">*</span></label><input type="text" id="foreman">
-    <label>General contractor rep</label><input type="text" id="gc">
-    <div class="note">** NOT to be used for Med-Gas testing. QCP 22.02 Form.</div>
+    <label>Foreman signature</label><div class="sig"><canvas id="sigF" width="600" height="150"></canvas><button type="button" class="sigx" data-c="sigF">Clear</button></div>
+    <div class="grid2">
+      <div><label>Witness (GC / inspector / owner)</label><input type="text" id="gc" placeholder="Name"></div>
+      <div><label>Company / agency</label><input type="text" id="gcCo" placeholder="e.g. GE Johnson, City of Pueblo"></div>
+    </div>
+    <label>Witness signature</label><div class="sig"><canvas id="sigW" width="600" height="150"></canvas><button type="button" class="sigx" data-c="sigW">Clear</button></div>
   </div>
   <div class="msg" id="msg"></div>
+  <div id="after" style="display:none;margin-top:10px"><button class="btn btn-o" id="printBtn">&#128424;&#65039; Print / save PDF</button><a class="btn btn-o" style="display:block;text-align:center;margin-top:8px;text-decoration:none" href="/pressuretest.html">Start another test sheet</a></div>
 </div>
 <div class="foot" id="foot" style="display:none"><div class="inner"><button class="btn" id="submitBtn">Submit test verification</button></div></div>
+
+<div class="modal" id="typeModal"><div class="box">
+  <h2 style="display:flex;justify-content:space-between;align-items:center;margin:0 0 8px;font-size:16px;color:#7f1d1d">What are you testing? <button type="button" class="btn btn-o" style="width:auto;padding:7px 12px" id="tmClose">Close</button></h2>
+  <input type="text" id="tmFind" placeholder="Search — e.g. gas, glycol, duct, refrigerant">
+  <div id="tmList"></div>
+</div></div>
+
 <script>
 var GRAPH_SCOPE="https://graph.microsoft.com/Sites.ReadWrite.All";
 var SITE="visionmech.sharepoint.com,ccfe4256-b2bf-4a3b-8e37-50f8021bb3b2,acce7714-1643-4364-86e0-8641745e0281";
 var LIST="4a73433e-57e4-4589-addb-c63d9c49e716";
 var GRAPH_ITEMS_URL="https://graph.microsoft.com/v1.0/sites/"+SITE+"/lists/"+LIST+"/items";
-/* v1.8: resilient upload - 20s timeout + retry on network/5xx/429 */
-function vmPost(url,token,body,ms){return new Promise(function(resolve,reject){var ctl=("AbortController"in window)?new AbortController():null;var done=false;var to=setTimeout(function(){done=true;if(ctl){try{ctl.abort();}catch(e){}}reject(new Error("timed out"));},ms||20000);var opts={method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(body)};if(ctl)opts.signal=ctl.signal;fetch(url,opts).then(function(r){if(!r.ok){return r.text().then(function(t){var err=new Error("HTTP "+r.status+" "+t.slice(0,200));err.httpStatus=r.status;throw err;});}return r.json();}).then(function(j){if(done)return;clearTimeout(to);resolve(j);},function(e){if(done)return;clearTimeout(to);reject(e);});});}
-function vmPostRetry(url,token,body){var n=0,max=3;function go(){n++;return vmPost(url,token,body,20000).catch(function(e){var s=e.httpStatus;var transient=(s===undefined)||(s>=500)||(s===429);if(transient&&n<max){return new Promise(function(res){setTimeout(res,1200*n);}).then(go);}throw e;});}return go();}
+function vmPost(url,token,body,ms){return new Promise(function(resolve,reject){var ctl=("AbortController"in window)?new AbortController():null;var done=false;var to=setTimeout(function(){done=true;if(ctl){try{ctl.abort();}catch(e){}}reject(new Error("timed out"));},ms||30000);var opts={method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(body)};if(ctl)opts.signal=ctl.signal;fetch(url,opts).then(function(r){if(!r.ok){return r.text().then(function(t){var err=new Error("HTTP "+r.status+" "+t.slice(0,200));err.httpStatus=r.status;throw err;});}return r.json();}).then(function(j){if(done)return;clearTimeout(to);resolve(j);},function(e){if(done)return;clearTimeout(to);reject(e);});});}
+function vmPostRetry(url,token,body){var n=0,max=3;function go(){n++;return vmPost(url,token,body,30000).catch(function(e){var s=e.httpStatus;var transient=(s===undefined)||(s>=500)||(s===429);if(transient&&n<max){return new Promise(function(res){setTimeout(res,1200*n);}).then(go);}throw e;});}return go();}
 
 /* --- Live job list (same source the timecards pull from) --- */
 var JOBS_URL="https://graph.microsoft.com/v1.0/sites/"+SITE+"/lists/192b6fd5-5a12-47c1-9d1b-ba4b51e13371/items?$expand=fields($select=JobNo,JobName,Active)&$top=999";
-function fillJobPick(arr){var s=document.getElementById("jobPick");if(!s)return;var e=function(x){return String(x).replace(/"/g,'&quot;').replace(/</g,'&lt;');};s.innerHTML='<option value="">-- Pick a job (or type below) --</option>'+arr.map(function(x){return '<option value="'+e(x)+'">'+e(x)+'</option>';}).join("");s.onchange=function(){var v=s.value;if(!v)return;var i=v.indexOf(" ");E("jobNo").value=i>0?v.slice(0,i):v;E("jobName").value=i>0?v.slice(i+1):"";};}
-var RTOKEN=null;function jobsCacheGet(){try{var r=localStorage.getItem("vm_jobs_v1");if(r){var a=JSON.parse(r);if(Array.isArray(a)&&a.length)return a;}}catch(e){}return null;}function jobsCacheSet(a){try{localStorage.setItem("vm_jobs_v1",JSON.stringify(a));}catch(e){}}function loadJobPicks(){var cached=jobsCacheGet();if(cached)fillJobPick(cached);var acct=msal_i.getActiveAccount()||msal_i.getAllAccounts()[0];if(!acct)return;var gp=RTOKEN?Promise.resolve({accessToken:RTOKEN}):msal_i.acquireTokenSilent({scopes:[GRAPH_SCOPE],account:acct});gp.then(function(tok){var seen={},arr=[];function page(u){return fetch(u,{headers:{Authorization:"Bearer "+tok.accessToken}}).then(function(r){return r.json();}).then(function(j){(j.value||[]).forEach(function(it){var fl=it.fields||{};if((fl.Active||"Yes")==="No")return;var jn=(fl.JobNo||"").trim();if(!jn||seen[jn])return;seen[jn]=1;arr.push(jn+" "+(fl.JobName||"").trim());});if(j["@odata.nextLink"])return page(j["@odata.nextLink"]);});}return page(JOBS_URL).then(function(){if(!arr.length)return;arr.sort(function(a,b){var x=a.slice(a.indexOf(" ")+1).toLowerCase(),y=b.slice(b.indexOf(" ")+1).toLowerCase();return x.localeCompare(y)||a.localeCompare(b);}); /* alphabetical by job name */fillJobPick(arr);jobsCacheSet(arr);});}).catch(function(){});}
+function fillJobPick(arr){var s=document.getElementById("jobPick");if(!s)return;var e=function(x){return String(x).replace(/"/g,'&quot;').replace(/</g,'&lt;');};s.innerHTML='<option value="">-- Pick a job (or type below) --</option>'+arr.map(function(x){return '<option value="'+e(x)+'">'+e(x)+'</option>';}).join("");s.onchange=function(){var v=s.value;if(!v)return;var i=v.indexOf(" ");E("jobNo").value=i>0?v.slice(0,i):v;E("jobName").value=i>0?v.slice(i+1):"";saveDraft();};}
+var RTOKEN=null;function jobsCacheGet(){try{var r=localStorage.getItem("vm_jobs_v1");if(r){var a=JSON.parse(r);if(Array.isArray(a)&&a.length)return a;}}catch(e){}return null;}function jobsCacheSet(a){try{localStorage.setItem("vm_jobs_v1",JSON.stringify(a));}catch(e){}}function loadJobPicks(){var cached=jobsCacheGet();if(cached)fillJobPick(cached);var acct=msal_i.getActiveAccount()||msal_i.getAllAccounts()[0];if(!acct)return;var gp=RTOKEN?Promise.resolve({accessToken:RTOKEN}):msal_i.acquireTokenSilent({scopes:[GRAPH_SCOPE],account:acct});gp.then(function(tok){var seen={},arr=[];function page(u){return fetch(u,{headers:{Authorization:"Bearer "+tok.accessToken}}).then(function(r){return r.json();}).then(function(j){(j.value||[]).forEach(function(it){var fl=it.fields||{};if((fl.Active||"Yes")==="No")return;var jn=(fl.JobNo||"").trim();if(!jn||seen[jn])return;seen[jn]=1;arr.push(jn+" "+(fl.JobName||"").trim());});if(j["@odata.nextLink"])return page(j["@odata.nextLink"]);});}return page(JOBS_URL).then(function(){if(!arr.length)return;arr.sort(function(a,b){var x=a.slice(a.indexOf(" ")+1).toLowerCase(),y=b.slice(b.indexOf(" ")+1).toLowerCase();return x.localeCompare(y)||a.localeCompare(b);});fillJobPick(arr);jobsCacheSet(arr);});}).catch(function(){});}
 var MSAL_CONFIG={auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+window.location.pathname)},cache:{cacheLocation:"localStorage"}};
 var msal_i=new msal.PublicClientApplication(MSAL_CONFIG);var loginEmail="";
-var SYS=[
- {name:"DWV (Below Ground)",opts:["Tested with air @ 5 p.s.i.","Tested with water @ 10 ft head"]},
- {name:"DWV (Above Ground)",opts:["Tested with air @ 5 p.s.i.","Tested with water @ 10 ft head"]},
- {name:"Domestic Water",opts:["Tested with air @ min. 150 p.s.i.","Tested hydrostatically @ min. 150 p.s.i."]},
- {name:"Natural Gas / Propane",opts:["Screw pipe tested @ 10 p.s.i.","Weld pipe tested @ 60 p.s.i."]},
- {name:"Hydronic Piping",opts:["Copper tested with air @ min. 150 p.s.i.","Steel tested with air @ min. 200 p.s.i.","Tested hydrostatically @ min. 150 p.s.i."]}
+
+/* ===== Test catalog =====
+   kind: p = pressure/hydro/pneumatic · dwv = water-head or low-pressure air · rf = refrigerant · duct = SMACNA leakage · mg = medical gas (NFPA 99)
+   pre: preset buttons {l:label, m:medium, p:pressure, u:unit, h:hold minutes}.  min: code minimum shown + checked {p,u,h,f(design)}.
+   Presets marked "Vision std" carry over from our old QCP 22.02 form. */
+var PIPE_STEEL=["Black steel — threaded","Black steel — welded","Black steel — grooved","Stainless","Copper — soldered","Copper — brazed","Copper — press","PEX","CPVC","PVC","Polypropylene","HDPE (fused)","Cast iron","Other"];
+var T=[
+ {g:"Plumbing",k:"dwv_bg",n:"DWV — below ground",kind:"dwv",mat:["PVC","ABS","Cast iron","Other"],pre:[{l:"Water · 10 ft head",m:"Water",p:10,u:"ft head",h:15},{l:"Air · 5 psi",m:"Air",p:5,u:"psig",h:15},{l:"Vision std · 2 hr",m:"Water",p:10,u:"ft head",h:120}],ref:"IPC 312.2 (water: 10 ft head, 15 min) · IPC 312.3 (air: 5 psi, 15 min). No drop allowed.",min:{"ft head":10,psig:5,h:15}},
+ {g:"Plumbing",k:"dwv_ag",n:"DWV — above ground",kind:"dwv",mat:["PVC","ABS","Cast iron (no-hub)","Copper DWV","Other"],pre:[{l:"Water · 10 ft head",m:"Water",p:10,u:"ft head",h:15},{l:"Air · 5 psi",m:"Air",p:5,u:"psig",h:15},{l:"Vision std · 2 hr",m:"Water",p:10,u:"ft head",h:120}],ref:"IPC 312.2 / 312.3. Each section with 10 ft of head above its highest fitting (top 10 ft excepted).",min:{"ft head":10,psig:5,h:15}},
+ {g:"Plumbing",k:"storm",n:"Storm / roof drain",kind:"dwv",mat:["PVC","Cast iron","Steel","Other"],pre:[{l:"Water · 10 ft head",m:"Water",p:10,u:"ft head",h:15},{l:"Air · 5 psi",m:"Air",p:5,u:"psig",h:15}],ref:"IPC 312.2 / 312.3 — tested like DWV.",min:{"ft head":10,psig:5,h:15}},
+ {g:"Plumbing",k:"acid",n:"Acid / grease / chemical waste",kind:"dwv",mat:["Polypropylene (fusion)","PVDF","Borosilicate glass","CPVC","Cast iron","Other"],pre:[{l:"Water · 10 ft head",m:"Water",p:10,u:"ft head",h:15}],ref:"IPC 312 + pipe manufacturer's test procedure (many plastics: water only, no air).",min:{"ft head":10,h:15}},
+ {g:"Plumbing",k:"dom",n:"Domestic water (cold / hot / recirc)",kind:"p",mat:["Copper — soldered","Copper — press","PEX","CPVC","Stainless","Galvanized","Other"],pre:[{l:"Hydro · 150 psi · 2 hr (Vision std)",m:"Water",p:150,u:"psig",h:120},{l:"Air · 150 psi · 2 hr (Vision std)",m:"Air",p:150,u:"psig",h:120},{l:"Code min · water @ working",m:"Water",p:80,u:"psig",h:15}],ref:"IPC 312.5: water test at not less than working pressure, or air at not less than 50 psi (not plastic), held 15 min min.",min:{psig:50,h:15,airPlasticNo:true}},
+ {g:"Gas",k:"ng",n:"Natural gas",kind:"p",mat:["Black steel — threaded","Black steel — welded","CSST","PE (yard line)","Other"],pre:[{l:"Threaded · 10 psi (Vision std)",m:"Air",p:10,u:"psig",h:120},{l:"Welded · 60 psi (Vision std)",m:"Air",p:60,u:"psig",h:120},{l:"Code min · 3 psi · 10 min",m:"Air",p:3,u:"psig",h:10}],ref:"IFGC 406.4: 1.5 × max working pressure, not less than 3 psig; 406.4.2: at least 10 min. Utility / AHJ may require more. Never test with oxygen.",min:{psig:3,h:10,f:1.5}},
+ {g:"Gas",k:"lp",n:"Propane (LP)",kind:"p",mat:["Black steel — threaded","Black steel — welded","CSST","Copper (LP rated)","PE (yard line)","Other"],pre:[{l:"Threaded · 10 psi (Vision std)",m:"Air",p:10,u:"psig",h:120},{l:"Welded · 60 psi (Vision std)",m:"Air",p:60,u:"psig",h:120},{l:"Code min · 3 psi · 10 min",m:"Air",p:3,u:"psig",h:10}],ref:"IFGC 406.4 / NFPA 58. 1.5 × working, not less than 3 psig, at least 10 min.",min:{psig:3,h:10,f:1.5}},
+ {g:"Gas",k:"mg",n:"Medical gas & vacuum (NFPA 99)",kind:"mg",mat:["Copper — brazed (Type K/L, cleaned for O2)","Other"],pre:[{l:"Initial pressure test · 150 psi",m:"Nitrogen (oil-free, dry)",p:150,u:"psig",h:60},{l:"Standing pressure · 24 hr",m:"Source gas / Nitrogen",p:60,u:"psig",h:1440}],ref:"NFPA 99 installer tests: initial blowdown; initial pressure test 1.5 × working (min 150 psig); cross-connection test; piping purge; standing pressure test 20% above working for 24 hr. Final verification by an ASSE 6030 verifier is separate.",min:{h:0}},
+ {g:"Gas",k:"labgas",n:"Lab / specialty gas (N2, CO2, Ar…)",kind:"p",mat:["Copper — brazed","Stainless — orbital weld","Stainless — compression","Other"],pre:[{l:"1.5 × working · 1 hr",m:"Nitrogen",p:150,u:"psig",h:60}],ref:"Per job spec / NFPA 55; typical 1.5 × working with dry nitrogen.",min:{h:10,f:1.5}},
+ {g:"HVAC piping",k:"hhw",n:"Heating hot water",kind:"p",mat:PIPE_STEEL,pre:[{l:"Hydro · 150 psi (Vision std)",m:"Water",p:150,u:"psig",h:120},{l:"Copper · air 150 psi (Vision std)",m:"Air",p:150,u:"psig",h:120},{l:"Steel · air 200 psi (Vision std)",m:"Air",p:200,u:"psig",h:120},{l:"Code min · 100 psi hydro",m:"Water",p:100,u:"psig",h:15}],ref:"IMC 1208.1: hydrostatic at 1.5 × max design pressure, not less than 100 psig, at least 15 min. Pneumatic testing only where the spec / engineer allows.",min:{psig:100,h:15,f:1.5,hydroOnly:true}},
+ {g:"HVAC piping",k:"chw",n:"Chilled water",kind:"p",mat:PIPE_STEEL,pre:[{l:"Hydro · 150 psi (Vision std)",m:"Water",p:150,u:"psig",h:120},{l:"Copper · air 150 psi (Vision std)",m:"Air",p:150,u:"psig",h:120},{l:"Steel · air 200 psi (Vision std)",m:"Air",p:200,u:"psig",h:120},{l:"Code min · 100 psi hydro",m:"Water",p:100,u:"psig",h:15}],ref:"IMC 1208.1: 1.5 × max design, not less than 100 psig, at least 15 min.",min:{psig:100,h:15,f:1.5,hydroOnly:true}},
+ {g:"HVAC piping",k:"cw",n:"Condenser water",kind:"p",mat:PIPE_STEEL,pre:[{l:"Hydro · 150 psi (Vision std)",m:"Water",p:150,u:"psig",h:120},{l:"Code min · 100 psi hydro",m:"Water",p:100,u:"psig",h:15}],ref:"IMC 1208.1: 1.5 × max design, not less than 100 psig, at least 15 min.",min:{psig:100,h:15,f:1.5,hydroOnly:true}},
+ {g:"HVAC piping",k:"gly",n:"Glycol / heat recovery",kind:"p",mat:PIPE_STEEL,pre:[{l:"Hydro · 150 psi (Vision std)",m:"Water",p:150,u:"psig",h:120},{l:"Code min · 100 psi hydro",m:"Water",p:100,u:"psig",h:15}],ref:"IMC 1208.1. Test with water before filling with glycol unless the spec says otherwise.",min:{psig:100,h:15,f:1.5,hydroOnly:true}},
+ {g:"HVAC piping",k:"geo",n:"Ground-source loop (geothermal)",kind:"p",mat:["HDPE (fused)","PEX","Other"],pre:[{l:"Hydro · 100 psi",m:"Water",p:100,u:"psig",h:15}],ref:"IMC 1208.1.1 / IGSHPA — flush and test before backfill and again after; follow the loop designer's procedure.",min:{psig:100,h:15}},
+ {g:"HVAC piping",k:"cond",n:"Condensate drain (HVAC)",kind:"dwv",mat:["PVC","CPVC","Copper","Other"],pre:[{l:"Fill & flow test",m:"Water",p:0,u:"ft head",h:15}],ref:"IMC 307 / IPC — verify slope, traps and flow to an approved receptor.",min:{h:0}},
+ {g:"Steam",k:"steam",n:"Steam (LP / HP)",kind:"p",mat:["Black steel — welded","Black steel — threaded","Other"],pre:[{l:"Hydro · 1.5 × design",m:"Water",p:225,u:"psig",h:30}],ref:"ASME B31.9 (building services) / B31.1 (power): hydrostatic at 1.5 × design pressure. Boiler external piping per B31.1 & the boiler inspector.",min:{h:10,f:1.5}},
+ {g:"Steam",k:"cond_st",n:"Steam condensate / pumped return",kind:"p",mat:["Black steel — welded","Black steel — threaded","Stainless","Other"],pre:[{l:"Hydro · 1.5 × design",m:"Water",p:150,u:"psig",h:30}],ref:"ASME B31.9: hydrostatic at 1.5 × design pressure.",min:{h:10,f:1.5}},
+ {g:"Refrigeration",k:"rf",n:"Refrigerant piping (split / VRF / rack)",kind:"rf",mat:["Copper ACR — brazed","Copper ACR — flare","Copper — press (refrigerant rated)","Other"],pre:[{l:"N2 pressure test",m:"Dry nitrogen",p:450,u:"psig",h:60},{l:"VRF (check mfr)",m:"Dry nitrogen",p:550,u:"psig",h:1440}],ref:"IMC 1108 / ASHRAE 15: field test at not less than the design pressure with dry nitrogen (never oxygen or refrigerant). Use the equipment manufacturer's test pressure and hold. Evacuation & decay per manufacturer — common practice 500 microns or lower and holding.",min:{h:0}},
+ {g:"Process & specialty",k:"proc",n:"Process piping (ASME B31.3)",kind:"p",mat:PIPE_STEEL,pre:[{l:"Hydro · 1.5 × design",m:"Water",p:150,u:"psig",h:10},{l:"Pneumatic · 1.1 × design",m:"Nitrogen",p:110,u:"psig",h:10}],ref:"ASME B31.3 §345: hydrostatic 1.5 × design (temperature-corrected), held at least 10 min; pneumatic 1.1 × design only where hydro isn't practical and the owner/engineer approves.",min:{h:10,f:1.5}},
+ {g:"Process & specialty",k:"air",n:"Compressed air",kind:"p",mat:["Black steel — threaded","Copper — brazed","Copper — press","Aluminum (modular)","Stainless","Other"],pre:[{l:"1.5 × working · 2 hr",m:"Air",p:150,u:"psig",h:120},{l:"Hydro · 1.5 × working",m:"Water",p:150,u:"psig",h:60}],ref:"Per job spec (no single code). Common: 1.5 × working pressure, held 2 hr with no drop. Follow pipe manufacturer's limits.",min:{h:10,f:1.5}},
+ {g:"Process & specialty",k:"vac",n:"Vacuum (lab / process)",kind:"p",mat:["Copper","PVC","Stainless","Other"],pre:[{l:"Pressure test · 60 psi",m:"Nitrogen",p:60,u:"psig",h:60},{l:"Vacuum hold",m:"Vacuum",p:20,u:"in. Hg",h:60}],ref:"Per job spec. Medical vacuum → use the Medical gas test.",min:{h:10}},
+ {g:"Process & specialty",k:"fuel",n:"Fuel oil / diesel",kind:"p",mat:["Black steel — welded","Black steel — threaded","Double-wall","Other"],pre:[{l:"Hydro / air · 1.5 × working",m:"Air",p:15,u:"psig",h:60}],ref:"NFPA 31 / NFPA 30 & tank manufacturer. Test before covering; never test a tank beyond its listing.",min:{h:10,f:1.5}},
+ {g:"Process & specialty",k:"fire",n:"Fire sprinkler / standpipe (NFPA 13)",kind:"p",mat:["Black steel — grooved","Black steel — threaded","CPVC (listed)","Other"],pre:[{l:"Hydro · 200 psi · 2 hr",m:"Water",p:200,u:"psig",h:120}],ref:"NFPA 13: hydrostatic 200 psi for 2 hr (or 50 psi over max static when static > 150). Use NFPA contractor's material & test certificate.",min:{psig:200,h:120}},
+ {g:"Ductwork",k:"duct",n:"Duct leakage (SMACNA)",kind:"duct",mat:["Galvanized — rectangular","Galvanized — round/spiral","Stainless","Aluminum","Black iron (grease)","Other"],pre:[],ref:"SMACNA HVAC Air Duct Leakage Test Manual: allowable leakage = CL × P^0.65 per 100 sq ft of duct surface. Test at the pressure the spec calls for (often the duct pressure class).",min:{h:0}},
+ {g:"Other",k:"other",n:"Other / custom test",kind:"p",mat:PIPE_STEEL,pre:[],ref:"Per job spec.",min:{h:0}}
 ];
+function TT(k){ return T.filter(function(t){return t.k===k;})[0]||T[T.length-1]; }
+var MEDIA=["Water","Air","Dry nitrogen","Nitrogen","Nitrogen (oil-free, dry)","Source gas / Nitrogen","Vacuum","Smoke","Other"];
+var UNITS=["psig","ft head","in. w.c.","in. Hg","microns"];
+
 function E(id){return document.getElementById(id);}
-function today(){return new Date().toISOString().slice(0,10);}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-function renderSys(){
-  var h="";
-  SYS.forEach(function(s,i){
-    h+='<div class="card"><h2><span class="n">'+(i+2)+'</span> '+esc(s.name)+'</h2>';
-    s.opts.forEach(function(o,j){h+='<label class="chk"><input type="checkbox" data-s="'+i+'" data-o="'+j+'"><span>'+esc(o)+'</span></label>';});
-    h+='<div class="dur">Duration: system under test for 2 hrs (if tested)</div>';
-    h+='<label>Area tested</label><input type="text" data-area="'+i+'" placeholder="Leave blank if this system was not tested"></div>';
-  });
-  E("systems").innerHTML=h;
+function num(v){ var n=parseFloat(String(v==null?"":v).replace(/[^0-9.\-]/g,"")); return isNaN(n)?null:n; }
+function nowHM(){ var d=new Date(); return ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2); }
+function minsBetween(a,b){ if(!a||!b) return null; var x=a.split(":"),y=b.split(":"); var m=(+y[0]*60+ +y[1])-(+x[0]*60+ +x[1]); if(m<0) m+=1440; return m; }
+
+/* ===== state ===== */
+var TESTS=[], NEXT=1, DONE=false, LAST_HTML="";
+function blank(k){ var t=TT(k), p=t.pre[0]||{m:"Water",p:"",u:"psig",h:""};
+  return {id:NEXT++,k:k,area:"",mat:"",med:p.m,p:p.p===0?"":p.p,u:p.u,h:p.h,design:"",st:"",sr:"",et:"",er:"",temp:"",gauge:"",gcal:"",res:"",notes:"",photos:[],
+    rfType:"",evac:"",decay:"",decayMin:"",charge:"",
+    dPc:"",dSeal:"",dCl:"",dP:"",dArea:"",dMeas:"",dRig:"",
+    mgGas:"",mg:{} }; }
+function card(x){
+  var t=TT(x.k), id=x.id, P=function(f){ return ' data-id="'+id+'" data-f="'+f+'"'; };
+  var sel=function(f,opts,val,ph){ return '<select'+P(f)+'><option value="">'+(ph||"—")+'</option>'+opts.map(function(o){return '<option'+(o===val?" selected":"")+'>'+esc(o)+'</option>';}).join("")+'</select>'; };
+  var inp=function(f,val,ph,type,extra){ return '<input type="'+(type||"text")+'"'+P(f)+' value="'+esc(val)+'" placeholder="'+esc(ph||"")+'"'+(extra||"")+'>'; };
+  var h='<div class="tcard" data-card="'+id+'"><div class="th"><div><div class="tg">'+esc(t.g)+'</div><div class="tn">'+esc(t.n)+'</div></div><button type="button" class="x" data-del="'+id+'" title="Remove">&times;</button></div>';
+  h+='<div class="ref">'+esc(t.ref)+'</div>';
+  h+='<label>Area / floor / riser tested <span class="req">*</span></label>'+inp("area",x.area,"e.g. Level 2 east, riser R-3, underground grid A–C");
+  h+='<label>Pipe / material</label>'+sel("mat",t.mat,x.mat,"— pick —");
+  if(x.k==="mg"){
+    h+='<label>System</label>'+sel("mgGas",["Oxygen","Medical air","Nitrous oxide","Carbon dioxide","Nitrogen (instrument)","Medical-surgical vacuum","WAGD","Other"],x.mgGas,"— pick the gas —");
+    h+='<label>Installer tests done</label>'+["Initial blowdown","Initial pressure test (1.5 × working, min 150 psig)","Cross-connection test (one system at a time)","Piping purge","Standing pressure test (20% above working, 24 hr)"].map(function(o,i){ return '<label class="chk"><input type="checkbox" data-id="'+id+'" data-mg="'+i+'"'+(x.mg[i]?" checked":"")+'><span>'+esc(o)+'</span></label>'; }).join("");
+  }
+  if(x.kind!=="duct"&&t.kind!=="duct"){
+    if(t.pre.length) h+='<label>Quick fill</label><div class="pre">'+t.pre.map(function(p,i){ return '<button type="button" data-pre="'+i+'" data-id="'+id+'">'+esc(p.l)+'</button>'; }).join("")+'</div>';
+    h+='<div class="g3"><div><label>Test medium</label>'+sel("med",MEDIA,x.med)+'</div><div><label>Test pressure <span class="req">*</span></label>'+inp("p",x.p,"","text",' inputmode="decimal"')+'</div><div><label>Unit</label>'+sel("u",UNITS,x.u)+'</div></div>';
+    h+='<div class="g3"><div><label>Hold (min)</label>'+inp("h",x.h,"","text",' inputmode="numeric"')+'</div><div><label>Design / working</label>'+inp("design",x.design,"psig","text",' inputmode="decimal"')+'</div><div><label>Ambient °F</label>'+inp("temp",x.temp,"","text",' inputmode="decimal"')+'</div></div>';
+    h+='<div class="g4"><div><label>Start time</label>'+inp("st",x.st,"","time")+'</div><div><label>Start reading</label>'+inp("sr",x.sr,"","text",' inputmode="decimal"')+'</div><div><label>End time</label>'+inp("et",x.et,"","time")+'</div><div><label>End reading</label>'+inp("er",x.er,"","text",' inputmode="decimal"')+'</div></div>';
+    h+='<div class="nowrow"><button type="button" data-now="st" data-id="'+id+'">Start now</button><button type="button" data-now="et" data-id="'+id+'">End now</button></div>';
+  }
+  if(t.kind==="rf"){
+    h+='<div class="sub">Evacuation &amp; charge</div><div class="g4"><div><label>Refrigerant</label>'+sel("rfType",["R-410A","R-454B","R-32","R-22","R-134a","R-407C","R-404A","R-448A","R-449A","R-744 (CO2)","R-290","Other"],x.rfType)+'</div><div><label>Evacuated to (microns)</label>'+inp("evac",x.evac,"500","text",' inputmode="numeric"')+'</div><div><label>Decay: microns after</label>'+inp("decay",x.decay,"","text",' inputmode="numeric"')+'</div><div><label>…minutes</label>'+inp("decayMin",x.decayMin,"10","text",' inputmode="numeric"')+'</div></div>'+
+       '<label>Charge added (lb)</label>'+inp("charge",x.charge,"","text",' inputmode="decimal"');
+  }
+  if(t.kind==="duct"){
+    h+='<div class="g3"><div><label>Pressure class (in. w.c.)</label>'+sel("dPc",["½","1","2","3","4","6","10"],x.dPc)+'</div><div><label>Seal class</label>'+sel("dSeal",["A","B","C"],x.dSeal)+'</div><div><label>Leakage class (CL)</label>'+sel("dCl",["2","3","4","6","8","12","24","48"],x.dCl)+'</div></div>'+
+      '<div class="g3"><div><label>Test pressure (in. w.c.) <span class="req">*</span></label>'+inp("dP",x.dP,"","text",' inputmode="decimal"')+'</div><div><label>Duct surface (sq ft) <span class="req">*</span></label>'+inp("dArea",x.dArea,"","text",' inputmode="decimal"')+'</div><div><label>Measured leakage (cfm) <span class="req">*</span></label>'+inp("dMeas",x.dMeas,"","text",' inputmode="decimal"')+'</div></div>'+
+      '<label>Test rig / orifice</label>'+inp("dRig",x.dRig,"e.g. Ductester 420, orifice 2");
+  }
+  h+='<div class="g2"><div><label>Gauge / instrument (ID, range)</label>'+inp("gauge",x.gauge,"e.g. G-14, 0–300 psi")+'</div><div><label>Gauge calibrated</label>'+inp("gcal",x.gcal,"","date")+'</div></div>';
+  h+='<div class="calc" id="calc'+id+'"></div>';
+  h+='<label>Result <span class="req">*</span></label><div class="res">'+["Pass","Fail","Retest"].map(function(r){ return '<button type="button" class="'+r.toLowerCase()+(x.res===r?" on":"")+'" data-res="'+r+'" data-id="'+id+'">'+r+'</button>'; }).join("")+'</div>';
+  h+='<label>Notes</label><textarea'+P("notes")+' rows="2" placeholder="Leaks found & fixed, temperature swing, isolated equipment, retest of…">'+esc(x.notes)+'</textarea>';
+  h+='<label>Photos — gauge at start and end</label><div class="pbtns"><label class="pb">&#128247; Take photo<input type="file" accept="image/*" capture="environment" data-ph="'+id+'" style="display:none"></label><label class="pb">&#128193; Gallery / file<input type="file" accept="image/*" multiple data-ph="'+id+'" style="display:none"></label></div><div class="thumbs">'+x.photos.map(function(p,i){ return '<div class="thm"><img src="'+p+'"><b data-phx="'+id+'" data-i="'+i+'">&times;</b></div>'; }).join("")+'</div>';
+  return h+'</div>';
 }
-function showApp(a){E("gate").style.display="none";E("app").style.display="block";E("foot").style.display="block";E("who").textContent=a.username||"";loginEmail=a.username||"";if(!E("foreman").value)E("foreman").value=(a.name||"").trim();if(!E("testDate").value)E("testDate").value=today();renderSys();loadJobPicks();}
+function render(){ E("tests").innerHTML=TESTS.length?TESTS.map(card).join(""):'<div class="empty">No tests yet. Tap <b>+ Add a test</b> and pick the system.</div>';
+  E("tCnt").textContent=TESTS.length?"("+TESTS.length+")":""; TESTS.forEach(calc); E("addTest").textContent=TESTS.length?"+ Add another test":"+ Add a test"; }
+function byId(id){ return TESTS.filter(function(x){return x.id===+id;})[0]; }
+/* warnings: below code minimum, short hold, pressure drop, duct allowable */
+function checks(x){
+  var t=TT(x.k), w=[], ok=[], m=t.min||{}, P=num(x.p), H=num(x.h), D=num(x.design);
+  if(t.kind==="duct"){ var cl=num(x.dCl), dp=num(x.dP), ar=num(x.dArea), me=num(x.dMeas);
+    if(cl&&dp&&ar){ var allow=cl*Math.pow(dp,0.65)*ar/100; x._allow=Math.round(allow*10)/10; ok.push("Allowable leakage: "+x._allow+" cfm (CL "+cl+" × "+dp+"^0.65 × "+ar+" sf ÷ 100)");
+      if(me!=null){ if(me<=allow) ok.push("Measured "+me+" cfm ≤ allowable — PASSES"); else w.push("Measured "+me+" cfm is OVER the allowable "+x._allow+" cfm — fails"); x._auto=me<=allow?"Pass":"Fail"; } }
+    return {w:w,ok:ok}; }
+  if(P!=null&&m[x.u]!=null&&P<m[x.u]) w.push("Below the code minimum of "+m[x.u]+" "+x.u+".");
+  if(P!=null&&D!=null&&m.f&&x.u==="psig"&&P<D*m.f) w.push("Below "+m.f+" × working ("+Math.round(D*m.f*10)/10+" psig).");
+  if(t.min&&t.min.hydroOnly&&/air|nitrogen/i.test(x.med)) w.push("Pneumatic test on this system — make sure the spec / engineer allows it and clear the area.");
+  if(t.min&&t.min.airPlasticNo&&/air/i.test(x.med)&&/PEX|CPVC|PVC/i.test(x.mat)) w.push("Code doesn't allow an air test on plastic water pipe unless the manufacturer does.");
+  if(H!=null&&m.h&&H<m.h) w.push("Hold time is under the "+m.h+" min minimum.");
+  var run=minsBetween(x.st,x.et); if(run!=null){ if(H!=null&&run<H) w.push("Clock shows "+run+" min — shorter than the "+H+" min hold."); else ok.push("Held "+run+" min."); }
+  var s=num(x.sr), e=num(x.er);
+  if(s!=null&&e!=null){ var d=Math.round((s-e)*100)/100;
+    if(x.u==="in. Hg"||x.u==="microns"){ ok.push("Start "+s+" → end "+e+" "+x.u+"."); }
+    else if(d>0){ w.push("Dropped "+d+" "+x.u+" ("+Math.round(d/s*1000)/10+"%). No drop is allowed — note temperature change or mark Fail / Retest."); x._auto="Fail"; }
+    else { ok.push("No drop ("+s+" → "+e+" "+x.u+")."); x._auto="Pass"; } }
+  if(t.kind==="rf"){ var ev=num(x.evac), dc=num(x.decay); if(ev!=null&&ev>500) w.push("Evacuation above 500 microns — check the manufacturer's requirement."); if(dc!=null&&ev!=null) ok.push("Decay: "+ev+" → "+dc+" microns"+(x.decayMin?" in "+x.decayMin+" min":"")+"."); }
+  if(t.kind==="mg"){ var n=Object.keys(x.mg).filter(function(k){return x.mg[k];}).length; ok.push(n+" of 5 installer tests checked."); }
+  return {w:w,ok:ok};
+}
+function calc(x){ var el=E("calc"+x.id); if(!el) return; var c=checks(x);
+  el.innerHTML=c.w.map(function(s){return '<div class="w">&#9888;&#65039; '+esc(s)+'</div>';}).join("")+c.ok.map(function(s){return '<div class="o">&#10003; '+esc(s)+'</div>';}).join(""); }
+
+/* ===== events ===== */
+E("tests").addEventListener("input",function(e){ var t=e.target, id=t.getAttribute("data-id"), f=t.getAttribute("data-f"); if(!id||!f) return; var x=byId(id); x[f]=t.value; calc(x); saveDraft(); });
+E("tests").addEventListener("change",function(e){ var t=e.target, id=t.getAttribute("data-id");
+  if(t.hasAttribute("data-mg")){ byId(id).mg[t.getAttribute("data-mg")]=t.checked; calc(byId(id)); saveDraft(); return; }
+  if(t.hasAttribute("data-ph")){ var x=byId(t.getAttribute("data-ph")); Array.prototype.forEach.call(t.files||[],function(f){ shrink(f,function(d){ x.photos.push(d); render(); }); }); t.value=""; return; }
+  var f=t.getAttribute("data-f"); if(id&&f){ byId(id)[f]=t.value; calc(byId(id)); saveDraft(); } });
+E("tests").addEventListener("click",function(e){ var b=e.target.closest("button,b"); if(!b) return; var id=b.getAttribute("data-id");
+  if(b.hasAttribute("data-del")){ if(confirm("Remove this test?")){ TESTS=TESTS.filter(function(x){return x.id!==+b.getAttribute("data-del");}); render(); saveDraft(); } return; }
+  if(b.hasAttribute("data-pre")){ var x=byId(id), p=TT(x.k).pre[+b.getAttribute("data-pre")]; x.med=p.m; x.p=p.p===0?"":p.p; x.u=p.u; x.h=p.h; render(); saveDraft(); return; }
+  if(b.hasAttribute("data-now")){ var x2=byId(id); x2[b.getAttribute("data-now")]=nowHM(); render(); saveDraft(); return; }
+  if(b.hasAttribute("data-res")){ byId(id).res=b.getAttribute("data-res"); render(); saveDraft(); return; }
+  if(b.hasAttribute("data-phx")){ byId(b.getAttribute("data-phx")).photos.splice(+b.getAttribute("data-i"),1); render(); return; } });
+function shrink(file,cb){ if(!/^image\//.test(file.type)) return; var rd=new FileReader(); rd.onload=function(ev){ var im=new Image(); im.onload=function(){ var m=900,w=im.width,h=im.height; if(Math.max(w,h)>m){ var k=m/Math.max(w,h); w=Math.round(w*k); h=Math.round(h*k); } var c=document.createElement("canvas"); c.width=w; c.height=h; c.getContext("2d").drawImage(im,0,0,w,h); cb(c.toDataURL("image/jpeg",0.62)); }; im.src=ev.target.result; }; rd.readAsDataURL(file); }
+
+/* type picker */
+function tmRender(){ var q=E("tmFind").value.toLowerCase().trim(), last="", h="";
+  T.forEach(function(t){ if(q&&(t.n+" "+t.g+" "+t.ref).toLowerCase().indexOf(q)<0) return; if(t.g!==last){ h+='<div class="tmg">'+esc(t.g)+'</div>'; last=t.g; } h+='<button type="button" class="tmb" data-k="'+t.k+'">'+esc(t.n)+'</button>'; });
+  E("tmList").innerHTML=h||'<div class="empty">Nothing matches — use "Other / custom test".</div>'; }
+E("addTest").onclick=function(){ E("tmFind").value=""; tmRender(); E("typeModal").style.display="block"; };
+E("tmClose").onclick=function(){ E("typeModal").style.display="none"; };
+E("tmFind").oninput=tmRender;
+E("tmList").addEventListener("click",function(e){ var b=e.target.closest(".tmb"); if(!b) return; var x=blank(b.getAttribute("data-k")); TESTS.push(x); E("typeModal").style.display="none"; render(); saveDraft();
+  var c=document.querySelector('[data-card="'+x.id+'"]'); if(c){ c.scrollIntoView({behavior:"smooth",block:"start"}); var a=c.querySelector('[data-f="area"]'); if(a) setTimeout(function(){a.focus();},350); } });
+
+/* signatures */
+function sigPad(id){ var c=E(id), g=c.getContext("2d"), on=false, used=false; g.lineWidth=2.4; g.lineCap="round"; g.strokeStyle="#111";
+  function pt(e){ var r=c.getBoundingClientRect(), s=e.touches?e.touches[0]:e; return [(s.clientX-r.left)*c.width/r.width,(s.clientY-r.top)*c.height/r.height]; }
+  function dn(e){ e.preventDefault(); on=true; used=true; var p=pt(e); g.beginPath(); g.moveTo(p[0],p[1]); }
+  function mv(e){ if(!on) return; e.preventDefault(); var p=pt(e); g.lineTo(p[0],p[1]); g.stroke(); }
+  function up(){ on=false; }
+  c.addEventListener("mousedown",dn); c.addEventListener("mousemove",mv); window.addEventListener("mouseup",up);
+  c.addEventListener("touchstart",dn,{passive:false}); c.addEventListener("touchmove",mv,{passive:false}); c.addEventListener("touchend",up);
+  return {clear:function(){ g.clearRect(0,0,c.width,c.height); used=false; }, data:function(){ return used?c.toDataURL("image/png"):""; }}; }
+var SIG={};
+document.querySelectorAll(".sigx").forEach(function(b){ b.onclick=function(){ SIG[b.getAttribute("data-c")].clear(); }; });
+
+/* draft (photos & signatures are not kept) */
+var DKEY="vm_pt_draft_v2";
+function saveDraft(){ if(DONE) return; try{ localStorage.setItem(DKEY,JSON.stringify({jobName:E("jobName").value,jobNo:E("jobNo").value,foreman:E("foreman").value,gc:E("gc").value,gcCo:E("gcCo").value,tests:TESTS.map(function(x){ var o={}; for(var k in x) if(k!=="photos"&&k.charAt(0)!=="_") o[k]=x[k]; o.photos=[]; return o; })})); }catch(e){} }
+function loadDraft(){ try{ var d=JSON.parse(localStorage.getItem(DKEY)||"null"); if(!d||!d.tests||!d.tests.length) return; ["jobName","jobNo","gc","gcCo"].forEach(function(k){ if(d[k]) E(k).value=d[k]; }); if(d.foreman) E("foreman").value=d.foreman; TESTS=d.tests; NEXT=Math.max.apply(null,TESTS.map(function(x){return x.id;}))+1; showMsg("ok","Picked up your unsent test sheet. (Photos and signatures aren't kept — re-add them.)"); }catch(e){} }
+["jobName","jobNo","foreman","gc","gcCo"].forEach(function(k){ E(k).addEventListener("input",saveDraft); });
+
+function showMsg(c,t){ var m=E("msg"); m.className="msg "+c; m.textContent=t; }
+function showApp(a){E("gate").style.display="none";E("app").style.display="block";E("foot").style.display="block";E("who").textContent=a.username||"";loginEmail=a.username||"";if(!E("foreman").value)E("foreman").value=(a.name||"").trim();
+  SIG.sigF=sigPad("sigF"); SIG.sigW=sigPad("sigW"); loadDraft(); render(); loadJobPicks();}
 function start(){msal_i.handleRedirectPromise().then(function(resp){RTOKEN=(resp&&resp.accessToken)?resp.accessToken:null;var a=msal_i.getAllAccounts()[0];if(a){msal_i.setActiveAccount(a);showApp(a);}}).catch(function(e){E("gateMsg").textContent="Sign-in problem: "+String(e);});}
 E("signin").onclick=function(){msal_i.loginRedirect({scopes:["openid","profile","email",GRAPH_SCOPE]});};
-function collect(){
-  var out=[];
-  SYS.forEach(function(s,i){
-    var tests=[];s.opts.forEach(function(o,j){var c=document.querySelector('[data-s="'+i+'"][data-o="'+j+'"]');if(c&&c.checked)tests.push(o);});
-    var area=(document.querySelector('[data-area="'+i+'"]')||{}).value||"";area=area.trim();
-    if(tests.length||area)out.push({system:s.name,tests:tests,area:area});
-  });
-  return out;
-}
+
+/* ===== report ===== */
+function line(x){ var t=TT(x.k);
+  if(t.kind==="duct") return "Test "+(x.dP||"?")+" in. w.c. · CL "+(x.dCl||"?")+" · "+(x.dArea||"?")+" sf · allowable "+(x._allow!=null?x._allow:"?")+" cfm · measured "+(x.dMeas||"?")+" cfm";
+  var s=(x.med||"")+" @ "+(x.p||"?")+" "+(x.u||"")+(x.h?" · hold "+x.h+" min":"")+(x.design?" · working "+x.design+" psig":"");
+  if(x.sr||x.er) s+=" · "+(x.st||"")+" "+(x.sr||"?")+" → "+(x.et||"")+" "+(x.er||"?");
+  return s; }
+function buildHTML(a,sigF,sigW){
+  var td='style="padding:6px;border:1px solid #ccc;vertical-align:top"', th='style="padding:6px;border:1px solid #ccc;background:#f3f4f6;text-align:left"';
+  var h='<div style="font-family:Arial,Helvetica,sans-serif;color:#111;font-size:13px"><h2 style="color:#7f1d1d;margin:0 0 4px">Vision Mechanical — Pressure Test Verification</h2><div style="color:#555;margin-bottom:8px">QCP 22.02</div>'+
+    '<table style="border-collapse:collapse;margin-bottom:10px"><tr><td style="padding:2px 14px 2px 0;color:#666">Job</td><td><b>'+esc(a.jobNo+" "+a.jobName)+'</b></td></tr><tr><td style="padding:2px 14px 2px 0;color:#666">Date</td><td><b>'+esc(a.testDate)+'</b></td></tr><tr><td style="padding:2px 14px 2px 0;color:#666">Overall</td><td><b>'+esc(a.overall)+'</b></td></tr></table>'+
+    '<table style="border-collapse:collapse;width:100%"><tr><th '+th+'>System / area</th><th '+th+'>Test</th><th '+th+'>Gauge</th><th '+th+'>Result</th></tr>';
+  a.tests.forEach(function(x){ var t=TT(x.k), extra=[];
+    if(t.kind==="rf") extra.push((x.rfType?x.rfType+" · ":"")+(x.evac?"evacuated to "+x.evac+" microns":"")+(x.decay?" · decay "+x.decay+" microns"+(x.decayMin?" / "+x.decayMin+" min":""):"")+(x.charge?" · charge "+x.charge+" lb":""));
+    if(t.kind==="mg") extra.push((x.mgGas||"")+" — "+["Initial blowdown","Initial pressure test","Cross-connection test","Piping purge","Standing pressure test"].filter(function(o,i){return x.mg[i];}).join(", "));
+    if(t.kind==="duct") extra.push("Pressure class "+(x.dPc||"?")+" · seal class "+(x.dSeal||"?")+(x.dRig?" · rig "+x.dRig:""));
+    h+='<tr style="page-break-inside:avoid"><td '+td+'><b>'+esc(t.n)+'</b><br>'+esc(x.area)+(x.mat?'<br><span style="color:#666">'+esc(x.mat)+'</span>':'')+'</td><td '+td+'>'+esc(line(x))+(extra.length?'<br>'+esc(extra.join(" · ")):'')+(x.temp?'<br>Ambient '+esc(x.temp)+' °F':'')+(x.notes?'<br><i>'+esc(x.notes)+'</i>':'')+'<div style="color:#666;font-size:11px;margin-top:3px">'+esc(t.ref)+'</div>'+
+      (x.photos.length?'<div>'+x.photos.map(function(p){return '<img src="'+p+'" style="width:170px;margin:4px 4px 0 0;border:1px solid #ddd;border-radius:4px">';}).join("")+'</div>':'')+'</td><td '+td+'>'+esc(x.gauge||"")+(x.gcal?'<br>cal. '+esc(x.gcal):'')+'</td><td '+td+'><b style="color:'+(x.res==="Pass"?"#15803d":x.res==="Fail"?"#b91c1c":"#b45309")+'">'+esc(x.res||"")+'</b></td></tr>'; });
+  h+='</table><table style="width:100%;margin-top:22px;border-collapse:collapse"><tr>'+
+    '<td style="width:50%;padding-right:16px;vertical-align:bottom">'+(sigF?'<img src="'+sigF+'" style="height:60px">':'<div style="height:60px"></div>')+'<div style="border-top:1px solid #111;padding-top:3px">Vision foreman: <b>'+esc(a.foreman)+'</b></div></td>'+
+    '<td style="width:50%;vertical-align:bottom">'+(sigW?'<img src="'+sigW+'" style="height:60px">':'<div style="height:60px"></div>')+'<div style="border-top:1px solid #111;padding-top:3px">Witness: <b>'+esc(a.gc)+'</b>'+(a.gcCo?' — '+esc(a.gcCo):'')+'</div></td></tr></table>'+
+    '<div style="color:#777;font-size:11px;margin-top:10px">Submitted '+esc(a.submittedAt)+' by '+esc(a.loginEmail)+'. Presets are typical code minimums; the job specification and AHJ govern where stricter.</div></div>';
+  return h; }
 function buildText(a){
-  var L=["VISION MECHANICAL - PIPING PRESSURE TEST VERIFICATION (QCP 22.02)","========================================","Job: "+a.jobName+"  #"+a.jobNo,"Date: "+a.testDate,""];
-  a.systems.forEach(function(s){L.push("-- "+s.system+" --");s.tests.forEach(function(t){L.push("  [X] "+t+"  (2 hrs)");});L.push("  Area tested: "+(s.area||"-"));L.push("");});
-  L.push("Vision Foreman: "+a.foreman);L.push("General Contractor Rep: "+a.gc);L.push("** NOT to be used for Med-Gas Testing.");
+  var L=["VISION MECHANICAL - PRESSURE TEST VERIFICATION (QCP 22.02)","========================================","Job: "+a.jobName+"  #"+a.jobNo,"Date: "+a.testDate,"Overall: "+a.overall,""];
+  a.tests.forEach(function(x){ var t=TT(x.k); L.push("-- "+t.n+" -- "+x.area); if(x.mat) L.push("  Material: "+x.mat); L.push("  "+line(x)); if(x.gauge) L.push("  Gauge: "+x.gauge+(x.gcal?" (cal. "+x.gcal+")":"")); L.push("  Result: "+x.res); if(x.notes) L.push("  Notes: "+x.notes); L.push(""); });
+  L.push("Vision Foreman: "+a.foreman);L.push("Witness: "+a.gc+(a.gcCo?" ("+a.gcCo+")":""));
   L.push("Submitted: "+a.submittedAt+" by "+a.loginEmail);L.push("========================================");return L.join("\n");
 }
 function submitTest(){
-  var msg=E("msg"),btn=E("submitBtn");
-  if(!E("jobName").value.trim()){msg.className="msg err";msg.textContent="Enter job name";return;}
-  if(!E("testDate").value){msg.className="msg err";msg.textContent="Pick the date";return;}
-  if(!E("foreman").value.trim()){msg.className="msg err";msg.textContent="Enter Vision foreman";return;}
-  var sys=collect();
-  if(sys.length===0){msg.className="msg err";msg.textContent="Mark at least one system as tested";return;}
-  var a={jobName:E("jobName").value.trim(),jobNo:E("jobNo").value.trim(),testDate:E("testDate").value,foreman:E("foreman").value.trim(),gc:E("gc").value.trim(),systems:sys,loginEmail:loginEmail,submittedAt:new Date().toLocaleString()};
-  var fields={Title:a.testDate+" | "+a.jobName,JobName:a.jobName,JobNo:a.jobNo,TestDate:a.testDate+"T12:00:00Z",TestDateText:a.testDate,ForemanName:a.foreman,GCRep:a.gc,Systems:JSON.stringify(a.systems),SubmittedBy:a.loginEmail,SubmittedAt:a.submittedAt,ReportText:buildText(a)};
-  if(navigator.onLine===false){msg.className="msg err";msg.textContent="You’re offline right now — move to better signal and tap Submit again.";return;}btn.disabled=true;msg.className="msg ok";msg.textContent="Submitting...";
+  var btn=E("submitBtn");
+  if(!E("jobName").value.trim()) return showMsg("err","Enter the job name.");
+  if(!E("testDate").value) return showMsg("err","Pick the date.");
+  if(!TESTS.length) return showMsg("err","Add at least one test.");
+  for(var i=0;i<TESTS.length;i++){ var x=TESTS[i], t=TT(x.k), nm=t.n+(x.area?" — "+x.area:"");
+    if(!x.area.trim()) return showMsg("err",t.n+": enter the area / floor / riser tested.");
+    if(t.kind==="duct"){ if(!num(x.dP)||!num(x.dArea)||num(x.dMeas)==null) return showMsg("err",nm+": enter test pressure, duct surface and measured leakage."); }
+    else if(t.kind!=="mg"&&num(x.p)==null&&x.k!=="cond") return showMsg("err",nm+": enter the test pressure.");
+    if(!x.res) return showMsg("err",nm+": tap Pass, Fail or Retest."); }
+  if(!E("foreman").value.trim()) return showMsg("err","Enter the Vision foreman.");
+  TESTS.forEach(checks);
+  var overall=TESTS.some(function(x){return x.res==="Fail";})?"Fail":TESTS.some(function(x){return x.res==="Retest";})?"Retest":"Pass";
+  var a={jobName:E("jobName").value.trim(),jobNo:E("jobNo").value.trim(),testDate:E("testDate").value,foreman:E("foreman").value.trim(),gc:E("gc").value.trim(),gcCo:E("gcCo").value.trim(),tests:TESTS,overall:overall,loginEmail:loginEmail,submittedAt:new Date().toLocaleString()};
+  var html=buildHTML(a,SIG.sigF.data(),SIG.sigW.data());
+  var sys=TESTS.map(function(x){ var o={system:TT(x.k).n,type:x.k,area:x.area,tests:[line(x)]}; for(var k in x) if(k!=="photos"&&k.charAt(0)!=="_") o[k]=x[k]; o.photoCount=x.photos.length; return o; });
+  var fields={Title:a.testDate+" | "+a.jobName,JobName:a.jobName,JobNo:a.jobNo,TestDate:a.testDate+"T12:00:00Z",TestDateText:a.testDate,ForemanName:a.foreman,GCRep:a.gc+(a.gcCo?" ("+a.gcCo+")":""),Systems:JSON.stringify(sys),SubmittedBy:a.loginEmail,LoginEmail:a.loginEmail,SubmittedAt:a.submittedAt,ReportText:buildText(a),ReportHTML:html,OverallResult:overall,TestTypes:TESTS.map(function(x){return TT(x.k).n;}).filter(function(v,i,s){return s.indexOf(v)===i;}).join(", ").slice(0,250)};
+  if(navigator.onLine===false) return showMsg("err","You're offline — move to better signal and tap Submit again. Your sheet is saved on this phone.");
+  btn.disabled=true; showMsg("ok","Submitting…");
   var acct=msal_i.getActiveAccount()||msal_i.getAllAccounts()[0];
-  msal_i.acquireTokenSilent({scopes:[GRAPH_SCOPE],account:acct}).catch(function(){msal_i.acquireTokenRedirect({scopes:[GRAPH_SCOPE]});return new Promise(function(){});}).then(function(tok){return vmPostRetry(GRAPH_ITEMS_URL,tok.accessToken,{fields:fields});}).then(function(){msg.className="msg ok";msg.textContent="Submitted. Test verification filed.";btn.textContent="Submitted";}).catch(function(e){msg.className="msg err";msg.textContent="Could not submit yet ("+e.message+"). Move to better signal and tap Submit again.";btn.disabled=false;});
+  msal_i.acquireTokenSilent({scopes:[GRAPH_SCOPE],account:acct}).catch(function(){msal_i.acquireTokenRedirect({scopes:[GRAPH_SCOPE]});return new Promise(function(){});})
+  .then(function(tok){return vmPostRetry(GRAPH_ITEMS_URL,tok.accessToken,{fields:fields});})
+  .then(function(){ DONE=true; try{localStorage.removeItem(DKEY);}catch(e){} LAST_HTML=html; showMsg("ok","Submitted — "+TESTS.length+" test"+(TESTS.length===1?"":"s")+" filed ("+overall+")."); btn.textContent="Submitted ✓"; E("after").style.display="block"; E("after").scrollIntoView({behavior:"smooth",block:"center"}); })
+  .catch(function(e){ showMsg("err","Could not submit yet ("+e.message+"). Your sheet is saved on this phone — tap Submit again."); btn.disabled=false; });
 }
+E("printBtn").onclick=function(){ var w=window.open("","_blank"); if(!w){ alert("Allow pop-ups to print."); return; } w.document.write('<html><head><title>Pressure Test '+esc(E("jobNo").value)+' '+esc(E("testDate").value)+'</title><style>@page{size:letter;margin:.45in}</style></head><body>'+LAST_HTML+'</body></html>'); w.document.close(); setTimeout(function(){ w.print(); },400); };
 E("submitBtn").onclick=submitTest;start();
 </script>
 <script>

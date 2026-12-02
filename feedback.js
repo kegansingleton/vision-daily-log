@@ -59,6 +59,113 @@
     h.onclick=function(e){ if(DIRTY&&!confirm("Leave this page? Anything you haven't submitted will be lost.")) e.preventDefault(); };
     document.body.appendChild(h);
   });
+
+  /* ===== #1 Job search: any dropdown of jobs becomes "type a job # or name" =====
+     The page's own <select> stays (hidden) and keeps its value; picking a job here sets it and fires "change". */
+  (function(){
+    var NO=/[A-Z]?\d{2}[A-Z]?-?\d{3,}|A26Test|A00000/i;
+    function norm(s){ return String(s||"").toLowerCase().replace(/[·.,#()]/g," ").replace(/\s+/g," ").trim(); }
+    function qualifies(sel){ if(sel.multiple||sel.dataset.vmjs||sel.dataset.vmnojs) return false; var real=Array.prototype.filter.call(sel.options,function(o){return o.value!=="";});
+      if(real.length<6) return false; var j=real.filter(function(o){ return NO.test(o.textContent); }).length; return j>=real.length*0.6; }
+    var CSS_DONE=false;
+    function css(){ if(CSS_DONE) return; CSS_DONE=true; var st=document.createElement("style"); st.textContent=
+      ".vmjs{position:relative}.vmjs input.vmjs-in{width:100%;box-sizing:border-box}"+
+      ".vmjs-list{position:absolute;left:0;right:0;top:100%;margin-top:3px;background:#fff;border:1.5px solid #c0392b;border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.22);max-height:320px;overflow:auto;z-index:9985;display:none;font:15px -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#1f2937}"+
+      ".vmjs-list.open{display:block}.vmjs-list div{padding:10px 12px;border-bottom:1px solid #f1f2f4;cursor:pointer}.vmjs-list div:last-child{border-bottom:none}"+
+      ".vmjs-list div.on,.vmjs-list div:hover{background:#fdecea}.vmjs-list div.sel{font-weight:800;color:#7f1d1d}.vmjs-list .none{color:#6b7280;cursor:default;background:#fff!important}"+
+      ".vmjs-list b{color:#c0392b}";
+      document.head.appendChild(st); }
+    function enhance(sel){
+      css(); sel.dataset.vmjs="1";
+      var wrap=document.createElement("div"); wrap.className="vmjs"; wrap.setAttribute("data-html2canvas-ignore","0");
+      var inp=document.createElement("input"); inp.type="search"; inp.className="vmjs-in "+(sel.className||""); inp.setAttribute("autocomplete","off"); inp.setAttribute("enterkeyhint","search");
+      inp.placeholder="Type job # or name…"; if(sel.style.cssText) inp.style.cssText=sel.style.cssText.replace(/display\s*:\s*none;?/i,"");
+      var list=document.createElement("div"); list.className="vmjs-list";
+      try{ var cs=getComputedStyle(sel); ["fontSize","fontFamily","color","backgroundColor","borderTopWidth","borderTopStyle","borderTopColor","borderRadius","paddingTop","paddingLeft","minHeight"].forEach(function(k){ var v=cs[k]; if(v) inp.style[k==="borderTopWidth"?"borderWidth":k==="borderTopStyle"?"borderStyle":k==="borderTopColor"?"borderColor":k==="paddingTop"?"paddingBlock":k==="paddingLeft"?"paddingInline":k]=v; }); var h=sel.getBoundingClientRect().height; if(h>20) inp.style.height=h+"px"; inp.style.webkitAppearance="none"; inp.style.appearance="none"; }catch(e){}
+      wrap.appendChild(inp); wrap.appendChild(list); sel.parentNode.insertBefore(wrap,sel); sel.style.display="none";
+      var hi=-1, shown=[];
+      function selText(){ var o=sel.options[sel.selectedIndex]; return o&&o.value!==""?o.textContent:""; }
+      function sync(){ if(document.activeElement!==inp) inp.value=selText(); inp.disabled=sel.disabled; }
+      function draw(){ var q=norm(inp.value===selText()?"":inp.value), toks=q?q.split(" "):[];
+        shown=Array.prototype.filter.call(sel.options,function(o){ if(o.disabled&&o.value==="") return false; if(!toks.length) return true; var t=norm(o.textContent+" "+o.value); return toks.every(function(k){ return t.indexOf(k)>-1; }); }).slice(0,80);
+        hi=shown.length?0:-1;
+        list.innerHTML=shown.length?shown.map(function(o,i){ var t=o.textContent; return '<div data-i="'+i+'" class="'+(i===hi?"on ":"")+(o.value===sel.value&&o.value!==""?"sel":"")+'">'+esc(t)+'</div>'; }).join(""):'<div class="none">No job matches “'+esc(inp.value)+'”</div>';
+        list.classList.add("open"); }
+      function pick(o){ if(!o) return; sel.value=o.value; inp.value=o.value===""?"":o.textContent; list.classList.remove("open");
+        sel.dispatchEvent(new Event("input",{bubbles:true})); sel.dispatchEvent(new Event("change",{bubbles:true})); inp.blur(); }
+      inp.addEventListener("focus",function(){ inp.select(); draw(); });
+      inp.addEventListener("input",draw);
+      inp.addEventListener("keydown",function(e){ if(!list.classList.contains("open")) return;
+        if(e.key==="ArrowDown"||e.key==="ArrowUp"){ e.preventDefault(); if(!shown.length) return; hi=(hi+(e.key==="ArrowDown"?1:-1)+shown.length)%shown.length;
+          Array.prototype.forEach.call(list.children,function(d,i){ d.classList.toggle("on",i===hi); if(i===hi) d.scrollIntoView({block:"nearest"}); }); }
+        else if(e.key==="Enter"){ e.preventDefault(); if(hi>-1) pick(shown[hi]); }
+        else if(e.key==="Escape"){ list.classList.remove("open"); inp.value=selText(); inp.blur(); } });
+      list.addEventListener("mousedown",function(e){ e.preventDefault(); });
+      list.addEventListener("click",function(e){ var d=e.target.closest("[data-i]"); if(d) pick(shown[+d.getAttribute("data-i")]); });
+      inp.addEventListener("blur",function(){ setTimeout(function(){ list.classList.remove("open"); inp.value=selText(); },150); });
+      sel.addEventListener("change",sync); sel._vmjsSync=sync; sync();
+    }
+    function scan(){ document.querySelectorAll("select").forEach(function(s){ if(s.dataset.vmjs){ if(s._vmjsSync) s._vmjsSync(); return; } if(qualifies(s)) enhance(s); }); }
+    var t=null; ready(function(){ scan(); new MutationObserver(function(){ clearTimeout(t); t=setTimeout(scan,60); }).observe(document.body,{childList:true,subtree:true}); setInterval(scan,1500); });
+    window.vmJobSearchScan=scan;
+  })();
+
+  /* ===== #2 Report dates: start blank, pick from the last 14 days (or "Other date"); nothing saves until a date is picked ===== */
+  (function(){
+    var P=location.pathname.replace(/\/$/,"/index.html");
+    var MAP={"/servicereport.html":["workDate"],"/timecard.html":["workDate"],"/pretask.html":["pdate"],"/tmticket.html":["wdate"],"/closecall.html":["ccDate"],
+      "/expense.html":["fdate"],"/incident.html":["iDate"],"/pmvisit.html":["vDate"],"/pressuretest.html":["testDate"],"/shopbillout.html":["bdate"],"/shoplog.html":["ldate"],
+      "/shopproduction.html":["rundate"],"/startupreport.html":["date"],"/toolbox.html":["sDate"],"/training.html":["tDate"],"/transmittal.html":["tDate"],"/writeup.html":["dt"],
+      "/index.html":["@wizard"]};
+    var ids=MAP[P]; if(!ids) return;
+    var DESC=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value");
+    function pad(n){ return (n<10?"0":"")+n; }
+    function iso(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+    function todayIso(){ return iso(new Date()); }
+    var DN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+    function label(s){ var p=s.split("-"), d=new Date(+p[0],+p[1]-1,+p[2]); var t=todayIso(), y=new Date(); y.setDate(y.getDate()-1);
+      var base=DN[d.getDay()]+" "+(+p[1])+"/"+(+p[2]); return s===t?"Today · "+base:(s===iso(y)?"Yesterday · "+base:base); }
+    var PICKERS=[];
+    function build(inp,trustStart){
+      if(inp.dataset.vmdate) return; inp.dataset.vmdate="1";
+      var sel=document.createElement("select"); sel.className=inp.className; if(inp.style.cssText) sel.style.cssText=inp.style.cssText;
+      sel.style.fontWeight="700"; sel.setAttribute("aria-label","Date");
+      var internal=false;
+      function setRaw(v){ internal=true; DESC.set.call(inp,v); internal=false; }
+      function opts(cur){ var h='<option value="">— Pick the date —</option>', d=new Date(), seen=false;
+        for(var i=0;i<14;i++){ var x=new Date(d); x.setDate(d.getDate()-i); var s=iso(x); if(s===cur) seen=true; h+='<option value="'+s+'">'+label(s)+'</option>'; }
+        if(cur&&!seen) h+='<option value="'+cur+'">'+label(cur)+'</option>';
+        h+='<option value="other">Other date…</option>'; sel.innerHTML=h; sel.value=cur||""; }
+      var picked=false;
+      function show(cur){ opts(cur); inp.style.display=(sel.value==="other")?"":"none"; sel.style.borderColor=""; }
+      Object.defineProperty(inp,"value",{configurable:true,get:function(){ return DESC.get.call(inp); },
+        set:function(v){ if(internal){ DESC.set.call(inp,v); return; }
+          v=String(v||""); if(!v||v===todayIso()&&!picked){ picked=false; setRaw(""); show(""); return; }   /* the page's "default to today" is ignored */
+          picked=true; setRaw(v); show(v); } });
+      sel.addEventListener("change",function(){ if(sel.value==="other"){ inp.style.display=""; picked=false; setRaw(""); try{ inp.showPicker&&inp.showPicker(); }catch(e){} inp.focus(); return; }
+        picked=!!sel.value; setRaw(sel.value); inp.style.display="none"; sel.style.borderColor="";
+        inp.dispatchEvent(new Event("input",{bubbles:true})); inp.dispatchEvent(new Event("change",{bubbles:true})); });
+      inp.addEventListener("change",function(){ if(DESC.get.call(inp)){ picked=true; } });
+      inp.parentNode.insertBefore(sel,inp);
+      var start=DESC.get.call(inp); if(start&&(trustStart||start!==todayIso())){ picked=true; show(start); } else { setRaw(""); show(""); }
+      PICKERS.push({inp:inp,sel:sel,reset:function(){ picked=false; }});
+    }
+    function scan(){ ids.forEach(function(id){
+        if(id==="@wizard"){ var f=document.getElementById("f"); if(f&&f.type==="date") build(f,true); return; }
+        var el=document.getElementById(id); if(el&&el.tagName==="INPUT") build(el); }); }
+    ready(function(){ scan(); new MutationObserver(function(){ scan(); }).observe(document.body,{childList:true,subtree:true}); });
+    /* block the save until a date is picked (any write to SharePoint from this page) */
+    var inner=window.fetch;
+    window.fetch=function(input,init){
+      try{ var url=typeof input==="string"?input:(input&&input.url)||"", m=String((init&&init.method)||(input&&input.method)||"GET").toUpperCase();
+        if(m!=="GET"&&m!=="HEAD"&&/graph\.microsoft\.com|sharepoint\.com/i.test(url)&&!FB_SENDING){
+          var miss=PICKERS.filter(function(p){ return document.body.contains(p.inp)&&!DESC.get.call(p.inp); })[0];
+          if(miss){ miss.sel.style.borderColor="#b91c1c"; miss.sel.scrollIntoView({behavior:"smooth",block:"center"}); toast("Pick the date first — then submit again.");
+            return Promise.reject(new Error("Pick the date first")); } } }catch(e){}
+      var pr=inner(input,init);
+      try{ if(m!=="GET"&&m!=="HEAD"&&/graph\.microsoft\.com|sharepoint\.com/i.test(url)) pr.then(function(r){ if(r&&r.ok){ clearTimeout(window.__vmDateReset); window.__vmDateReset=setTimeout(function(){ PICKERS.forEach(function(p){ p.reset(); }); },4000); } },function(){}); }catch(e){}
+      return pr; };
+  })();
   var shot="";
   ready(function(){
     if(/[?&]print=/.test(location.search)) return;

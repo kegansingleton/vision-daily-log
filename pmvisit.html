@@ -396,9 +396,9 @@ function unitBody(u){ var f=u.f;
     (hist.length?'<div class="hint">'+hist.map(esc).join("<br>")+'</div>':'')+
     '<div class="ckwrap" style="display:'+(u.status==="done"?"block":"none")+'">'+checklistHtml(u)+'</div>'+
     '<label>Notes / deficiencies on this unit (this visit)</label><textarea class="vn" rows="2">'+esc(u.vnotes)+'</textarea>'+
-    '<label>Photos</label><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn btn-g btn-s" data-ph="dp">&#128247; Data plate</button><button type="button" class="btn btn-g btn-s" data-ph="ph">&#128247; Add photos</button>'+
+    '<label>Photos</label><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn btn-g btn-s" data-ph="dp">&#128247; Data plate</button><button type="button" class="btn btn-g btn-s" data-ph="dpf">&#128193; Data plate from gallery</button><button type="button" class="btn btn-g btn-s" data-ph="cam">&#128247; Take photo</button><button type="button" class="btn btn-g btn-s" data-ph="ph">&#128193; Photos from gallery / file</button>'+
     (f.DataPlatePhoto?'<a class="btn btn-g btn-s" style="text-decoration:none" href="'+esc(f.DataPlatePhoto)+'" target="_blank">View data plate on file</a>':'')+'</div>'+
-    '<input type="file" accept="image/*" capture="environment" class="fdp" style="display:none"><input type="file" accept="image/*" multiple class="fph" style="display:none"><div class="thumbs">'+photosHtml(u)+'</div>'+
+    '<input type="file" accept="image/*" capture="environment" class="fdp" style="display:none"><input type="file" accept="image/*" class="fdp fdpf" style="display:none"><input type="file" accept="image/*" capture="environment" class="fph fcam" style="display:none"><input type="file" accept="image/*" multiple class="fph fphg" style="display:none"><div class="thumbs">'+photosHtml(u)+'</div>'+
     '<div class="sec">Unit info (saved for next time)</div>'+
     fieldBlock(u,["Title","EquipType"],"g2")+fieldBlock(u,["Area"],"")+fieldBlock(u,["Manufacturer","Model","SerialNumber"],"g3")+'<div class="libhint"'+(u.lib?' style="display:block"':'')+'>'+libHint(u)+'</div>'+
     fieldBlock(u,["BeltSize","BeltType","BeltQty"],"g3")+fieldBlock(u,["FilterSize","FilterQty","FilterMERV"],"g3")+
@@ -430,7 +430,7 @@ E("units").addEventListener("click",function(e){
     var body=t.closest(".ub"); body.querySelectorAll("[data-st]").forEach(function(b){ b.classList.toggle("on",b.getAttribute("data-st")===u2.status); });
     var cw=body.querySelector(".ckwrap"); cw.innerHTML=checklistHtml(u2); cw.style.display=u2.status==="done"?"block":"none"; refreshHead(u2); saveDraft(); return; }
   var tri=t.closest(".tri button"); if(tri){ var row=tri.closest(".ci"), k=row.getAttribute("data-q"), v=tri.getAttribute("data-v"); u2.ans[k]=(u2.ans[k]===v)?"":v; row.querySelectorAll(".tri button").forEach(function(b){ b.classList.toggle("on",b.getAttribute("data-v")===u2.ans[k]); }); saveDraft(); return; }
-  var ph=t.closest("[data-ph]"); if(ph){ t.closest(".ub").querySelector(ph.getAttribute("data-ph")==="dp"?".fdp":".fph").click(); return; }
+  var ph=t.closest("[data-ph]"); if(ph){ t.closest(".ub").querySelector({dp:".fdp:not(.fdpf)",dpf:".fdpf",cam:".fcam",ph:".fphg"}[ph.getAttribute("data-ph")]).click(); return; }
   var x=t.closest("[data-x]"); if(x){ var i=x.getAttribute("data-x"); if(i==="dp") u2.dp=null; else u2.photos.splice(+i,1); t.closest(".ub").querySelector(".thumbs").innerHTML=photosHtml(u2); return; }
   var adm=t.closest("[data-adm]"); if(adm){ var a=adm.getAttribute("data-adm");
     if(a==="drop"){ if(confirm("Remove this new unit from the visit?")){ UNITS=UNITS.filter(function(y){return y!==u2;}); renderUnits(); saveDraft(); } }

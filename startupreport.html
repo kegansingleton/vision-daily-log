@@ -105,8 +105,8 @@ textarea{min-height:80px;resize:vertical}
     <h2><span class="n">2</span>Data plate</h2>
     <div class="desc">Required on every report: a clear photo of the equipment data plate, plus the model and serial number.</div>
     <div class="dp">
-      <div class="pbtns"><label class="pbtn" id="dpBtn" for="dpCam">&#128247; Photo of data plate <span class="req">*</span></label></div>
-      <input id="dpCam" type="file" accept="image/*" capture="environment" style="display:none">
+      <div class="pbtns"><label class="pbtn" id="dpBtn" for="dpCam">&#128247; Photo of data plate <span class="req">*</span></label><label class="pbtn" for="dpFile">&#128193; Data plate from gallery / file</label></div>
+      <input id="dpCam" type="file" accept="image/*" capture="environment" style="display:none"><input id="dpFile" type="file" accept="image/*" style="display:none">
       <div class="thumbs" id="dpThumb"></div>
     </div>
     <label>Manufacturer</label><input type="text" id="mfr" placeholder="e.g. Carrier, Trane, Daikin">
@@ -129,7 +129,7 @@ textarea{min-height:80px;resize:vertical}
 
   <div class="card">
     <h2><span class="n">4</span>Photos, notes &amp; sign-off</h2>
-    <div class="pbtns"><label class="pbtn" for="phCam">&#128247; Take photos</label><label class="pbtn" for="phFile">&#128193; From camera roll</label></div>
+    <div class="pbtns"><label class="pbtn" for="phCam">&#128247; Take photos</label><label class="pbtn" for="phFile">&#128193; From gallery / file</label></div>
     <input id="phCam" type="file" accept="image/*" capture="environment" multiple style="display:none">
     <input id="phFile" type="file" accept="image/*" multiple style="display:none">
     <div class="thumbs" id="phThumbs"></div>
@@ -220,7 +220,7 @@ function afterLogin(a){
   ["rtype","date","job","area","tag","mfr","model","serial","beltSize","beltType","beltQty","comments","recs","tech"].forEach(function(id){ E(id).addEventListener("input",function(){ E(id).classList.remove("bad"); saveDraft(); }); E(id).addEventListener("change",saveDraft); });
   E("dpCam").onchange=function(){ if(this.files[0]) addPhoto(this.files[0],true); this.value=""; };
   E("phCam").onchange=function(){ Array.prototype.forEach.call(this.files,function(f){addPhoto(f,false);}); this.value=""; };
-  E("phFile").onchange=E("phCam").onchange;
+  E("phFile").onchange=E("phCam").onchange; E("dpFile").onchange=E("dpCam").onchange;
   E("submitBtn").onclick=submit;
   E("newBtn").onclick=function(){ if(confirm("Start a new blank report?")) resetForm(); };
   renderChecklist();

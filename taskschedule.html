@@ -33,6 +33,11 @@ table{border-collapse:collapse;width:100%;min-width:900px;font-size:13px}
 th,td{padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
 th{background:#faf7f7;color:var(--vm2);font-size:10.5px;text-transform:uppercase;letter-spacing:.3px;text-align:right;position:sticky;top:0}
 th.l,td.l{text-align:left}
+/* table header stays put while you scroll the rows */
+.tblwrap{max-height:calc(100vh - 110px);overflow:auto;-webkit-overflow-scrolling:touch}
+.tblwrap th{z-index:3;box-shadow:inset 0 -2px 0 var(--line)}
+.tblwrap th:first-child{left:0}
+@media print{.tblwrap{max-height:none!important;overflow:visible!important}}
 td.num{text-align:right;font-variant-numeric:tabular-nums}
 tr.phase td{background:#f3eeee;font-weight:800;color:var(--vm2);border-top:2px solid var(--line)}
 tr.sub td{background:#fbfbf4;font-weight:700;border-top:1px solid var(--line)}
@@ -85,7 +90,7 @@ tr.total td{background:#1f2937;color:#fff;font-weight:800;font-size:13.5px}
   </div>
   <div class="kpis" id="kpis"></div>
   <div class="card" id="chartCard" style="display:none;padding:16px"><div class="chartbox"><canvas id="phaseChart"></canvas></div></div>
-  <div class="card"><div id="sched"><div class="loading">Pick a job…</div></div></div>
+  <div class="card tblwrap"><div id="sched"><div class="loading">Pick a job…</div></div></div>
   <div class="note" id="roleNote"></div>
 </div>
 

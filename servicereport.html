@@ -139,8 +139,8 @@ textarea{min-height:90px;resize:vertical}
       <div><label>Belt type</label><input type="text" id="beltType" list="belttypes" placeholder="Pick or type"></div>
       <div><label>Qty</label><input type="text" id="beltQty" inputmode="numeric" placeholder="1"></div>
     </div><datalist id="belttypes"><option value="A / 4L (V-belt)"><option value="B / 5L (V-belt)"><option value="AX (cogged)"><option value="BX (cogged)"><option value="3L (V-belt)"><option value="3V (wedge)"><option value="5V (wedge)"><option value="3VX (cogged wedge)"><option value="5VX (cogged wedge)"><option value="Poly-V / serpentine"><option value="Banded"><option value="Link belt"><option value="Direct drive (no belt)"></datalist>
-    <div class="pbtns"><label class="pbtn" for="dpCam" id="dpBtn">&#128247; Photo of data plate</label><label class="pbtn" for="phCam">&#128247; Other photos</label><label class="pbtn" for="phFile">&#128193; From camera roll</label></div>
-    <input id="dpCam" type="file" accept="image/*" capture="environment" style="display:none">
+    <div class="pbtns"><label class="pbtn" for="dpCam" id="dpBtn">&#128247; Photo of data plate</label><label class="pbtn" for="dpFile">&#128193; Data plate from gallery / file</label><label class="pbtn" for="phCam">&#128247; Take photos</label><label class="pbtn" for="phFile">&#128193; Photos from gallery / file</label></div>
+    <input id="dpCam" type="file" accept="image/*" capture="environment" style="display:none"><input id="dpFile" type="file" accept="image/*" style="display:none">
     <input id="phCam" type="file" accept="image/*" capture="environment" multiple style="display:none">
     <input id="phFile" type="file" accept="image/*" multiple style="display:none">
     <div class="thumbs" id="thumbs"></div>
@@ -322,7 +322,7 @@ E("addRef").onclick=function(){REF.push({type:"",lbs:""});renderRefs();saveDraft
 E("addFlt").onclick=function(){FLT.push({size:"",qty:""});renderFlts();saveDraft();};
 E("dpCam").onchange=function(){if(this.files[0])addPhoto(this.files[0],true);this.value="";};
 E("phCam").onchange=function(){Array.prototype.forEach.call(this.files,function(f){addPhoto(f,false);});this.value="";};
-E("phFile").onchange=E("phCam").onchange;
+E("phFile").onchange=E("phCam").onchange; E("dpFile").onchange=E("dpCam").onchange;
 E("submitBtn").onclick=submitReport;
 E("newBtn").onclick=function(){if(!confirm("Start a new blank report?"))return;clearDraft();location.reload();};
 E("signin").onclick=function(){msal_i.loginRedirect({scopes:["openid","profile","email",GRAPH_SCOPE]});};
