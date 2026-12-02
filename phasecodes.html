@@ -139,9 +139,9 @@ async function afterLogin(acct){
   account=acct; msalApp.setActiveAccount(acct);
   loginEmail=(acct.username||"").toLowerCase();
   E("gate").style.display="none";
-  var ok=await isAdminUser(loginEmail);
+  var ok=VMR.isPM(loginEmail)||await isAdminUser(loginEmail);
   if(!ok){
-    document.body.innerHTML='<div class="denied"><h2>Not authorized</h2><p>This page is limited to admins (set in Employee Setup). You are signed in as <b>'+esc(loginEmail)+'</b>.</p></div>';
+    document.body.innerHTML='<div class="denied"><h2>Not authorized</h2><p>This page is limited to PMs and admins (set in Employee Setup). You are signed in as <b>'+esc(loginEmail)+'</b>.</p></div>';
     return;
   }
   E("app").style.display="block"; E("who").textContent=loginEmail;

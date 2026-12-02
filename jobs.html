@@ -80,8 +80,8 @@ async function boot(a){
   try{
     var emps=await pull(EMP,"EmployeeName,LoginEmail,Admin,Active");
     var row=emps.filter(function(e){ return String(e.f.LoginEmail||"").toLowerCase().trim()===me; })[0];
-    CAN=VMR.isOwner(me)||!!(row&&yes(row.f.Admin));
-    if(!CAN) E("help").innerHTML+=' <i>View only — an admin closes jobs and sets the tags.</i>';
+    CAN=VMR.isOwner(me)||VMR.isPM(me)||!!(row&&yes(row.f.Admin));
+    if(!CAN) E("help").innerHTML+=' <i>View only — a PM or admin closes jobs and sets the tags.</i>';
     await load();
   }catch(e){ E("list").innerHTML='<div class="empty">Could not load ('+esc(e.message||e)+')</div>'; }
   E("q").oninput=render; E("showArch").onchange=render;

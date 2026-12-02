@@ -126,7 +126,7 @@ var msalApp=new msal.PublicClientApplication(MSAL_CONFIG);
 var account=null;
 function E(id){return document.getElementById(id);}
 async function afterLogin(acct){ account=acct; msalApp.setActiveAccount(acct); E("gate").style.display="none";
-  if(!(await vmIsAdmin(acct.username))){ vmDenied(acct.username,"Manpower Load"); return; }
+  if(!VMR.isPM(acct.username)&&!(await vmIsAdmin(acct.username))){ vmDenied(acct.username,"Manpower Load"); return; }
   E("app").style.display="block"; E("who").textContent=acct.name||acct.username; run(); loadProjection(); }
 /* ===== Admin gate: Kegan/Bill or the Admin flag in Employee Setup ===== */
 var VM_SUPER=VMR.owners.slice();

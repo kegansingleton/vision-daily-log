@@ -175,7 +175,7 @@ table.wk2 td.lbl{font-weight:700;color:var(--vm2);font-size:11.5px;white-space:n
 <div class="wrap" id="app" style="display:none">
   <div id="denied" class="noaccess" style="display:none">
     <b>You don't have access to assign or manage tasks.</b><br>
-    This is limited to Project Managers, Admins, and Foremen. If you need it, ask an admin to set your Foreman flag in Employee Setup.
+    This is limited to Project Managers, Admins, Foremen and Shop staff. If you need it, ask an admin to set your Foreman flag in Employee Setup.
   </div>
 
   <div id="main" style="display:none">
@@ -187,7 +187,7 @@ table.wk2 td.lbl{font-weight:700;color:var(--vm2);font-size:11.5px;white-space:n
         <input type="text" id="task" placeholder="e.g. Order duct for level 2, Verify RFI 114 answer, Close out punch list">
         <div class="grid2">
           <div><label>Assign to <span class="req">*</span></label><select id="assignee"><option value="">&mdash; Select person &mdash;</option></select></div>
-          <div><label>Job</label><input type="text" id="job" list="joblist" placeholder="Job # — blank = General"><datalist id="joblist"></datalist></div>
+          <div><label>Job</label><input type="text" id="job" list="joblist" placeholder="Job #, or a section like Estimating — blank = General"><datalist id="joblist"></datalist></div>
         </div>
         <div class="grid2">
           <div><label>Due date <span class="req">*</span></label><input type="date" id="due"></div>
@@ -268,13 +268,13 @@ async function showApp(a){
   E("gate").style.display="none"; E("app").style.display="block";
   loginEmail=(a.username||"").toLowerCase().trim(); myName=(a.name||"").trim(); E("who").textContent=a.username||"";
   try{
-    var emps=await pull(EMP_LIST,"EmployeeName,Active,Foreman,LoginEmail,Admin");
+    var emps=await pull(EMP_LIST,"EmployeeName,Active,Foreman,LoginEmail,Admin,ShopAccess");
     var active=emps.filter(function(e){ return (e.Active||"Yes")!=="No"; });
     var me=emps.filter(function(e){ return emailOf(e)===loginEmail; })[0];
     IS_ADMIN = SUPERADMIN.indexOf(loginEmail)>-1 || !!(me&&truthy(me.Admin));
     CAN_FLAG = IS_ADMIN || NAMED_PM.indexOf(loginEmail)>-1;
     CAN_EDIT = CAN_FLAG;   /* admins and PMs edit items; every lead can post updates + status */
-    var canAssign = SUPERADMIN.indexOf(loginEmail)>-1 || NAMED_PM.indexOf(loginEmail)>-1 || (me&&(truthy(me.Admin)||truthy(me.Foreman)));
+    var canAssign = SUPERADMIN.indexOf(loginEmail)>-1 || NAMED_PM.indexOf(loginEmail)>-1 || (me&&(truthy(me.Admin)||truthy(me.Foreman)||truthy(me.ShopAccess)));
     if(!canAssign){ E("denied").style.display="block"; return; }
     E("main").style.display="block";
     var opts=active.map(function(e){ return {name:(e.EmployeeName||"").trim(), email:emailOf(e)}; }).filter(function(o){ return o.name&&o.email; }).sort(function(x,y){ return x.name.localeCompare(y.name); });
@@ -430,10 +430,19 @@ function loadJobs(){
   pull(JOBTASKS,"JobNo,JobName,Active").then(function(tasks){
     var seen={},arr=[];
     tasks.forEach(function(t){ if((t.Active||"Yes")==="No") return; var jn=(t.JobNo||"").trim(); if(!jn||seen[jn]) return; seen[jn]=1; arr.push(jn+" "+(t.JobName||"").trim()); });
-    arr.sort(function(a,b){var x=a.slice(a.indexOf(" ")+1).toLowerCase(),y=b.slice(b.indexOf(" ")+1).toLowerCase();return x.localeCompare(y)||a.localeCompare(b);}); /* alphabetical by job name */ E("joblist").innerHTML=arr.map(function(s){ return '<option value="'+esc(s)+'"></option>'; }).join("");
+    arr.sort(function(a,b){var x=a.slice(a.indexOf(" ")+1).toLowerCase(),y=b.slice(b.indexOf(" ")+1).toLowerCase();return x.localeCompare(y)||a.localeCompare(b);}); /* alphabetical by job name */ E("joblist").innerHTML=arr.map(function(s){ return '<option value="'+esc(s)+'"></option>'; }).join(""); addSectionOptions();
   }).catch(function(){});
 }
-function parseJob(v){ v=String(v||"").trim(); if(!v||/^general\b/i.test(v)) return {no:"",name:"General"}; var sp=v.indexOf(" "); if(sp<0) return {no:v,name:""}; return {no:v.slice(0,sp).trim(), name:v.slice(sp+1).trim()}; }
+/* jobs look like A26103 / 26Q-213; anything else (Estimating, Accounting…) is a section and saves as-is */
+var JOBNO_RE=/^[A-Z]?\d{2}[A-Z]?-?\d{3,}$/i, DEFAULT_SECTIONS=["Estimating","Accounting"];
+function isSection(no){ no=String(no||"").trim(); return !!no && !JOBNO_RE.test(no); }
+function parseJob(v){ v=String(v||"").trim(); if(!v||/^general\b/i.test(v)) return {no:"",name:"General"};
+  var sp=v.indexOf(" "), first=sp<0?v:v.slice(0,sp);
+  if(!JOBNO_RE.test(first)){ var sec=v.replace(/\s*\(section\)\s*$/i,"").trim(); return {no:sec,name:sec,section:true}; }
+  if(sp<0) return {no:v,name:""}; return {no:v.slice(0,sp).trim(), name:v.slice(sp+1).trim()}; }
+function addSectionOptions(){ var dl=E("joblist"); if(!dl) return; var have={}; Array.prototype.forEach.call(dl.options,function(o){ have[(o.getAttribute("data-vmorig")||o.value).toLowerCase()]=1; });
+  var secs=DEFAULT_SECTIONS.slice(); ITEMS.forEach(function(r){ var n=String(r.f.JobNo||"").trim(); if(isSection(n)&&secs.indexOf(n)<0) secs.push(n); });
+  secs.forEach(function(n){ if(!have[n.toLowerCase()]){ var o=document.createElement("option"); o.value=n; dl.appendChild(o); } }); }
 
 /* ===== Assign ===== */
 function assign(){
@@ -456,7 +465,7 @@ function assign(){
 }
 
 /* ===== Board (per-job) ===== */
-function loadItems(){ E("jobs").innerHTML='<div class="empty">Loading…</div>'; pullItems().then(function(rows){ ITEMS=rows; render(); }).catch(function(e){ E("jobs").innerHTML='<div class="empty">Could not load the board ('+esc(e.message||e)+')</div>'; }); }
+function loadItems(){ E("jobs").innerHTML='<div class="empty">Loading…</div>'; pullItems().then(function(rows){ ITEMS=rows; render(); addSectionOptions(); }).catch(function(e){ E("jobs").innerHTML='<div class="empty">Could not load the board ('+esc(e.message||e)+')</div>'; }); }
 function render(){
   var q=(E("search").value||"").toLowerCase().trim();
   var showDone=E("showDone").checked;
@@ -494,7 +503,7 @@ function render(){
   else keys.sort(function(a,b){ if(!byPerson){ if(a==="__GENERAL__")return 1; if(b==="__GENERAL__")return -1; } var ga=groups[a],gb=groups[b]; if(gb.over!==ga.over)return gb.over-ga.over; if(gb.week!==ga.week)return gb.week-ga.week; if(gb.open!==ga.open)return gb.open-ga.open; return byPerson?(ga.who||"").localeCompare(gb.who||""):(ga.no||"").localeCompare(gb.no||""); });
   E("jobs").innerHTML=keys.map(function(k){
     var g=groups[k];
-    var title = byPerson ? esc(g.who||"(unassigned)") : (k==="__GENERAL__" ? 'General <span class="jn">(no job)</span>' : esc(g.no)+' <span class="jn">'+esc(g.name)+'</span>');
+    var title = byPerson ? esc(g.who||"(unassigned)") : (k==="__GENERAL__" ? 'General <span class="jn">(no job)</span>' : (isSection(g.no) ? esc(g.no)+' <span class="jn">(section)</span>' : esc(g.no)+' <span class="jn">'+esc(g.name)+'</span>'));
     var pills=""; if(g.over)pills+='<span class="pill red">'+g.over+' overdue</span> '; if(g.week)pills+='<span class="pill amb">'+g.week+' this week</span> '; pills+='<span class="pill ink">'+g.open+' open</span>'; if(g.done)pills+=' <span class="pill grn">&#10003; '+g.done+' done since '+shortDate(since)+'</span>';
     g.items.sort(function(a,b){ var ad=a.status==="Done",bd=b.status==="Done"; if(ad!==bd)return ad?1:-1; if(ad)return (b.doneOn||"").localeCompare(a.doneOn||""); return (a.due||"9999").localeCompare(b.due||"9999"); });
     var body=g.items.map(function(r){
@@ -516,9 +525,9 @@ function render(){
     if(!body) body='<div class="empty" style="padding:10px 2px;text-align:left">'+(byPerson?'Nothing open':'No open action items')+(g.done?' — tick "show completed" to see what got done.':'.')+'</div>';
     if(byPerson) return '<div class="job"><div class="jh"><div class="jname">'+title+'</div><div>'+pills+'</div></div><div class="jbody">'+body+'</div></div>';
     var jid="job-"+String(k).replace(/[^A-Za-z0-9_-]/g,"_");
-    return '<div class="job" id="'+jid+'"><div class="jh"><div class="jname">'+title+'</div><div>'+pills+'</div>'+(k!=="__GENERAL__"?'<a class="tslink" href="/taskschedule.html?job='+encodeURIComponent(g.no||k)+'" target="_blank" rel="noopener" title="Budget vs earned hours for this job">&#128202; Task schedule</a>':'')+'<button class="addbtn'+(OPEN_ADD[k]?" on":"")+'" data-k="'+esc(k)+'">'+(OPEN_ADD[k]?"&times; Close":"+ Add item")+'</button></div>'+
+    return '<div class="job" id="'+jid+'"><div class="jh"><div class="jname">'+title+'</div><div>'+pills+'</div>'+(k!=="__GENERAL__"&&!isSection(k)?'<a class="tslink" href="/taskschedule.html?job='+encodeURIComponent(g.no||k)+'" target="_blank" rel="noopener" title="Budget vs earned hours for this job">&#128202; Task schedule</a>':'')+'<button class="addbtn'+(OPEN_ADD[k]?" on":"")+'" data-k="'+esc(k)+'">'+(OPEN_ADD[k]?"&times; Close":"+ Add item")+'</button></div>'+
       qaddHtml(k,g.no||"",g.name||"")+
-      '<div class="jgrid"><div class="jbody">'+body+'</div>'+(k==="__GENERAL__"?'':laPanel(k))+'</div>'+rnPanel(k)+'</div>';
+      '<div class="jgrid"><div class="jbody">'+body+'</div>'+(k==="__GENERAL__"||isSection(k)?'':laPanel(k))+'</div>'+rnPanel(k)+'</div>';
   }).join("");
   /* jump bar (By job): one chip per job, dot = red overdue / amber due this week / green open / grey look-ahead only */
   E("jumpbar").innerHTML=byPerson?"":keys.map(function(k){ var g=groups[k]; var d=g.over?"r":g.week?"a":g.open?"g":"n"; var lbl=k==="__GENERAL__"?"General":((g.name||g.no)+"");
@@ -574,7 +583,7 @@ function editBox(r){
   if(em){ if(opts.indexOf('value="'+em+'"')>-1) opts=opts.replace('value="'+em+'"','value="'+em+'" selected'); else opts+='<option value="'+esc(em)+'" selected>'+esc(r.who||em)+'</option>'; }
   return '<div class="mvbox">'+
     '<div class="eg"><div><label>Task</label><input type="text" class="e-task" value="'+esc(r.task)+'"></div>'+
-    '<div><label>Job (blank = General)</label><input type="text" list="joblist" class="mvjob" value="'+esc(r.jobNo?(r.jobNo+" "+r.jobName):"")+'"></div></div>'+
+    '<div><label>Job (blank = General)</label><input type="text" list="joblist" class="mvjob" value="'+esc(r.jobNo?(isSection(r.jobNo)?r.jobNo:(r.jobNo+" "+r.jobName)):"")+'"></div></div>'+
     '<div class="eg3"><div><label>Assigned to</label><select class="e-who">'+opts+'</select></div>'+
     '<div><label>Due</label><input type="date" class="e-due" value="'+esc(r.due)+'"></div>'+
     '<div><label>Priority</label><select class="e-pri">'+["High","Normal","Low"].map(function(o){return '<option'+(o===r.pri?" selected":"")+'>'+o+'</option>';}).join("")+'</select></div></div>'+
@@ -590,7 +599,7 @@ function moveItem(id,box){
   if(!whoSel.value){ msg.style.color="#b91c1c"; msg.textContent="Pick who it's assigned to."; return; }
   if(!due){ msg.style.color="#b91c1c"; msg.textContent="Pick a due date."; return; }
   var j=parseJob(box.querySelector(".mvjob").value);
-  if(j.no && !j.name){ var hit=Array.prototype.filter.call(E("joblist").options,function(o){ return (o.getAttribute("data-vmorig")||o.value).split(" ")[0]===j.no; })[0];
+  if(j.no && !j.name && !j.section){ var hit=Array.prototype.filter.call(E("joblist").options,function(o){ return (o.getAttribute("data-vmorig")||o.value).split(" ")[0]===j.no; })[0];
     if(hit) j=parseJob(hit.getAttribute("data-vmorig")||hit.value); else { msg.style.color="#b91c1c"; msg.textContent="Pick the job from the list so the name comes with it."; return; } }
   var f=it.f, body={};
   if(task!==(f.Title||"")) body.Title=task;

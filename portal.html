@@ -111,7 +111,7 @@ var T={
  training:{h:"/training.html",i:"&#127891;",n:"Training Sign-In",s:"Log a training session & roster"},
  certs:{h:"/certifications.html",i:"&#129706;",n:"Certifications & Fleet",s:"Cards, trucks, DOT & registrations"},
  mytasks:{h:"/mytasks.html",i:"&#128204;",n:"My Tasks",s:"Action items assigned to you"},
- actions:{h:"/assigntask.html",i:"&#9745;&#65039;",n:"Action Items",s:"Assign & track tasks by job",w:"lead"},
+ actions:{h:"/assigntask.html",i:"&#9745;&#65039;",n:"Action Items",s:"Assign & track tasks by job",w:"task"},
  tasksched:{h:"/taskschedule.html",i:"&#128200;",n:"Task Schedule",s:"Budget vs. earned hours by phase"},
  punch:{h:"/punch.html",i:"&#128203;",n:"Punch & Deficiency",s:"Punch lists, photos & sign-off",w:"lead"},
  pressure:{h:"/pressuretest.html",i:"&#127777;&#65039;",n:"Pressure Test",s:"Pipe, gas, med gas, refrigerant, duct leakage"},
@@ -134,13 +134,13 @@ var T={
  dashboard:{h:"/dashboard.html",i:"&#128202;",n:"Executive Dashboard",s:"Everything at a glance",w:"admin"},
  lareview:{h:"/lookaheadreview.html",i:"&#128197;",n:"Look-Ahead Review",s:"Every look-ahead for the Monday meeting",w:"pm"},
  weekly:{h:"/weeklyreport.html",i:"&#128240;",n:"Weekly Owner Report",s:"Draft the weekly owner / GC report",w:"pm"},
- manpower:{h:"/manpower.html",i:"&#128200;",n:"Manpower Load",s:"Company man-hours by job",w:"admin"},
+ manpower:{h:"/manpower.html",i:"&#128200;",n:"Manpower Load",s:"Company man-hours by job",w:"pm"},
  bids:{h:"/bids.html",i:"&#127919;",n:"Bid Tracking",s:"Bids, hit ratios, GCs",w:"owner"},
- compliance:{h:"/compliance.html",i:"&#9989;",n:"Compliance",s:"Timecards, logs & look-aheads in vs. not",w:"admin"},
+ compliance:{h:"/compliance.html",i:"&#9989;",n:"Compliance",s:"Timecards, logs & look-aheads in vs. not",w:"pm"},
  adminreview:{h:"/adminreview.html",i:"&#128269;",n:"Admin Review",s:"Review & correct submitted reports",w:"admin"},
- curjobs:{h:"/jobs.html",i:"&#128679;",n:"Current Jobs",s:"Open jobs · close, certified payroll, per diem",w:"pm"},
+ curjobs:{h:"/jobs.html",i:"&#128679;",n:"Current Jobs",s:"Every open job, A · Q · T · Service · B"},
  jobsetup:{h:"/jobsetup.html",i:"&#9881;&#65039;",n:"Job Setup",s:"Load a job's phase & line codes",w:"pm"},
- phasecodes:{h:"/phasecodes.html",i:"&#10133;",n:"Phase Codes",s:"Add, lock or delete phase/line codes",w:"admin"},
+ phasecodes:{h:"/phasecodes.html",i:"&#10133;",n:"Phase Codes",s:"Add, lock or delete phase/line codes",w:"pm"},
  employees:{h:"/employees.html",i:"&#128101;",n:"Employee Setup",s:"Crew list & who has which role",w:"admin"},
  tcadmin:{h:"/tcadmin.html",i:"&#128202;",n:"Timecard Admin",s:"Accounting: all entries + CSV",w:"admin"}
 };
@@ -148,11 +148,11 @@ var SECTIONS=[
  ["Field",["timecard","dailylog","lookahead","pretask","tm","rentals","fitting","mysubs"]],
  ["Service",["service","pmvisit","startup","equip"]],
  ["Safety & training",["toolbox","incident","closecall","training","certs"]],
- ["Jobs & quality",["mytasks","actions","tasksched","punch","orders","pressure","transmittal","files","closeout"]],
+ ["Jobs & quality",["curjobs","mytasks","actions","tasksched","punch","orders","pressure","transmittal","files","closeout"]],
  ["Shop",["shopqueue","fabrun","billout","shoplog","shopdash"]],
  ["HR & documents",["absence","expense","sop","sds","writeup"]],
  ["Management",["dashboard","lareview","weekly","manpower","bids","compliance","adminreview"]],
- ["Office setup",["curjobs","jobsetup","phasecodes","employees","tcadmin"]]
+ ["Office setup",["jobsetup","phasecodes","employees","tcadmin"]]
 ];
 var MIN_SECTION=3;   /* a section showing fewer tools than this folds into "More tools" — no 1- or 2-button headings */
 /* My day: the handful of tools each kind of person uses most, in the order the day runs */
@@ -167,7 +167,7 @@ var MYDAY={
 };
 var ROLE={owner:false,admin:false,pm:false,foreman:false,shop:false,svc:false}, ME_EMAIL="", PICK=null;
 function can(w){ var r=ROLE; if(!w||w==="all") return true; if(w==="owner") return r.owner||ME_EMAIL==="pguest@visionmech.net"; if(r.admin) return true;
-  if(w==="pm") return r.pm; if(w==="lead") return r.pm||r.foreman; if(w==="shop") return r.shop; return false; }
+  if(w==="pm") return r.pm; if(w==="lead") return r.pm||r.foreman; if(w==="task") return r.pm||r.foreman||r.shop; if(w==="shop") return r.shop; return false; }
 function tileHtml(k){ var t=T[k]; return '<a class="tile" href="'+t.h+'" data-k="'+k+'"><div class="ic">'+t.i+'</div><div class="tx"><b>'+esc(t.n)+'</b><span>'+esc(t.s)+'</span></div></a>'; }
 function myKinds(){ var r=ROLE, out=[]; if(r.owner) out.push("owner"); if(r.admin&&!r.owner) out.push("office"); if(r.pm) out.push("pm"); if(r.foreman) out.push("foreman"); if(r.shop) out.push("shop"); if(r.svc) out.push("svc"); if(!out.length) out.push("crew"); return out; }
 function render(){

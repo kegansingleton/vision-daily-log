@@ -43,6 +43,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--vm);outline:none;back
 .pr.steel{grid-template-columns:1.4fr 1fr 1fr auto}
 .pr.duct{grid-template-columns:1fr 1fr 1fr 1fr 1.4fr auto}
 .pr.pipe{grid-template-columns:2fr 1fr 1fr auto}
+.pr.px{grid-template-columns:1.3fr 1.6fr 1.5fr 1fr 1fr .8fr auto}
+.pr.px .nosz{visibility:hidden}
+.src{display:flex;gap:6px;margin:6px 0 4px}.src button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:9px;padding:9px;font-weight:800;font-size:14px;cursor:pointer;color:var(--ink)}
+.src button.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
 .pr label{font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;display:block}
 .pr input,.pr select{font-size:15px;padding:8px;margin-top:2px}
 .pr .x{border:none;background:none;color:#b91c1c;font-size:22px;cursor:pointer;padding:6px}
@@ -74,7 +78,7 @@ table.h a{color:var(--vm);font-weight:700;text-decoration:none}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:80;padding:16px;overflow:auto}
 .modal .box{background:#fff;max-width:760px;margin:0 auto;border-radius:12px;padding:16px;position:relative}
 .modal .xx{position:absolute;right:10px;top:6px;border:none;background:none;font-size:26px;cursor:pointer}
-@media(max-width:560px){.pr.duct{grid-template-columns:1fr 1fr 1fr}.pr .cn{grid-column:span 2}.cnt{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.pr.px{grid-template-columns:1fr 1fr}.pr.duct{grid-template-columns:1fr 1fr 1fr}.pr .cn{grid-column:span 2}.cnt{grid-template-columns:1fr 1fr}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
 <script src="/roles.js"></script>
@@ -170,9 +174,17 @@ table.h a{color:var(--vm);font-weight:700;text-decoration:none}
   <!-- PIPE -->
   <div class="card hide" id="pipeCard">
     <h2>Pipe</h2>
+    <label class="f" style="margin-top:0">Where did it come from?</label>
+    <div class="src" id="srcSeg"><button type="button" data-s="Shop fabrication" class="on">Shop fabrication</button><button type="button" data-s="Inventory pull — shop">Inventory — shop pull</button><button type="button" data-s="Inventory pull — field">Inventory — field pull</button></div>
+    <div id="pulledWrap" class="hide"><label class="f">Pulled by</label><input type="text" id="pulledBy" placeholder="Who took it (foreman / tech)"></div>
+    <div class="sh" style="margin-top:12px">Pipe by the foot</div>
     <div class="cap">One line per material and size. Each material + size keeps its own price per foot.</div>
     <div id="pipeRows"></div>
     <button class="addb" id="addPipe">+ Add pipe</button>
+    <div class="sh" style="margin-top:16px">Fittings, valves, hangers &amp; supplies</div>
+    <div class="cap">Pick the item, material and size. Each item + material + size keeps its last price — change it in the Unit cost box below and the new price is remembered.</div>
+    <div id="pxRows"></div>
+    <button class="addb" id="addPx">+ Add fitting / valve / supply</button>
   </div>
 
   <div class="card">
@@ -220,6 +232,17 @@ var PIPE_MATS=["Copper type L","Copper type K","Copper type M","Sch 40 black ste
 var PIPE_SIZES=['1/2"','3/4"','1"','1-1/4"','1-1/2"','2"','2-1/2"','3"','4"','5"','6"','8"','10"','12"'];
 var PHASE_NAME={"1210":"Pre-assembly","1220":"Hanger fab","1230":"Duct","1240":"Welded steel","1250":"Fittings","1810":"Steel pipe","1820":"Copper","1830":"PVC","1840":"Cast iron","1850":"Aquatherm","1860":"Fixture fab"};
 var PIPE_PHASES=["1810","1820","1830","1840","1850","1860"], ALL_PHASES=Object.keys(PHASE_NAME);
+/* pipe items pulled from inventory or fabbed: s = "pipe" (pipe size), "rod" (rod size) or none · r = reducing (second size) · m = has a material */
+var PX_MATS=PIPE_MATS.concat(["Copper ProPress","Grooved (Victaulic)","Stainless","Malleable iron","Forged steel","Brass","Other"]);
+var ROD_SIZES=['1/4"','3/8"','1/2"','5/8"','3/4"','7/8"','1"'];
+var PX_CAT=[
+ {c:"Fittings",i:[["90° elbow","ea","pipe",0,1],["45° elbow","ea","pipe",0,1],["Street 90°","ea","pipe",0,1],["Tee","ea","pipe",0,1],["Reducing tee","ea","pipe",1,1],["Coupling","ea","pipe",0,1],["Reducing coupling","ea","pipe",1,1],["Concentric reducer","ea","pipe",1,1],["Eccentric reducer","ea","pipe",1,1],["Bushing","ea","pipe",1,1],["Cap","ea","pipe",0,1],["Plug","ea","pipe",0,1],["Union","ea","pipe",0,1],["Nipple","ea","pipe",0,1],["Male adapter","ea","pipe",0,1],["Female adapter","ea","pipe",0,1],["Flange","ea","pipe",0,1],["Grooved coupling","ea","pipe",0,1],["Wye","ea","pipe",0,1],["Combo wye & 1/8 bend","ea","pipe",0,1],["Cleanout","ea","pipe",0,1],["P-trap","ea","pipe",0,1],["Weld-o-let / thread-o-let","ea","pipe",1,1],["Dielectric union","ea","pipe",0,1]]},
+ {c:"Valves",i:[["Ball valve","ea","pipe",0,1],["Butterfly valve","ea","pipe",0,1],["Gate valve","ea","pipe",0,1],["Globe valve","ea","pipe",0,1],["Check valve","ea","pipe",0,1],["Balancing valve","ea","pipe",0,1],["Y-strainer","ea","pipe",0,1],["Boiler drain / hose bibb","ea","pipe",0,1],["Pressure reducing valve","ea","pipe",0,1],["Relief valve","ea","pipe",0,1],["Gas cock","ea","pipe",0,1]]},
+ {c:"Hangers & supports",i:[["Clevis hanger","ea","pipe",0,0],["Split ring hanger","ea","pipe",0,0],["Riser clamp","ea","pipe",0,0],["Pipe strap","ea","pipe",0,0],["Strut clamp","ea","pipe",0,0],["Copper isolator / cushion clamp","ea","pipe",0,0],["Insulation shield / saddle","ea","pipe",0,0],["All thread rod","ft","rod",0,0],["Beam clamp","ea","rod",0,0],["Rod coupling","ea","rod",0,0],["Nuts & washers","ea","rod",0,0],["Strut (Unistrut)","ft","",0,0]]},
+ {c:"Supplies",i:[["Solder","lb","",0,0],["Flux","ea","",0,0],["Brazing rod","lb","",0,0],["Welding rod / wire","lb","",0,0],["Teflon tape","roll","",0,0],["Pipe dope","ea","",0,0],["PVC primer","qt","",0,0],["PVC cement","qt","",0,0],["Cutting oil","gal","",0,0],["Flange gasket","ea","pipe",0,0],["Flange bolt set","ea","pipe",0,0],["Pipe insulation","ft","pipe",0,0],["Other (type it in the bill-out below)","ea","",0,0]]}
+];
+function pxDef(cat,item){ var c=PX_CAT.filter(function(x){return x.c===cat;})[0]||PX_CAT[0]; var d=c.i.filter(function(x){return x[0]===item;})[0]||c.i[0]; return {n:d[0],u:d[1],s:d[2],r:!!d[3],m:!!d[4]}; }
+var PX=[], PSRC="Shop fabrication";
 /* qty = basis x factor.  Tell Kegan / Claude if Nate finds one consistently off. */
 var SETTINGS={liner:0.85, vane:1.5, len:5, fitEnds:2};  /* liner coverage of metal area · vane spacing (in) · duct piece length (ft) · connections per fitting */
 var BASE_ITEMS=[
@@ -324,7 +347,7 @@ function setType(t){ fabType=t;
   E("pipeCard").classList.toggle("hide",t!=="Pipe"); E("phaseWrap").classList.toggle("hide",sm);
   if(!sm){ var list=t==="Pipe"?PIPE_PHASES:ALL_PHASES; E("phase").innerHTML=list.map(function(p){return '<option value="'+p+'">'+p+" — "+PHASE_NAME[p]+'</option>';}).join(""); }
   if(t==="Pipe"&&!PIPE.length) PIPE.push({mat:"Copper type L",size:'1"',ft:""});
-  renderSteel(); renderDuct(); renderPipe(); renderBO(); }
+  renderSteel(); renderDuct(); renderPipe(); renderPx(); renderBO(); }
 E("phase").addEventListener("change",renderBO);
 E("scrap").addEventListener("input",function(){ try{localStorage.setItem("vm_shop_scrap",E("scrap").value);}catch(e){} renderBO(); });
 ["fTdf","fSd","fW","fH","fVn","fVw","fVh"].forEach(function(id){ E(id).addEventListener("input",renderBO); });
@@ -344,7 +367,7 @@ function lsPrices(){ try{ return JSON.parse(localStorage.getItem(PRICE_KEY)||"{}
 function savePrices(){ try{ localStorage.setItem(PRICE_KEY,JSON.stringify(PRICES)); }catch(e){} }
 function mergePrice(t,c,u,ts){ if(!t||!(c>0)) return; var cur=PRICES[t]; if(!cur||(ts||0)>(cur.ts||0)) PRICES[t]={c:c,u:u||(cur&&cur.u)||"",ts:ts||0}; }
 function applyPrices(){ ITEMS.forEach(function(it){ if(PRICES[it.t]) it.c=PRICES[it.t].c; });
-  Object.keys(PRICES).forEach(function(t){ if(!ITEMS.some(function(it){return it.t===t;})) ITEMS.push({t:t,u:PRICES[t].u||"ea",c:PRICES[t].c,f:1,b:/^Pipe — /.test(t)?"PIPEHIST":"MANUAL"}); }); }
+  Object.keys(PRICES).forEach(function(t){ if(!ITEMS.some(function(it){return it.t===t;})) ITEMS.push({t:t,u:PRICES[t].u||"ea",c:PRICES[t].c,f:1,b:/^Pipe( item)? — /.test(t)?"PIPEHIST":"MANUAL"}); }); }
 async function loadPrices(){
   var l=lsPrices(); Object.keys(l).forEach(function(t){ mergePrice(t,l[t].c,l[t].u,l[t].ts); });
   if(BO_LIST){ try{ var rows=await pull(BO_LIST,"Lines,Created"); rows.forEach(function(r){ var ts=Date.parse(r.Created)||0, lines=[]; try{ lines=JSON.parse(r.Lines||"[]"); }catch(e){} (lines||[]).forEach(function(x){ if(x&&x.item) mergePrice(x.item,num(x.cost),x.unit,ts); }); }); }catch(e){} }
@@ -369,6 +392,20 @@ E("addDuct").onclick=function(){ DUCT.push({w:"",h:"",q:"",len:String(SETTINGS.l
 function renderPipe(){
   E("pipeRows").innerHTML=PIPE.map(function(r,i){ return '<div class="pr pipe" data-i="'+i+'"><div><label>Material</label><select data-k="mat">'+opts(PIPE_MATS,r.mat)+'</select></div><div><label>Size</label><select data-k="size">'+opts(PIPE_SIZES,r.size)+'</select></div><div><label>Feet</label><input type="number" inputmode="decimal" data-k="ft" value="'+esc(r.ft)+'"></div><button class="x" type="button" data-del="1">&times;</button></div>'; }).join("");
   bindRows("#pipeRows .pr",PIPE,renderPipe); }
+function pxTitle(r){ var d=pxDef(r.cat,r.item); var sz=d.s?(r.size+(d.r&&r.size2?" × "+r.size2:"")):""; return "Pipe item — "+[d.m?r.mat:"",sz,d.n].filter(Boolean).join(" "); }
+function renderPx(){
+  E("pxRows").innerHTML=PX.map(function(r,i){ var d=pxDef(r.cat,r.item), sizes=d.s==="rod"?ROD_SIZES:PIPE_SIZES;
+    if(d.s&&sizes.indexOf(r.size)<0) r.size=sizes[d.s==="rod"?1:2];
+    return '<div class="pr px" data-i="'+i+'"><div><label>Type</label><select data-k="cat">'+opts(PX_CAT.map(function(c){return c.c;}),r.cat)+'</select></div>'+
+      '<div><label>Item</label><select data-k="item">'+opts((PX_CAT.filter(function(c){return c.c===r.cat;})[0]||PX_CAT[0]).i.map(function(x){return x[0];}),r.item)+'</select></div>'+
+      '<div class="'+(d.m?"":"nosz")+'"><label>Material</label><select data-k="mat">'+opts(PX_MATS,r.mat)+'</select></div>'+
+      '<div class="'+(d.s?"":"nosz")+'"><label>Size</label><select data-k="size">'+opts(sizes,r.size)+'</select></div>'+
+      '<div class="'+(d.r?"":"nosz")+'"><label>× size</label><select data-k="size2">'+opts(sizes,r.size2)+'</select></div>'+
+      '<div><label>Qty ('+esc(d.u)+')</label><input type="number" inputmode="decimal" data-k="q" value="'+esc(r.q)+'"></div><button class="x" type="button" data-del="1">&times;</button></div>'; }).join("");
+  bindRows("#pxRows .pr",PX,renderPx);
+  E("pxRows").querySelectorAll('[data-k="cat"],[data-k="item"]').forEach(function(s){ s.addEventListener("change",function(){ var i=+s.closest(".pr").getAttribute("data-i"); if(s.getAttribute("data-k")==="cat") PX[i].item=(PX_CAT.filter(function(c){return c.c===s.value;})[0]||PX_CAT[0]).i[0][0]; renderPx(); renderBO(); }); }); }
+E("addPx").onclick=function(){ var last=PX[PX.length-1], lp=PIPE[PIPE.length-1]; PX.push({cat:last?last.cat:"Fittings",item:last?last.item:"90° elbow",mat:last?last.mat:(lp?lp.mat:"Copper type L"),size:last?last.size:(lp?lp.size:'1"'),size2:last?last.size2:'3/4"',q:""}); renderPx(); };
+E("srcSeg").querySelectorAll("button").forEach(function(b){ b.onclick=function(){ PSRC=b.getAttribute("data-s"); E("srcSeg").querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b);}); E("pulledWrap").classList.toggle("hide",!/field/.test(PSRC)); }; });
 E("addPipe").onclick=function(){ var last=PIPE[PIPE.length-1]; PIPE.push({mat:last?last.mat:"Copper type L",size:last?last.size:'1"',ft:""}); renderPipe(); };
 
 /* ===== math: one basis table per section ===== */
@@ -394,7 +431,8 @@ function bases(){
     else if(vn>0) notes.push("Vanes: enter the average elbow W and vane length");
     out.fit=F;
   }
-  if(fabType==="Pipe"){ var P=zero(); PIPE.forEach(function(p){ var ft=num(p.ft); if(ft>0){ var t=pipeTitle(p), key="PIPE|"+t; ensureItem(t,"ft",key); P[key]=(P[key]||0)+ft; } }); out.main=P; }
+  if(fabType==="Pipe"){ var P=zero(); PIPE.forEach(function(p){ var ft=num(p.ft); if(ft>0){ var t=pipeTitle(p), key="PIPE|"+t; ensureItem(t,"ft",key); P[key]=(P[key]||0)+ft; } });
+    PX.forEach(function(r){ var q=num(r.q); if(q>0){ var d=pxDef(r.cat,r.item), t=pxTitle(r), key="PX|"+t; ensureItem(t,d.u,key); P[key]=(P[key]||0)+q; } }); out.main=P; }
   return {S:out,notes:notes};
 }
 function suggested(it,B){ if(!B||it.b==="MANUAL"||it.b==="PIPEHIST") return 0; var v=B[it.b]; return v>0?v*it.f:0; }
@@ -443,11 +481,11 @@ function builtText(){ var a=[];
     var tdf=num(E("fTdf").value), sd=num(E("fSd").value), vn=num(E("fVn").value);
     if(tdf||sd) a.push((tdf?tdf+" TDF":"")+(tdf&&sd?" + ":"")+(sd?sd+" S&D":"")+" fittings"+(num(E("fW").value)?(" avg "+num(E("fW").value)+"x"+num(E("fH").value)):""));
     if(vn) a.push(vn+" vaned elbows avg "+num(E("fVw").value)+"x"+num(E("fVh").value)); }
-  if(fabType==="Pipe") PIPE.forEach(function(p){ if(num(p.ft)>0) a.push(num(p.ft)+" ft "+p.size+" "+p.mat); });
+  if(fabType==="Pipe"){ a.push(PSRC+(/field/.test(PSRC)&&E("pulledBy").value.trim()?" by "+E("pulledBy").value.trim():"")); PIPE.forEach(function(p){ if(num(p.ft)>0) a.push(num(p.ft)+" ft "+p.size+" "+p.mat); }); PX.forEach(function(r){ if(num(r.q)>0) a.push(num(r.q)+" "+pxDef(r.cat,r.item).u+" "+pxTitle(r).replace(/^Pipe item — /,"")); }); }
   return a.join("; "); }
 function buildReport(ctx,lines){
   var H=[], phases=[]; lines.forEach(function(l){ if(phases.indexOf(l.phase)<0) phases.push(l.phase); });
-  H.push('<h2 style="color:#7f1d1d;margin:0">Shop Bill-Out</h2><p style="margin:4px 0 10px;color:#6b7280">Vision Mechanical &middot; Shop fabrication material</p>');
+  H.push('<h2 style="color:#7f1d1d;margin:0">Shop Bill-Out</h2><p style="margin:4px 0 10px;color:#6b7280">Vision Mechanical &middot; '+(fabType==="Pipe"?esc(PSRC):"Shop fabrication material")+'</p>');
   H.push('<table style="border-collapse:collapse;font-size:14px">'+[["Job",ctx.jn+" "+ctx.jname],["Phase(s)",phases.map(function(p){return p+" "+(PHASE_NAME[p]||"");}).join(", ")],["Date",ctx.date],["Submitted by",loginName]].map(function(r){return '<tr><td style="padding:3px 14px 3px 0;color:#6b7280">'+r[0]+'</td><td style="font-weight:600">'+esc(r[1])+'</td></tr>';}).join("")+'</table>');
   var td='border:1px solid #ddd;padding:5px 8px';
   H.push('<table style="border-collapse:collapse;width:100%;font-size:13.5px;margin-top:12px"><tr>'+["Phase","Item","Qty","Unit","Unit cost","Total"].map(function(x,i){return '<th style="'+td+';background:#f6f7f9;text-align:'+(i<2||i===3?"left":"right")+'">'+x+'</th>';}).join("")+'</tr>');
@@ -463,14 +501,14 @@ function buildReport(ctx,lines){
 E("saveBtn").onclick=async function(){
   var msg=E("msg"), jn=E("job").value, opt=E("job").selectedOptions[0], jname=(opt&&opt.getAttribute("data-name"))||"", d=E("bdate").value;
   var lines=LAST_ROWS.filter(function(r){return r.q>0;}).map(function(r){ return {phase:r.sec.ph,group:r.sec.n,item:r.it.t,qty:r2(r.q),unit:r.it.u,cost:r.it.c,total:r2(r.q*r.it.c),suggested:r2(r.s)}; });
-  var miss=[]; if(!jn) miss.push("job"); if(!d) miss.push("date"); if(!lines.length) miss.push("at least one item with a quantity");
+  var miss=[]; if(!jn) miss.push("job"); if(!d) miss.push("date"); if(!lines.length) miss.push("at least one item with a quantity"); if(fabType==="Pipe"&&/field/.test(PSRC)&&!E("pulledBy").value.trim()) miss.push("who pulled it");
   if(miss.length){ msg.className="msg err"; msg.textContent="Still needed: "+miss.join(", ")+"."; return; }
   var noPrice=lines.filter(function(l){return !l.cost;}); if(noPrice.length&&!confirm(noPrice.length+" item(s) have no unit cost ("+noPrice.map(function(l){return l.item;}).join(", ")+"). Submit anyway?")) return;
   if(!BO_LIST){ msg.className="msg err"; msg.textContent="The \u201c"+BILLOUT_LIST+"\u201d list isn't set up yet."; return; }
   var total=r2(lines.reduce(function(s,l){return s+l.total;},0)), built=builtText(), notes=E("notes").value.trim();
   var phases=[], groups=[]; lines.forEach(function(l){ if(phases.indexOf(l.phase)<0) phases.push(l.phase); if(groups.indexOf(l.group)<0) groups.push(l.group); });
   lines.forEach(function(l){ if(l.cost>0) PRICES[l.item]={c:l.cost,u:l.unit,ts:Date.now()}; }); savePrices();
-  var f={ Title:d+" | "+jn+" | "+phases.join("/")+" | "+money(total), RunDate:d+"T12:00:00Z", JobNo:jn, JobName:jname, PhaseCode:phases.join(", "), FabType:fabType, SMGroup:groups.join(" + "), Total:total,
+  var f={ Title:d+" | "+jn+" | "+phases.join("/")+" | "+money(total), RunDate:d+"T12:00:00Z", JobNo:jn, JobName:jname, PhaseCode:phases.join(", "), FabType:fabType, SMGroup:groups.join(" + "), PulledFrom:fabType==="Pipe"?PSRC:"", PulledBy:fabType==="Pipe"&&/field/.test(PSRC)?E("pulledBy").value.trim():"", Total:total,
     Lines:JSON.stringify(lines), LinesText:lines.map(function(l){return l.phase+" | "+l.item+": "+l.qty+" "+l.unit+(l.cost?(" @ "+money(l.cost)+" = "+money(l.total)):"");}).join("\n"),
     Built:built, Notes:notes, LoggedBy:loginName, LoginEmail:loginEmail, SubmittedAt:new Date().toLocaleString(),
     ReportHTML:buildReport({jn:jn,jname:jname,date:d,total:total,built:built,notes:notes},lines) };
@@ -482,7 +520,7 @@ E("saveBtn").onclick=async function(){
     if(CUR_FT&&FT_LIST&&FT_COLS.BilledOut){ try{ var t2=await getToken(); var bo=d+" · "+money(total)+" · "+loginName; await fetch(GRAPH+FT_LIST+"/items/"+CUR_FT.id+"/fields",{method:"PATCH",headers:{Authorization:"Bearer "+t2,"Content-Type":"application/json"},body:JSON.stringify({BilledOut:bo})}); var row=FT_ROWS.filter(function(x){return x._id===CUR_FT.id;})[0]; if(row) row.BilledOut=bo; }catch(e2){} }
   }catch(e){ E("saveBtn").disabled=false; msg.className="msg err"; msg.textContent="Couldn't save ("+e.message+"). Tap Submit again."; }
 };
-E("newBtn").onclick=function(){ BO={}; EXTRA=[]; PIPE=[]; CUR_FT=null; E("ftPick").value=""; resetSheet(); E("notes").value=""; E("bdate").value=todayISO(); E("msg").textContent=""; E("saveBtn").disabled=false;
+E("newBtn").onclick=function(){ BO={}; EXTRA=[]; PIPE=[]; PX=[]; CUR_FT=null; E("ftPick").value=""; resetSheet(); E("notes").value=""; E("bdate").value=todayISO(); E("msg").textContent=""; E("saveBtn").disabled=false;
   E("done").classList.add("hide"); E("form").classList.remove("hide"); setType(fabType); window.scrollTo(0,0); };
 
 /* ===== history: totals by job and group (from each bill-out's lines) ===== */

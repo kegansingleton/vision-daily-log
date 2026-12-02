@@ -125,6 +125,11 @@ th{color:var(--mut);font-weight:600;font-size:12px;text-transform:uppercase;lett
       <input type="text" id="dAddr">
       <label style="display:flex;align-items:center;gap:10px;margin-top:14px;font-weight:700;cursor:pointer"><input type="checkbox" id="dLA" style="width:22px;height:22px;margin:0"> 2-week look-ahead required</label>
       <div id="dLAnote" style="font-size:12.5px;color:#6b7280;margin:4px 0 0 32px"></div>
+      <div style="display:flex;gap:22px;flex-wrap:wrap;margin-top:12px">
+        <label style="display:flex;align-items:center;gap:10px;font-weight:700;cursor:pointer"><input type="checkbox" id="dCP" style="width:22px;height:22px;margin:0"> Certified payroll job</label>
+        <label style="display:flex;align-items:center;gap:10px;font-weight:700;cursor:pointer"><input type="checkbox" id="dPD" style="width:22px;height:22px;margin:0"> Per diem job</label>
+      </div>
+      <div id="dCPnote" style="font-size:12.5px;color:#6b7280;margin:4px 0 0 2px">Feeds the payroll sheet in Timecard Admin.</div>
       <div style="display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap">
         <button class="btn" id="dSave">Save details</button>
         <button class="btn" id="dArchive" style="background:#6b7280">Archive job</button>
@@ -150,7 +155,7 @@ var GENERIC_PHASES=["1110","1115","1151","1211","1210","1310","1335","1600","162
 var msalApp=new msal.PublicClientApplication(MSAL_CONFIG);
 var account=null, loginName="";
 var PARSED=null; // {jobs:{jobNo:{name, rows:[{phase,pdesc,line,ldesc,budget}]}}}
-var SUPERADMIN=VMR.owners.slice();
+var SUPERADMIN=VMR.owners.slice(), JS_ADMIN=false;
 var NAMED_PM=VMR.pms.slice();
 
 /* ===== AUTH ===== */
@@ -168,7 +173,8 @@ async function afterLogin(acct){
   loginName=acct.name||acct.username||"";
   var em=(acct.username||"").toLowerCase();
   document.getElementById("gate").style.display="none";
-  var ok=(NAMED_PM.indexOf(em)>-1)||(await isAdminUser(em));
+  JS_ADMIN=await isAdminUser(em);
+  var ok=(NAMED_PM.indexOf(em)>-1)||JS_ADMIN;
   if(!ok){ document.body.innerHTML='<div style="max-width:440px;margin:60px auto;text-align:center;font-family:-apple-system,Segoe UI,sans-serif;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:30px"><h2 style="color:#7f1d1d">Not authorized</h2><p>Job Setup is limited to Project Managers and admins. Signed in as <b>'+esc(em)+'</b>.</p></div>'; return; }
   document.getElementById("app").style.display="block";
   document.getElementById("who").textContent=loginName;
@@ -367,7 +373,7 @@ function todayISO(){var d=new Date();function p(n){return (n<10?"0":"")+n;}retur
 function dmsg(t,m){ var el=document.getElementById("dMsg"); if(!el)return; el.textContent=m; el.style.color=(t==="err"?"#b91c1c":"#15803d"); }
 async function loadJobDetails(){
   try{ var token=await getToken();
-    var url=GRAPH+LIST.jobs+"/items?$expand=fields($select=Title,StartDate,FinishDate,DattoLink,PMName,GC,Address,Archive,LookAheadRequired)&$top=999", out=[];
+    var url=GRAPH+LIST.jobs+"/items?$expand=fields($select=Title,StartDate,FinishDate,DattoLink,PMName,GC,Address,Archive,LookAheadRequired,CertifiedPayroll,PerDiem)&$top=999", out=[];
     while(url){ var j=await fetch(url,{headers:{Authorization:"Bearer "+token}}).then(function(r){return r.json();}); if(j.error)throw new Error(j.error.message); (j.value||[]).forEach(function(it){if(it.fields)out.push({id:it.id,f:it.fields});}); url=j["@odata.nextLink"]||null; }
     /* one entry per job number — if duplicates exist, use the row with the most filled-in details */
     var F=["StartDate","FinishDate","DattoLink","PMName","GC","Address"], best={};
@@ -387,6 +393,9 @@ function fillDetails(i){
   document.getElementById("dDatto").value=x.DattoLink||"";
   document.getElementById("dPM").value=x.PMName||"";
   document.getElementById("dGC").value=x.GC||"";
+  var yy=function(v){return v===true||v==="Yes"||v==="true";};
+  ["dCP","dPD"].forEach(function(id){ var cb=document.getElementById(id); cb.checked=yy(id==="dCP"?x.CertifiedPayroll:x.PerDiem); cb.disabled=false; });
+  
   document.getElementById("dAddr").value=x.Address||"";
   var t=laType(x.Title), cb=document.getElementById("dLA"), v=String(x.LookAheadRequired||"");
   cb.disabled=(t==="S"); cb.checked=(t==="S")?false:(v?v==="Yes":laDefault(x.Title));
@@ -402,6 +411,7 @@ document.getElementById("dSave").onclick=async function(){
   var x=JOBSDATA[+i];
   var sv=document.getElementById("dStart").value, fv=document.getElementById("dFinish").value;
   var body={ StartDate:(sv?sv+"T12:00:00Z":null), FinishDate:(fv?fv+"T12:00:00Z":null), DattoLink:document.getElementById("dDatto").value.trim(), PMName:document.getElementById("dPM").value.trim(), GC:document.getElementById("dGC").value.trim(), Address:document.getElementById("dAddr").value.trim(), LookAheadRequired:(laType(x.f.Title)==="S"?"No":(document.getElementById("dLA").checked?"Yes":"No")) };
+  body.CertifiedPayroll=document.getElementById("dCP").checked?"Yes":"No"; body.PerDiem=document.getElementById("dPD").checked?"Yes":"No";
   this.disabled=true;
   try{ var token=await getToken();
     var r=await fetch(GRAPH+LIST.jobs+"/items/"+x.id+"/fields",{method:"PATCH",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(body)});

@@ -306,6 +306,7 @@ async function loadTC(){
       if(e===loginEmail&&(yes(f.Foreman)||yes(f.Admin))) CAN_ALL=true; });
     if(TC_SUPER.indexOf(loginEmail)>-1||tcRows.length) CAN_ALL=CAN_ALL||TC_SUPER.indexOf(loginEmail)>-1||tcRows.length>0;
   }catch(e){ if(tcRows.length) CAN_ALL=true; }
+  CAN_ALL=true;   /* everyone can view everyone's time (read-only) */
   if(CAN_ALL){ E("tcScope").style.display="flex"; }
 }
 function setScope(sc){ TC_SCOPE=sc; E("scMine").classList.toggle("on",sc==="mine"); E("scAll").classList.toggle("on",sc==="all"); E("tcFind").style.display=sc==="all"?"":"none";

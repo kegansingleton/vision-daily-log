@@ -159,8 +159,8 @@ async function start(a){
   var emps=[]; try{ emps=await pullAll(EMP,"EmployeeName,LoginEmail,Admin,Foreman,ShopAccess,Active"); }catch(e){}
   var ok=SUPERADMIN.indexOf(loginEmail)>-1||SHOP_FOREMAN.indexOf(loginEmail)>-1;
   emps.forEach(function(f){ if((f.Active||"Yes")==="No"||!f.EmployeeName) return; var n=f.EmployeeName.trim(), em=(f.LoginEmail||"").toLowerCase().trim()||autoEmail(n);
-    PEOPLE.push({name:n,email:em}); if(truthy(f.Foreman)) FOREMEN.push(n); if(em===loginEmail){ myName=n; if(truthy(f.Admin)) ok=true; } });
-  if(!ok){ document.body.innerHTML='<div class="denied"><h2 style="color:#7f1d1d">Not authorized</h2><p>The Shop Daily Log is for the shop foreman and admins. Signed in as <b>'+esc(loginEmail)+'</b>.</p></div>'; return; }
+    PEOPLE.push({name:n,email:em}); if(truthy(f.Foreman)) FOREMEN.push(n); if(em===loginEmail){ myName=n; if(truthy(f.Admin)||truthy(f.ShopAccess)) ok=true; } });
+  if(!ok){ document.body.innerHTML='<div class="denied"><h2 style="color:#7f1d1d">Not authorized</h2><p>The Shop Daily Log is for shop staff (Shop access) and admins. Signed in as <b>'+esc(loginEmail)+'</b>.</p></div>'; return; }
   PEOPLE.sort(function(x,y){return x.name.localeCompare(y.name);}); FOREMEN.sort();
   E("app").style.display="block"; E("foot").style.display="block"; E("who").textContent=myName||loginEmail;
   loadDraft();

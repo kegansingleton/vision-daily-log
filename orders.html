@@ -309,7 +309,7 @@ function openLine(id,focusRcv){
     ["Received",l.rec?shortD(l.rec)+(l.by?" by "+l.by:""):""],["Shelf / bay",l.loc],["Entered by",l.ent],["Category",l.cat]].concat(COSTS?[["Total $",money(c.tot)],["Unit $",money(c.unit)]]:[]).filter(function(r){return r[1]!==""&&r[1]!=null;}).map(function(r){ return '<tr><td style="color:var(--muted);width:150px">'+r[0]+'</td><td>'+esc(r[1])+'</td></tr>'; }).join("")+'</table>';
   var act="";
   var locBox='<div class="card" style="background:var(--wash)"><b>Moved it?</b> <span class="muted">Update where it is now</span><div class="fg" style="margin-top:8px"><label>Shelf / bay<input id="mLoc" list="dlLoc" autocomplete="off" value="'+esc(l.loc)+'"></label></div><div class="mrow"><button class="btn gh" id="mSave">Save location</button></div></div>';
-  var isAdm=IS_ADMIN||SETUP_USERS.indexOf(me)>-1, canUndo=isAdm&&(l.qr>0||l.locked);
+  var isAdm=IS_ADMIN||SETUP_USERS.indexOf(me)>-1||VMR.isPM(me), canUndo=isAdm&&(l.qr>0||l.locked);
   var catNames=CATS.map(function(c){return c[0];}).concat(["Other"]).filter(function(v,i,a){return a.indexOf(v)===i;}); if(l.cat&&catNames.indexOf(l.cat)<0) catNames.push(l.cat);
   var TOS=["SHIP TO SITE","PICK UP","PL SHOP","SM SHOP","STOCK"]; if(l.to&&TOS.indexOf(l.to)<0) TOS.push(l.to);
   var editBox=isAdm?'<details class="card" style="background:#eef4fe;border-color:#bfd3f7"'+(l.locked?'':'')+'><summary style="cursor:pointer;font-weight:800">&#9998; Edit order <span class="muted" style="font-weight:400">(admins only)</span></summary>'+
