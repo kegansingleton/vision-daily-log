@@ -179,7 +179,7 @@ var TESTS=[], NEXT=1, DONE=false, LAST_HTML="";
 function blank(k){ var t=TT(k), p=t.pre[0]||{m:"Water",p:"",u:"psig",h:""};
   return {id:NEXT++,k:k,area:"",mat:"",med:p.m,p:p.p===0?"":p.p,u:p.u,h:p.h,design:"",st:"",sr:"",et:"",er:"",temp:"",gauge:"",gcal:"",res:"",notes:"",photos:[],
     rfType:"",evac:"",decay:"",decayMin:"",charge:"",
-    dPc:"",dSeal:"",dCl:"",dP:"",dArea:"",dMeas:"",dRig:"",dRows:[{s:"Rect",w:"",h:"",d:"",l:""}],
+    dPc:(k==="duct"?"2":""),dSeal:"",dCl:(k==="duct"?"16":""),dP:(k==="duct"?"2":""),dArea:"",dMeas:"",dRig:"",dAllow:"",dDur:"",dRows:[{s:"Rect",w:"",h:"",d:"",l:""}],
     mgGas:"",mg:{} }; }
 function card(x){
   var t=TT(x.k), id=x.id, P=function(f){ return ' data-id="'+id+'" data-f="'+f+'"'; };
@@ -205,7 +205,7 @@ function card(x){
        '<label>Charge added (lb)</label>'+inp("charge",x.charge,"","text",' inputmode="decimal"');
   }
   if(t.kind==="duct"){
-    h+='<div class="g3"><div><label>Pressure class (in. w.c.)</label>'+sel("dPc",["½","1","2","3","4","6","10"],x.dPc)+'</div><div><label>Seal class</label>'+sel("dSeal",["A","B","C"],x.dSeal)+'</div><div><label>Leakage class (CL)</label>'+sel("dCl",["2","3","4","6","8","12","24","48"],x.dCl)+'</div></div>'+
+    h+='<div class="g3"><div><label>Pressure class (in. w.c.)</label>'+sel("dPc",["½","1","2","3","4","6","10"],x.dPc)+'</div><div><label>Seal class</label>'+sel("dSeal",["A","B","C"],x.dSeal)+'</div><div><label>Leakage class (CL)</label>'+sel("dCl",["2","3","4","6","8","12","16","24","32","48"],x.dCl)+'</div></div>'+
       '<div class="sub">Duct in this test section</div><div class="hint" style="margin:2px 0 6px">One line per size — e.g. 40 ft of 10×12, 25 ft of 14" round. It figures the surface area for you.</div>'+
       '<div class="drow dhead"><span>Shape</span><span>W in</span><span></span><span>H in</span><span>Feet</span><span style="text-align:right">Area</span><span></span></div><div class="drows">'+(x.dRows||[]).map(function(r,i){ var rd=r.s==="Round";
         return '<div class="drow"><select data-id="'+id+'" data-dr="'+i+'" data-k="s"><option'+(rd?"":" selected")+'>Rect</option><option'+(rd?" selected":"")+'>Round</option></select>'+
@@ -213,7 +213,8 @@ function card(x){
           '<input type="text" data-id="'+id+'" data-dr="'+i+'" data-k="l" value="'+esc(r.l)+'" placeholder="Feet" inputmode="decimal"><span class="dsf" id="dsf'+id+'_'+i+'">'+rowSf(r)+'</span><button type="button" class="drx" data-drdel="'+i+'" data-id="'+id+'">&times;</button></div>'; }).join("")+'</div>'+
       '<button type="button" class="pb" style="margin-top:6px" data-dradd="'+id+'">+ Add duct size</button>'+
       '<div class="g3"><div><label>Test pressure (in. w.c.) <span class="req">*</span></label>'+inp("dP",x.dP,"","text",' inputmode="decimal"')+'</div><div><label>Duct surface (sq ft) <span class="req">*</span></label>'+inp("dArea",x.dArea,"from the sizes above","text",' inputmode="decimal"'+(rowsSf(x)>0?' readonly style="background:#f3f4f6"':''))+'</div><div><label>Measured leakage (cfm) <span class="req">*</span></label>'+inp("dMeas",x.dMeas,"","text",' inputmode="decimal"')+'</div></div>'+
-      '<label>Test rig / orifice</label>'+inp("dRig",x.dRig,"e.g. Ductester 420, orifice 2");
+      '<div class="g3"><div><label>Damper / VAV allowance (cfm)</label>'+inp("dAllow",x.dAllow,"0","text",' inputmode="decimal"')+'</div><div><label>Test duration (min)</label>'+inp("dDur",x.dDur,"","text",' inputmode="numeric"')+'</div><div><label>Test rig / orifice</label>'+inp("dRig",x.dRig,"e.g. Ductester")+'</div></div>'+
+      '<div class="hint" style="margin-top:4px">Vision standard (QCP 23.02): 2 in. w.c. at leakage class 16. Change these if the job spec says otherwise.</div>';
   }
   h+='<div class="g2"><div><label>Gauge / instrument (ID, range)</label>'+inp("gauge",x.gauge,"e.g. G-14, 0–300 psi")+'</div><div><label>Gauge calibrated</label>'+inp("gcal",x.gcal,"","date")+'</div></div>';
   h+='<div class="calc" id="calc'+id+'"></div>';
@@ -233,7 +234,7 @@ function byId(id){ return TESTS.filter(function(x){return x.id===+id;})[0]; }
 function checks(x){
   var t=TT(x.k), w=[], ok=[], m=t.min||{}, P=num(x.p), H=num(x.h), D=num(x.design);
   if(t.kind==="duct"){ var cl=num(x.dCl), dp=num(x.dP), ar=num(x.dArea), me=num(x.dMeas);
-    if(cl&&dp&&ar){ var allow=cl*Math.pow(dp,0.65)*ar/100; x._allow=Math.round(allow*10)/10; ok.push("Allowable leakage: "+x._allow+" cfm (CL "+cl+" × "+dp+"^0.65 × "+ar+" sf ÷ 100)");
+    if(cl&&dp&&ar){ var base=cl*Math.pow(dp,0.65)*ar/100, al=num(x.dAllow)||0, allow=base+al; x._allow=Math.round(allow*10)/10; ok.push("Allowable leakage: "+x._allow+" cfm (CL "+cl+" × "+dp+"^0.65 × "+ar+" sf ÷ 100 = "+(Math.round(base*10)/10)+(al?" + "+al+" damper/VAV allowance":"")+")");
       if(me!=null){ if(me<=allow) ok.push("Measured "+me+" cfm ≤ allowable — PASSES"); else w.push("Measured "+me+" cfm is OVER the allowable "+x._allow+" cfm — fails"); x._auto=me<=allow?"Pass":"Fail"; } }
     return {w:w,ok:ok}; }
   if(P!=null&&m[x.u]!=null&&P<m[x.u]) w.push("Below the code minimum of "+m[x.u]+" "+x.u+".");
@@ -309,7 +310,7 @@ E("signin").onclick=function(){msal_i.loginRedirect({scopes:["openid","profile",
 
 /* ===== report ===== */
 function line(x){ var t=TT(x.k);
-  if(t.kind==="duct") return "Test "+(x.dP||"?")+" in. w.c. · CL "+(x.dCl||"?")+" · "+(x.dArea||"?")+" sf"+(rowsText(x)?" ("+rowsText(x)+")":"")+" · allowable "+(x._allow!=null?x._allow:"?")+" cfm · measured "+(x.dMeas||"?")+" cfm";
+  if(t.kind==="duct") return "Test "+(x.dP||"?")+" in. w.c. · CL "+(x.dCl||"?")+" · "+(x.dArea||"?")+" sf"+(rowsText(x)?" ("+rowsText(x)+")":"")+(num(x.dAllow)?" · incl. "+num(x.dAllow)+" cfm damper/VAV allowance":"")+" · allowable "+(x._allow!=null?x._allow:"?")+" cfm · measured "+(x.dMeas||"?")+" cfm"+(x.dDur?" · held "+x.dDur+" min":"");
   var s=(x.med||"")+" @ "+(x.p||"?")+" "+(x.u||"")+(x.h?" · hold "+x.h+" min":"")+(x.design?" · working "+x.design+" psig":"");
   if(x.sr||x.er) s+=" · "+(x.st||"")+" "+(x.sr||"?")+" → "+(x.et||"")+" "+(x.er||"?");
   return s; }
