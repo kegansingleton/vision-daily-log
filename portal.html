@@ -123,7 +123,7 @@ var T={
  fitting:{h:"/fitting.html",i:"&#128208;",n:"Fitting Ticket",s:"Draw duct & fittings, send to the shop"},
  shopqueue:{h:"/shopqueue.html",i:"&#128229;",n:"Shop Queue",s:"Fitting tickets from the field",w:"shop"},
  fabrun:{h:"/shopproduction.html",i:"&#128296;",n:"Shop Fab Run",s:"Log a fabrication batch",w:"shop"},
- billout:{h:"/shopbillout.html",i:"&#129534;",n:"Shop Bill-Out",s:"Bill shop material out to a job",w:"shop"},
+ billout:{h:"/shopbillout.html",i:"&#129534;",n:"Shop Bill-Out",s:"Bill shop material or inventory pulls to a job",w:"billout"},
  shoplog:{h:"/shoplog.html",i:"&#128221;",n:"Shop Daily Log",s:"Jobs, problems & foreman talks",w:"shop"},
  shopdash:{h:"/shopdash.html",i:"&#128202;",n:"Shop Production",s:"Fab rates & best batch size",w:"shop"},
  absence:{h:"/absence.html",i:"&#128197;",n:"Absence / Sick Request",s:"Request time off"},
@@ -167,7 +167,7 @@ var MYDAY={
 };
 var ROLE={owner:false,admin:false,pm:false,foreman:false,shop:false,svc:false}, ME_EMAIL="", PICK=null;
 function can(w){ var r=ROLE; if(!w||w==="all") return true; if(w==="owner") return r.owner||ME_EMAIL==="pguest@visionmech.net"; if(r.admin) return true;
-  if(w==="pm") return r.pm; if(w==="lead") return r.pm||r.foreman; if(w==="task") return r.pm||r.foreman||r.shop; if(w==="shop") return r.shop; return false; }
+  if(w==="pm") return r.pm; if(w==="lead") return r.pm||r.foreman; if(w==="task") return r.pm||r.foreman||r.shop; if(w==="billout") return r.shop||r.foreman; if(w==="shop") return r.shop; return false; }
 function tileHtml(k){ var t=T[k]; return '<a class="tile" href="'+t.h+'" data-k="'+k+'"><div class="ic">'+t.i+'</div><div class="tx"><b>'+esc(t.n)+'</b><span>'+esc(t.s)+'</span></div></a>'; }
 function myKinds(){ var r=ROLE, out=[]; if(r.owner) out.push("owner"); if(r.admin&&!r.owner) out.push("office"); if(r.pm) out.push("pm"); if(r.foreman) out.push("foreman"); if(r.shop) out.push("shop"); if(r.svc) out.push("svc"); if(!out.length) out.push("crew"); return out; }
 function render(){

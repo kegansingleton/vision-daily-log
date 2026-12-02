@@ -256,7 +256,7 @@ var ITEMS=[], PRICES={}, PRICE_KEY="vm_shop_prices_v1", BO={}, EXTRA=[], LAST_RO
 var STEEL={duct:[],fit:[]}, DUCT=[], PIPE=[];
 
 var msalApp=new msal.PublicClientApplication(MSAL_CONFIG);
-var account=null, loginEmail="", loginName="", fabType="Sheet Metal", BO_LIST=null, BO_COLS=null, JOBLIST=[];
+var FIELD_ONLY=false, account=null, loginEmail="", loginName="", fabType="Sheet Metal", BO_LIST=null, BO_COLS=null, JOBLIST=[];
 function E(id){return document.getElementById(id);}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function pad(n){return (n<10?"0":"")+n;}
@@ -277,11 +277,12 @@ async function afterLogin(acct){
   account=acct; msalApp.setActiveAccount(acct); loginEmail=(acct.username||"").toLowerCase(); loginName=acct.name||acct.username;
   E("gate").style.display="none";
   var ok=SUPERADMIN.indexOf(loginEmail)>-1;
-  if(!ok){ try{ var emps=await pull(EMPL,"LoginEmail,ShopAccess,Admin,EmployeeName,Active"); ok=emps.some(function(e){ var s=(e.ShopAccess===true||e.ShopAccess==="Yes"||e.ShopAccess==="true"), a=(e.Admin===true||e.Admin==="Yes"||e.Admin==="true"); if((!s&&!a)||(e.Active||"Yes")==="No") return false; return ((e.LoginEmail||"").toLowerCase().trim()||autoEmail(e.EmployeeName))===loginEmail; }); }catch(e){} }
-  if(!ok){ document.body.innerHTML='<div class="denied"><h2 style="color:#7f1d1d">Not authorized</h2><p>Shop Bill-Out is limited to shop staff and admins. Signed in as <b>'+esc(loginEmail)+'</b>.</p></div>'; return; }
+  if(!ok){ try{ var emps=await pull(EMPL,"LoginEmail,ShopAccess,Admin,Foreman,EmployeeName,Active"); var Y=function(v){return v===true||v==="Yes"||v==="true";}; ok=emps.some(function(e){ var s=Y(e.ShopAccess), a=Y(e.Admin), f=Y(e.Foreman); if((!s&&!a&&!f)||(e.Active||"Yes")==="No") return false; if(((e.LoginEmail||"").toLowerCase().trim()||autoEmail(e.EmployeeName))!==loginEmail) return false; FIELD_ONLY=f&&!s&&!a; return true; }); }catch(e){} }
+  if(!ok){ document.body.innerHTML='<div class="denied"><h2 style="color:#7f1d1d">Not authorized</h2><p>Shop Bill-Out is limited to shop staff, foremen and admins. Signed in as <b>'+esc(loginEmail)+'</b>.</p></div>'; return; }
   E("app").style.display="block"; E("who").textContent=loginName; E("bdate").value=todayISO();
   try{ var sv=localStorage.getItem("vm_shop_scrap"); if(sv!=null) E("scrap").value=sv; }catch(e){}
-  buildItems(); resetSheet(); setType("Sheet Metal");
+  buildItems(); resetSheet(); setType(FIELD_ONLY?"Pipe":"Sheet Metal");
+  if(FIELD_ONLY){ var fb=E("srcSeg").querySelector('[data-s*="field"]'); if(fb) fb.click(); E("pulledBy").value=loginName; }
   loadJobs();
   try{ var j=await gjson(SITEURL+"/lists?$select=id,displayName&$top=999"); var L=(j.value||[]).filter(function(l){return (l.displayName||"").toLowerCase()===BILLOUT_LIST.toLowerCase();})[0];
     if(L){ BO_LIST=L.id; var c=await gjson(GRAPH+BO_LIST+"/columns?$select=name,readOnly"); BO_COLS={}; (c.value||[]).forEach(function(x){ if(!x.readOnly) BO_COLS[x.name]=1; }); } }catch(e){}
