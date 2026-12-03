@@ -304,10 +304,11 @@ function renderEntries(){
       '<div class="paytabs">'+tabs+'</div>'+
       jobBlock+
       ((OT_COL&&en.pay==="Regular")?'<div class="otrow"><span class="lbl">Hours are</span><div class="otseg"><button type="button" data-ot="0" class="'+(!en.ot?"on":"")+'">Regular</button><button type="button" data-ot="1" class="ot'+(en.ot?" on":"")+'">Overtime</button></div></div>':'')+
-      '<label>Hours <span class="req">*</span> <span class="hint">(0.5 steps)</span></label>'+
-      '<input type="number" data-f="hours" min="0.5" step="0.5" inputmode="decimal" value="'+(en.hours||"")+'" placeholder="e.g. 8">'+
+      (en.pay==="Regular"?('<label>Hours <span class="req">*</span> <span class="hint">(0.5 steps)</span></label>'+
+      '<input type="number" data-f="hours" min="0.5" step="0.5" inputmode="decimal" value="'+(en.hours||"")+'" placeholder="e.g. 8">'):
+      '<div class="hint" style="margin:6px 0 2px">No hours — this marks the checked crew as <b>'+en.pay.toLowerCase()+'</b> for the day.</div>')+
       '<div class="applybox"><label>Applies to <span class="req">*</span></label>'+applyMini+'</div>';
-    div.querySelectorAll(".paytab").forEach(function(t){t.onclick=function(){en.pay=t.getAttribute("data-p");if(en.pay!=="Regular")en.ot=false;renderEntries();renderSummary();};});
+    div.querySelectorAll(".paytab").forEach(function(t){t.onclick=function(){en.pay=t.getAttribute("data-p");if(en.pay!=="Regular"){en.ot=false;en.hours="";}renderEntries();renderSummary();};});
     div.querySelectorAll("[data-ot]").forEach(function(b){b.onclick=function(){en.ot=(b.getAttribute("data-ot")==="1");renderEntries();renderSummary();};});
     div.querySelectorAll("[data-f]").forEach(function(el){el.onchange=function(){
       var f=el.getAttribute("data-f"); en[f]=el.value;
@@ -323,16 +324,17 @@ function renderEntries(){
   });
 }
 function renderSummary(){
-  var tot={}, ot={};
+  var tot={}, ot={}, mark={};
   entries.forEach(function(en){
+    if(en.pay!=="Regular"){ Object.keys(en.apply).forEach(function(n){ if(crewSel[n]) mark[n]=en.pay; }); return; }
     var h=parseFloat(en.hours||0)||0; if(h<=0)return;
     Object.keys(en.apply).forEach(function(n){ if(!crewSel[n])return; tot[n]=(tot[n]||0)+h; if(en.pay==="Regular"&&en.ot) ot[n]=(ot[n]||0)+h; });
   });
   var el=document.getElementById("summary");
   var crew=Object.values(crewSel);
   if(crew.length===0){el.innerHTML='<span class="hint">Add crew and entries to see totals.</span>';return;}
-  var rows=crew.map(function(c){var h=tot[c.num]||0;var bad=(h===0||h>16);return '<tr class="'+(bad?"bad":"")+'"><td>'+c.name+'</td><td>'+(h||"—")+(h?" hrs":"")+(ot[c.num]?' <span style="color:#b45309;font-weight:800">('+ot[c.num]+' OT)</span>':'')+'</td></tr>';}).join("");
-  el.innerHTML='<table>'+rows+'</table><div class="hint">Flagged red = 0 hours or over 16. Double-check before submitting.</div>';
+  var rows=crew.map(function(c){var h=tot[c.num]||0;var bad=((h===0&&!mark[c.num])||h>16);return '<tr class="'+(bad?"bad":"")+'"><td>'+c.name+'</td><td>'+(h?h+" hrs":(mark[c.num]?"":"—"))+(mark[c.num]?' <span style="color:#1d4ed8;font-weight:800">'+mark[c.num]+'</span>':'')+(ot[c.num]?' <span style="color:#b45309;font-weight:800">('+ot[c.num]+' OT)</span>':'')+'</td></tr>';}).join("");
+  el.innerHTML='<table>'+rows+'</table><div class="hint">Flagged red = no hours (and not marked sick, vacation or holiday) or over 16. Double-check before submitting.</div>';
 }
 
 /* ============ SUBMIT ============ */
@@ -355,15 +357,15 @@ async function submit(){
   if(crew.length===0){msg.className="msg err";msg.textContent="Select at least one crew member.";return;}
   var rows=[]; var problems=[];
   entries.forEach(function(en,idx){
-    var h=parseFloat(en.hours||0)||0;
+    var off=en.pay!=="Regular", h=off?0:(parseFloat(en.hours||0)||0);   /* sick / vacation / holiday go in with no hours */
     var who=Object.keys(en.apply).filter(function(n){return crewSel[n];});
-    if(h<=0){problems.push("Entry "+(idx+1)+": hours missing.");}
+    if(!off&&h<=0){problems.push("Entry "+(idx+1)+": hours missing.");}
     if(who.length===0){problems.push("Entry "+(idx+1)+": no crew checked.");}
     if(en.pay==="Regular"){
       if(!en.job||!en.phase){problems.push("Entry "+(idx+1)+": job and phase required.");}
       else { var jm2=REF.map[en.job]; var hasLines=jm2&&jm2.phases[en.phase]&&jm2.phases[en.phase].lines.length>0; if(hasLines&&!en.line){problems.push("Entry "+(idx+1)+": line required.");} }
     }
-    if(h>0 && who.length){
+    if((h>0||off) && who.length){
       who.forEach(function(n){
         rows.push({
           Title:crewSel[n].name+" "+iso+" "+(en.job||en.pay),
