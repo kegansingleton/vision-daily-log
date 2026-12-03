@@ -105,6 +105,7 @@ var T={
  service:{h:"/servicereport.html",i:"&#128295;",n:"Service Report",s:"Service ticket / daily report"},
  pmvisit:{h:"/pmvisit.html",i:"&#128736;&#65039;",n:"PM Visit",s:"Pick the site — units load pre-filled"},
  startup:{h:"/startupreport.html",i:"&#9881;&#65039;",n:"Start-Up Report",s:"New equipment start-up checklists"},
+ bechtel:{h:"/bechtel.html",i:"&#127981;",n:"Bechtel Daily Report",s:"PCAPP / SDC subcontractor daily",w:"svcadm"},
  equip:{h:"/equipment.html",i:"&#128269;",n:"Equipment Register",s:"Units by tag, model, serial — full history"},
  toolbox:{h:"/toolbox.html",i:"&#128227;",n:"Toolbox Talks",s:"This month's talks & crew sign-off"},
  incident:{h:"/incident.html",i:"&#129657;",n:"Incident Report",s:"Injury, damage, vehicle or spill"},
@@ -147,7 +148,7 @@ var T={
 };
 var SECTIONS=[
  ["Field",["timecard","dailylog","lookahead","pretask","tm","rentals","fitting","mysubs"]],
- ["Service",["service","pmvisit","startup","equip"]],
+ ["Service",["service","pmvisit","startup","equip","bechtel"]],
  ["Safety & training",["toolbox","incident","closecall","training","certs"]],
  ["Jobs & quality",["curjobs","mytasks","actions","tasksched","punch","orders","pressure","transmittal","files","closeout"]],
  ["Shop",["shopqueue","fabrun","billout","shoplog","shopdash"]],
@@ -163,12 +164,12 @@ var MYDAY={
  pm:{t:"PM",k:["lareview","tasksched","actions","punch","closeout","weekly"]},
  foreman:{t:"Foreman",k:["pretask","tm","dailylog","timecard","lookahead","mytasks"]},
  shop:{t:"Shop",k:["shopqueue","fabrun","billout","shoplog","fitting","mytasks"]},
- svc:{t:"Service",k:["service","pmvisit","startup","equip","mytasks","mysubs"]},
+ svc:{t:"Service",k:["service","bechtel","pmvisit","startup","equip","mytasks"]},
  crew:{t:"Crew",k:["mytasks","toolbox","closecall","absence","expense","sop"]}
 };
 var ROLE={owner:false,admin:false,pm:false,foreman:false,shop:false,svc:false}, ME_EMAIL="", PICK=null;
 function can(w){ var r=ROLE; if(!w||w==="all") return true; if(w==="owner") return r.owner||ME_EMAIL==="pguest@visionmech.net"; if(r.admin) return true;
-  if(w==="pm") return r.pm; if(w==="lead") return r.pm||r.foreman; if(w==="task") return r.pm||r.foreman||r.shop; if(w==="billout") return r.shop||r.foreman; if(w==="shop") return r.shop; return false; }
+  if(w==="pm") return r.pm; if(w==="lead") return r.pm||r.foreman; if(w==="task") return r.pm||r.foreman||r.shop; if(w==="billout") return r.shop||r.foreman; if(w==="shop") return r.shop; if(w==="svcadm") return r.svc; return false; }
 function tileHtml(k){ var t=T[k]; return '<a class="tile" href="'+t.h+'" data-k="'+k+'"><div class="ic">'+t.i+'</div><div class="tx"><b>'+esc(t.n)+'</b><span>'+esc(t.s)+'</span></div></a>'; }
 function myKinds(){ var r=ROLE, out=[]; if(r.owner) out.push("owner"); if(r.admin&&!r.owner) out.push("office"); if(r.pm) out.push("pm"); if(r.foreman) out.push("foreman"); if(r.shop) out.push("shop"); if(r.svc) out.push("svc"); if(!out.length) out.push("crew"); return out; }
 function render(){

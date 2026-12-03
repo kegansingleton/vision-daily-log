@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Vision Mechanical — Bechtel Daily Report</title>
+<style>
+:root{--vm:#c0392b;--vm2:#7f1d1d;--ink:#1f2937;--mut:#6b7280;--line:#e5e7eb;--bg:#f4f5f7;--ok:#15803d;--okbg:#dcfce7;--tan:#f3d3a4;--org:#eea36a;--blu:#a9d6f5}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
+header{background:linear-gradient(135deg,var(--vm),var(--vm2));color:#fff;padding:14px 16px;position:sticky;top:0;z-index:50;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+header .row{display:flex;align-items:center;gap:12px}
+header img{height:38px;width:auto;background:#fff;border-radius:8px;padding:4px 6px;flex:0 0 auto}
+header h1{margin:0;font-size:18px;font-weight:700}
+header .who{font-size:12px;opacity:.9;margin-top:2px}
+.wrap{max-width:760px;margin:0 auto;padding:14px 12px 130px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.card h2{margin:0 0 10px;font-size:15px;font-weight:700;color:var(--vm2);display:flex;align-items:center;gap:8px}
+.card h2 .n{background:var(--vm);color:#fff;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;flex:0 0 auto}
+.card h2 .tag{margin-left:auto;font-size:11px;font-weight:700;color:var(--mut)}
+label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:8px 0 4px}
+input[type=date],input[type=text],input[type=number],select,textarea{width:100%;padding:10px;font-size:16px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font-family:inherit}
+textarea{min-height:70px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.hint{font-size:12px;color:var(--mut);margin-top:6px}
+.req{color:var(--vm)}
+.hdr label{background:var(--tan);color:#5b3a12;display:inline-block;padding:2px 8px;border-radius:5px}
+.person{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;background:#fcfcfd}
+.person .top{display:grid;grid-template-columns:1fr 1.3fr auto;gap:6px;align-items:center}
+.person .hrs{display:grid;grid-template-columns:80px 80px 1fr;gap:6px;margin-top:6px}
+.person .hrs input{padding:9px}
+.person small{display:block;font-size:10.5px;color:var(--mut);font-weight:700;text-transform:uppercase;margin-bottom:2px}
+.x{border:none;background:#fee2e2;color:#b91c1c;border-radius:8px;width:34px;height:38px;font-size:18px;cursor:pointer}
+.addb{border:1.5px dashed #cbd5e1;background:#fff;color:var(--vm2);border-radius:10px;padding:10px;width:100%;font-weight:700;font-size:14px;cursor:pointer;margin-top:4px}
+.tot{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin-top:8px;padding:8px 10px;background:#fff7ed;border-radius:8px}
+.tot b{color:var(--vm2)}
+.used{display:flex;flex-wrap:wrap;gap:8px;background:var(--blu);padding:10px;border-radius:10px}
+.used label{margin:0;display:flex;align-items:center;gap:6px;background:#fff;border-radius:8px;padding:8px 12px;font-size:14px;color:var(--ink);cursor:pointer}
+.used input[type=checkbox]{width:20px;height:20px}
+.wo{display:grid;grid-template-columns:64px 130px 1fr auto;gap:6px;margin:6px 0;align-items:start}
+.wo textarea{min-height:42px;padding:9px}
+.wo input{padding:9px}
+@media (max-width:520px){ .wo{grid-template-columns:56px 1fr auto} .wo textarea{grid-column:1 / span 3;grid-row:2} .wo .x{grid-column:3;grid-row:1} .person .top{grid-template-columns:1fr auto} .person .top [data-f=name]{grid-column:1;grid-row:1} .person .top .x{grid-column:2;grid-row:1} .person .top [data-f=cls]{grid-column:1 / span 2;grid-row:2} .person .hrs{grid-template-columns:1fr 1fr} .person .hrs .asg{grid-column:1 / span 2} }
+.sigwrap{border:1.5px dashed #cbd5e1;border-radius:10px;background:#fff;position:relative;height:120px}
+.sigwrap canvas{width:100%;height:100%;display:block;touch-action:none}
+.sigclr{position:absolute;right:6px;top:6px;border:none;background:#f3f4f6;border-radius:7px;padding:5px 9px;font-size:12px;cursor:pointer}
+.btn{display:block;width:100%;padding:13px;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;background:var(--vm);color:#fff}
+.btn2{background:#fff;color:var(--vm2);border:1.5px solid var(--vm2)}
+.btn:disabled{opacity:.5}
+.foot{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px;z-index:40}
+.foot .inner{max-width:760px;margin:0 auto;display:grid;grid-template-columns:1fr 2fr;gap:8px}
+.gate{position:fixed;inset:0;background:linear-gradient(135deg,var(--vm),var(--vm2));display:flex;align-items:center;justify-content:center;z-index:100;color:#fff;text-align:center;padding:24px}
+.gate .box{max-width:340px}.gate img{height:74px;width:auto;background:#fff;border-radius:12px;padding:8px 12px;margin-bottom:16px}
+.gate h1{font-size:22px;margin:0 0 6px}.gate p{opacity:.9;font-size:14px;margin:0 0 20px}
+.gate button{background:#fff;color:var(--vm2);border:none;border-radius:10px;padding:13px 22px;font-size:15px;font-weight:700;cursor:pointer}
+.msg{padding:12px;border-radius:9px;font-size:14px;margin:10px 0;display:none}
+.msg.ok{background:var(--okbg);color:var(--ok);display:block}.msg.err{background:#fde8e8;color:#b91c1c;display:block}
+.denied{max-width:520px;margin:60px auto;padding:20px;text-align:center}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/roles.js"></script>
+<script src="/draft.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/favicon-32.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vision">
+</head>
+<body>
+<div id="gate" class="gate"><div class="box">
+  <img src="https://img1.wsimg.com/isteam/ip/758c2db3-5548-4484-9c69-07d1b4315f5e/logo%20main%20jpg.jpg/:/rs=h:140,m/qt=q:92" alt="Vision Mechanical">
+  <h1>Vision Mechanical</h1><p>Bechtel Subcontractor Daily Report. Sign in with your Vision Mechanical account.</p>
+  <button id="signin">Sign in with Microsoft</button><div id="gateMsg" style="margin-top:14px;font-size:13px;opacity:.9"></div>
+</div></div>
+<header><div class="row">
+  <img src="https://img1.wsimg.com/isteam/ip/758c2db3-5548-4484-9c69-07d1b4315f5e/logo%20main%20jpg.jpg/:/rs=h:96,m/qt=q:92" alt="Vision Mechanical">
+  <div><h1>Bechtel Daily Report</h1><div class="who" id="who"></div></div>
+</div></header>
+<div id="denied" class="denied" style="display:none"><h2 style="color:#7f1d1d">Not available</h2><p>The Bechtel daily report is for owners, admins and service. Signed in as <b id="deniedWho"></b>.</p><p><a href="/portal.html">&#8962; Home</a></p></div>
+<div class="wrap" id="app" style="display:none">
+  <div class="card">
+    <h2><span class="n">1</span> Report</h2>
+    <div class="grid2">
+      <div><label>Date <span class="req">*</span></label><input type="date" id="rDate"></div>
+      <div><label>Weather</label><select id="weather"><option value="">— Pick —</option></select></div>
+    </div>
+    <label>Report number</label><input type="text" id="reportNo" placeholder="e.g. 24852-YR5-MAAG-0001" autocomplete="off">
+  </div>
+
+  <div class="card hdr">
+    <h2><span class="n">2</span> Contract info <span class="tag">pre-filled — change if needed</span></h2>
+    <div class="grid2">
+      <div><label>Contractor</label><input type="text" id="contractor"></div>
+      <div><label>Project</label><input type="text" id="project"></div>
+      <div><label>Subcontractor</label><input type="text" id="subcontractor"></div>
+      <div><label>STR(s)</label><input type="text" id="str1"></div>
+      <div><label>Subcontract No.</label><input type="text" id="subNo"></div>
+      <div><label>STR(s) — line 2</label><input type="text" id="str2"></div>
+    </div>
+    <div class="hint"><a href="#" id="hdrReset">Reset to the standard PCAPP info</a></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">3</span> Subcontract forces</h2>
+    <div class="hint" style="margin-top:0">Tap classification or name to pick from the list, or type anything (subs too). Enter each person's standard and OT hours. People with no hours still print on the form.</div>
+    <div id="crew"></div><datalist id="clsList"></datalist><datalist id="nameList"></datalist>
+    <button type="button" class="addb" id="addPerson">+ Add person</button>
+    <div class="tot" id="tot"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">4</span> Used today</h2>
+    <div class="used">
+      <label><input type="checkbox" id="uPump"> Pump Cart</label>
+      <label><input type="checkbox" id="uSnake"> Snake</label>
+      <label><input type="checkbox" id="uCamera"> Camera</label>
+      <label><input type="checkbox" id="uOther"> Other</label>
+    </div>
+    <input type="text" id="uOtherText" placeholder="Other — what was used" style="margin-top:8px">
+  </div>
+
+  <div class="card">
+    <h2><span class="n">5</span> Work orders</h2>
+    <div class="wo" style="margin:0 0 -2px;font-size:11px;font-weight:800;color:var(--mut);text-transform:uppercase"><div>MP</div><div>WO</div><div>Description</div><div></div></div>
+    <div id="work"></div>
+    <button type="button" class="addb" id="addWo">+ Add WO line</button>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">6</span> Special comments</h2>
+    <textarea id="comments" placeholder="Anything Bechtel should know"></textarea>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">7</span> Reported by</h2>
+    <label>Name <span class="req">*</span></label><input type="text" id="reportedBy">
+    <label>Signature</label>
+    <div class="sigwrap"><canvas id="sig"></canvas><button type="button" class="sigclr" id="sigClr">Clear</button></div>
+    <div class="hint">Reviewed By is left blank for Bechtel to sign.</div>
+  </div>
+  <div class="msg" id="msg"></div>
+</div>
+<div class="foot" id="foot" style="display:none"><div class="inner"><button class="btn btn2" id="printBtn">&#128424; Print</button><button class="btn" id="submitBtn">Submit report</button></div></div>
+
+<script>
+var GRAPH_SCOPE="https://graph.microsoft.com/Sites.ReadWrite.All";
+var SITE="visionmech.sharepoint.com,ccfe4256-b2bf-4a3b-8e37-50f8021bb3b2,acce7714-1643-4364-86e0-8641745e0281";
+var GRAPH="https://graph.microsoft.com/v1.0/sites/"+SITE+"/lists/";
+var LIST="d0440f94-6e0e-4941-b34f-2037116ffc4f", EMP="537b8d9b-e666-43d1-9441-efc2bed48d73";
+var MSAL_CONFIG={auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+window.location.pathname)},cache:{cacheLocation:"localStorage"}};
+var msal_i=new msal.PublicClientApplication(MSAL_CONFIG), loginEmail="", loginName="";
+var WEATHER=["Fair","Clear","Cloudy","Rain","Snow","Windy","Hot","Cold"];
+var CLASSES=["Superintendent","General Foreman","Foreman","Journeyman","Mstr Plumber","Apprentice 1st year","Apprentice 2nd year","Apprentice 3rd year","Apprentice 4th year","Apprentice 5th year","Painter","Helper","Laborer","Operator","Safety"];
+var HDR_DEF={contractor:"Bechtel National, Inc.",subcontractor:"Vision Mechanical",subNo:"24852-FC5-MAAG-00001",project:"PCAPP",str1:"Charles Galvez",str2:"Bert Miller/Charles Galvez"};
+var CREW_DEF=[["Superintendent","Ron Mriglot"],["Journeyman","Pernell Haselrig"],["Journeyman","Jesse Clark"],["Journeyman","Alesia Sierra"],["Mstr Plumber","Greg Harp"],["Apprentice 1st year","Emma Vaughan"],["Apprentice 1st year","James Loville"],["Painter","Tom Casias"],["Painter","Mike Loia"],["Painter","Andres Apadoca"]];
+var K_HDR="vm_bechtel_hdr_v1", K_CREW="vm_bechtel_crew_v1";
+var LOGO="data:image/jpeg;base64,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";
+var CREW=[], WORK=[], NAMES=[];
+function E(id){return document.getElementById(id);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function num(v){var n=parseFloat(String(v==null?"":v).replace(/,/g,""));return isNaN(n)?0:n;}
+function r2(n){return Math.round(n*100)/100;}
+function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||"null");}catch(e){return null;}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function nice(d){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||"");return m?(+m[2])+"/"+(+m[3])+"/"+m[1]:(d||"");}
+function vmPost(url,token,body){return fetch(url,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){if(!r.ok)return r.text().then(function(t){var e=new Error("HTTP "+r.status+" "+t.slice(0,200));e.httpStatus=r.status;throw e;});return r.json();});}
+function vmPostRetry(url,token,body){var n=0;function go(){n++;return vmPost(url,token,body).catch(function(e){var s=e.httpStatus;if((s===undefined||s>=500||s===429)&&n<3)return new Promise(function(r){setTimeout(r,1200*n);}).then(go);throw e;});}return go();}
+function token(){var a=msal_i.getActiveAccount()||msal_i.getAllAccounts()[0];return msal_i.acquireTokenSilent({scopes:[GRAPH_SCOPE],account:a}).then(function(t){return t.accessToken;});}
+
+/* ===== header ===== */
+function setHdr(h){ Object.keys(HDR_DEF).forEach(function(k){ E(k).value=(h&&h[k]!=null)?h[k]:HDR_DEF[k]; }); }
+function getHdr(){ var h={}; Object.keys(HDR_DEF).forEach(function(k){ h[k]=E(k).value.trim(); }); return h; }
+E("hdrReset").onclick=function(e){ e.preventDefault(); setHdr(null); if(window.VMDraft) VMDraft.touch(); };
+
+/* ===== crew ===== */
+function nameOpts(cur){ var list=NAMES.slice(); if(cur&&list.indexOf(cur)<0) list.unshift(cur);
+  return '<option value="">— Name —</option>'+list.map(function(n){return '<option'+(n===cur?' selected':'')+'>'+esc(n)+'</option>';}).join("")+'<option value="__other">Other (type a name)…</option>'; }
+function clsOpts(cur){ var list=CLASSES.slice(); if(cur&&list.indexOf(cur)<0) list.push(cur);
+  return list.map(function(c){return '<option'+(c===cur?' selected':'')+'>'+esc(c)+'</option>';}).join("")+'<option value="__other">Other…</option>'; }
+function renderCrew(){
+  E("crew").innerHTML=CREW.map(function(p,i){ return '<div class="person" data-i="'+i+'"><div class="top">'+
+      '<input type="text" data-f="cls" list="clsList" value="'+esc(p.cls)+'" placeholder="Classification"><input type="text" data-f="name" list="nameList" value="'+esc(p.name)+'" placeholder="Name — pick or type"><button type="button" class="x" data-del="'+i+'" title="Remove">&times;</button></div>'+
+      '<div class="hrs"><div><small>Std hrs</small><input type="number" inputmode="decimal" step="0.25" min="0" data-f="std" value="'+esc(p.std)+'"></div>'+
+      '<div><small>OT hrs</small><input type="number" inputmode="decimal" step="0.25" min="0" data-f="ot" value="'+esc(p.ot)+'"></div>'+
+      '<div class="asg"><small>Assignment</small><input type="text" data-f="asg" value="'+esc(p.asg)+'" placeholder="Optional"></div></div></div>'; }).join("");
+  E("crew").querySelectorAll(".person").forEach(function(row){ var i=+row.getAttribute("data-i");
+    row.querySelectorAll("[data-f]").forEach(function(el){ var f=el.getAttribute("data-f");
+      el.addEventListener("input",function(){ CREW[i][f]=el.value; totals(); });
+      if(f==="cls"||f==="name") el.addEventListener("focus",function(){ if(el.value){ el.setAttribute("data-was",el.value); el.value=""; } });   /* show the full list on tap */
+      if(f==="cls"||f==="name") el.addEventListener("blur",function(){ if(!el.value&&el.getAttribute("data-was")){ el.value=el.getAttribute("data-was"); CREW[i][f]=el.value; } el.removeAttribute("data-was"); }); }); });
+  E("crew").querySelectorAll("[data-del]").forEach(function(b){ b.onclick=function(){ CREW.splice(+b.getAttribute("data-del"),1); renderCrew(); if(window.VMDraft) VMDraft.touch(); }; });
+  totals(); }
+function totals(){ var s=0,o=0,ns=0,no=0; CREW.forEach(function(p){ var a=num(p.std), b=num(p.ot); s+=a; o+=b; if(a>0) ns++; if(b>0) no++; });
+  E("tot").innerHTML='<span>Standard: <b>'+ns+'</b> people · <b>'+r2(s)+'</b> MHrs</span><span>OT: <b>'+no+'</b> people · <b>'+r2(o)+'</b> MHrs</span>'; }
+E("addPerson").onclick=function(){ CREW.push({cls:"Journeyman",name:"",std:"",ot:"",asg:""}); renderCrew(); if(window.VMDraft) VMDraft.touch(); };
+
+/* ===== work orders ===== */
+function renderWork(){
+  E("work").innerHTML=WORK.map(function(w,i){ return '<div class="wo" data-i="'+i+'"><input type="text" data-f="mp" value="'+esc(w.mp)+'" placeholder="MP"><input type="text" data-f="wo" value="'+esc(w.wo)+'" placeholder="WO #" autocapitalize="characters"><textarea data-f="desc" placeholder="Description">'+esc(w.desc)+'</textarea><button type="button" class="x" data-del="'+i+'" title="Remove">&times;</button></div>'; }).join("");
+  E("work").querySelectorAll(".wo").forEach(function(row){ var i=+row.getAttribute("data-i"); row.querySelectorAll("[data-f]").forEach(function(el){ el.addEventListener("input",function(){ WORK[i][el.getAttribute("data-f")]=el.value; }); }); });
+  E("work").querySelectorAll("[data-del]").forEach(function(b){ b.onclick=function(){ WORK.splice(+b.getAttribute("data-del"),1); if(!WORK.length) WORK.push({mp:"",wo:"",desc:""}); renderWork(); if(window.VMDraft) VMDraft.touch(); }; }); }
+E("addWo").onclick=function(){ WORK.push({mp:"",wo:"",desc:""}); renderWork(); var t=E("work").querySelectorAll(".wo"); t=t[t.length-1]; if(t) t.querySelector('[data-f="wo"]').focus(); if(window.VMDraft) VMDraft.touch(); };
+
+/* ===== signature ===== */
+var SIG=(function(){ var c=E("sig"), g=c.getContext("2d"), on=false, used=false;
+  function size(){ var r=c.getBoundingClientRect(); if(!r.width) return; var d=window.devicePixelRatio||1; c.width=r.width*d; c.height=r.height*d; g.setTransform(d,0,0,d,0,0); g.lineWidth=2.4; g.lineCap="round"; g.strokeStyle="#111"; used=false; }
+  function pt(e){ var r=c.getBoundingClientRect(), t=e.touches?e.touches[0]:e; return [t.clientX-r.left,t.clientY-r.top]; }
+  function down(e){ e.preventDefault(); on=true; var p=pt(e); g.beginPath(); g.moveTo(p[0],p[1]); }
+  function move(e){ if(!on) return; e.preventDefault(); var p=pt(e); g.lineTo(p[0],p[1]); g.stroke(); used=true; }
+  function up(){ on=false; }
+  c.addEventListener("pointerdown",down); c.addEventListener("pointermove",move); window.addEventListener("pointerup",up);
+  E("sigClr").onclick=function(){ size(); };
+  return {size:size,data:function(){ if(!used) return ""; var o=document.createElement("canvas"), sc=Math.min(1,500/c.width); o.width=c.width*sc; o.height=c.height*sc; var x=o.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,o.width,o.height); x.drawImage(c,0,0,o.width,o.height); return o.toDataURL("image/jpeg",0.7); }};
+})();
+
+/* ===== the form, laid out like Bechtel's paper Subcontractor Daily Report ===== */
+function formData(){ var h=getHdr();
+  return {date:E("rDate").value, reportNo:E("reportNo").value.trim(), weather:E("weather").value, hdr:h,
+    crew:CREW.filter(function(p){return p.name||p.cls;}).map(function(p){ return {cls:p.cls||"",name:p.name||"",std:r2(num(p.std)),ot:r2(num(p.ot)),asg:(p.asg||"").trim()}; }),
+    work:WORK.filter(function(w){return (w.mp||w.wo||w.desc||"").trim();}).map(function(w){ return {mp:(w.mp||"").trim(),wo:(w.wo||"").trim(),desc:(w.desc||"").trim()}; }),
+    used:{pump:E("uPump").checked,snake:E("uSnake").checked,camera:E("uCamera").checked,other:E("uOther").checked||!!E("uOtherText").value.trim(),otherText:E("uOtherText").value.trim()},
+    comments:E("comments").value.trim(), reportedBy:E("reportedBy").value.trim(), sig:SIG.data(), loginEmail:loginEmail, submittedAt:new Date().toLocaleString()}; }
+function formHTML(a){
+  var B="border:1px solid #444;", TAN="background:#f3d3a4;", ORG="background:#eea36a;", BLU="background:#a9d6f5;", GLD="background:#f5d77a;",
+      td="padding:3px 6px;font-size:11.5px;"+B, lab="padding:3px 6px;font-size:11.5px;font-weight:700;color:#3b2a14;"+B+TAN;
+  var box=function(on){ return '<span style="display:inline-block;width:11px;height:11px;border:1.4px solid #111;vertical-align:-1px;text-align:center;line-height:10px;font-size:10px;font-weight:800;background:#fff">'+(on?'&#10003;':'')+'</span>'; };
+  var h=a.hdr, s=0,o=0,ns=0,no=0; a.crew.forEach(function(p){ s+=p.std; o+=p.ot; if(p.std>0) ns++; if(p.ot>0) no++; });
+  var H='<div style="font-family:Calibri,Arial,Helvetica,sans-serif;color:#111;width:100%">';
+  H+='<div style="text-align:right;font-size:11px;margin-bottom:3px">Pg <u>&nbsp;1&nbsp;</u> of <u>&nbsp;1&nbsp;</u></div>';
+  H+='<table style="border-collapse:collapse;width:100%;table-layout:fixed">'+
+     '<colgroup><col style="width:17%"><col style="width:23%"><col style="width:9%"><col style="width:24%"><col style="width:27%"></colgroup>'+
+     '<tr><td colspan="2" rowspan="3" style="'+B+'padding:6px 8px;vertical-align:middle"><table style="border-collapse:collapse"><tr><td style="padding:0 7px 0 0;vertical-align:middle"><img src="'+LOGO+'" width="52" height="34" style="width:52px;height:34px"></td><td style="font-family:Arial,Helvetica,sans-serif;line-height:1;vertical-align:middle"><div style="font-size:19px;font-weight:700;letter-spacing:.5px;color:#444">VISION</div><div style="font-size:8px;letter-spacing:2.5px;color:#666">MECHANICAL</div></td></tr></table></td>'+
+     '<td colspan="2" rowspan="3" style="'+B+'text-align:center;font-size:16px;font-weight:700;vertical-align:middle">Subcontractor Daily Report</td>'+
+     '<td style="'+lab+'text-align:center">Date</td></tr>'+
+     '<tr><td style="'+td+'text-align:center;height:18px">'+esc(nice(a.date))+'</td></tr>'+
+     '<tr><td style="'+lab+'text-align:center">Report Number:</td></tr>'+
+     '<tr><td style="'+lab+'">Contractor:</td><td style="'+td+'">'+esc(h.contractor)+'</td><td style="'+lab+'">Project:</td><td style="'+td+'">'+esc(h.project)+'</td><td style="'+td+'text-align:center">'+esc(a.reportNo)+'</td></tr>'+
+     '<tr><td style="'+lab+'">Subcontractor:</td><td style="'+td+'">'+esc(h.subcontractor)+'</td><td style="'+lab+'">STR(s):</td><td style="'+td+'">'+esc(h.str1)+'</td><td style="'+lab+'text-align:center">Weather:</td></tr>'+
+     '<tr><td style="'+lab+'">Subcontract No.:</td><td style="'+td+'">'+esc(h.subNo)+'</td><td style="'+lab+'"></td><td style="'+td+'">'+esc(h.str2)+'</td><td style="'+td+'text-align:center">'+esc(a.weather)+'</td></tr></table>';
+  H+='<table style="border-collapse:collapse;width:100%;table-layout:fixed;margin-top:6px">'+
+     '<colgroup><col style="width:17%"><col style="width:18%"><col style="width:7%"><col style="width:8%"><col style="width:7%"><col style="width:8%"><col style="width:35%"></colgroup>'+
+     '<tr><td colspan="2" rowspan="2" style="'+td+ORG+'font-weight:700;vertical-align:top">Subcontract Forces</td><td colspan="2" style="'+td+ORG+'font-weight:700;text-align:center">Standard</td><td colspan="2" style="'+td+ORG+'font-weight:700;text-align:center">OT</td><td rowspan="2" style="'+td+ORG+'font-weight:700;text-align:center;vertical-align:middle">Assignment</td></tr>'+
+     '<tr><td style="'+td+ORG+'font-weight:700;text-align:center">No.</td><td style="'+td+ORG+'font-weight:700;text-align:center">MHrs.</td><td style="'+td+ORG+'font-weight:700;text-align:center">No.</td><td style="'+td+ORG+'font-weight:700;text-align:center">MHrs.</td></tr>';
+  var rows=a.crew.slice(); while(rows.length<12) rows.push(null);
+  rows.forEach(function(p){ var c='text-align:center;';
+    H+='<tr><td style="'+td+'height:17px'+(p&&p.cls==="Superintendent"?';font-weight:700':'')+'">'+(p?esc(p.cls):'')+'</td><td style="'+td+(p&&p.cls==="Superintendent"?'font-weight:700':'')+'">'+(p?esc(p.name):'')+'</td>'+
+       '<td style="'+td+c+'">'+(p&&p.std>0?'1':'')+'</td><td style="'+td+c+'">'+(p&&p.std>0?p.std:'')+'</td><td style="'+td+c+'">'+(p&&p.ot>0?'1':'')+'</td><td style="'+td+c+'">'+(p&&p.ot>0?p.ot:'')+'</td><td style="'+td+'">'+(p?esc(p.asg):'')+'</td></tr>'; });
+  H+='<tr><td colspan="2" style="'+td+'text-align:right;font-weight:700">Total</td><td style="'+td+'text-align:center;font-weight:700">'+(ns||'')+'</td><td style="'+td+'text-align:center;font-weight:700">'+(s?r2(s):'')+'</td><td style="'+td+'text-align:center;font-weight:700">'+(no||'')+'</td><td style="'+td+'text-align:center;font-weight:700">'+(o?r2(o):'')+'</td><td style="'+td+'"></td></tr>';
+  H+='<tr><td style="'+td+BLU+'font-weight:700">Used Today:</td><td style="'+td+BLU+'">Pump Cart &nbsp;'+box(a.used.pump)+'</td><td colspan="2" style="'+td+BLU+'">Snake &nbsp;'+box(a.used.snake)+'</td><td colspan="2" style="'+td+BLU+'">Camera &nbsp;'+box(a.used.camera)+'</td><td style="'+td+BLU+'">Other: '+esc(a.used.otherText)+' <span style="float:right">'+box(a.used.other)+'</span></td></tr></table>';
+  H+='<table style="border-collapse:collapse;width:100%;table-layout:fixed;border-left:1px solid #444;border-right:1px solid #444"><colgroup><col style="width:8%"><col style="width:16%"><col style="width:76%"></colgroup>'+
+     '<tr><td style="padding:3px 6px;font-size:11px;border-right:1px solid #444">MP</td><td style="padding:3px 6px;font-size:11px">WO</td><td style="padding:3px 6px;font-size:11px">Description</td></tr>';
+  var wl=a.work.slice(); while(wl.length<14) wl.push(null);
+  wl.forEach(function(w){ H+='<tr><td style="padding:3px 6px;font-size:11.5px;border-right:1px solid #444;vertical-align:top;height:16px">'+(w?esc(w.mp):'')+'</td><td style="padding:3px 6px;font-size:11.5px;vertical-align:top;font-weight:600">'+(w?esc(w.wo):'')+'</td><td style="padding:3px 6px;font-size:11.5px;vertical-align:top">'+(w?esc(w.desc).replace(/\r?\n/g,"<br>"):'')+'</td></tr>'; });
+  H+='</table>';
+  H+='<table style="border-collapse:collapse;width:100%;table-layout:fixed"><colgroup><col style="width:17%"><col style="width:35%"><col style="width:35%"><col style="width:13%"></colgroup>'+
+     '<tr><td style="'+td+GLD+'font-weight:700;vertical-align:top">Special Comments:</td><td colspan="3" style="'+td+'">'+esc(a.comments).replace(/\r?\n/g,"<br>")+'</td></tr>'+
+     '<tr><td colspan="2" style="'+td+GLD+'font-weight:700">Reviewed By:</td><td style="'+td+GLD+'font-weight:700">Reported By:</td><td style="'+td+GLD+'font-weight:700;text-align:right">Date:</td></tr>'+
+     '<tr><td colspan="2" style="'+td+'height:44px"></td><td style="'+td+'vertical-align:bottom">'+(a.sig?'<img src="'+a.sig+'" style="height:34px;display:block">':'')+esc(a.reportedBy)+'</td><td style="'+td+'text-align:center;vertical-align:bottom">'+esc(nice(a.date))+'</td></tr></table>';
+  H+='<div style="height:5px;'+GLD+'border:1px solid #444;border-top:none"></div></div>';
+  return H.replace(/\r?\n/g," "); }
+
+E("printBtn").onclick=function(){ var w=window.open("","_blank"); if(!w){ alert("Allow pop-ups to print."); return; }
+  var a=formData(); w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Subcontractor Daily Report '+esc(a.date)+'</title><style>@page{size:letter;margin:.4in}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>'+formHTML(a)+'</body></html>'); w.document.close(); setTimeout(function(){ w.print(); },400); };
+
+/* ===== submit ===== */
+function submitReport(){
+  var msg=E("msg"), btn=E("submitBtn"), a=formData();
+  var miss=[]; if(!a.date) miss.push("date"); if(!a.crew.some(function(p){return p.std>0||p.ot>0;})) miss.push("hours for at least one person"); if(!a.reportedBy) miss.push("reported by");
+  if(miss.length){ msg.className="msg err"; msg.textContent="Still needed: "+miss.join(", ")+"."; return; }
+  var s=0,o=0,n=0; a.crew.forEach(function(p){ s+=p.std; o+=p.ot; if(p.std>0||p.ot>0) n++; });
+  var fname="Bechtel Daily Report - "+a.date+(a.reportNo?" - "+a.reportNo:"");
+  var used=[a.used.pump?"Pump Cart":"",a.used.snake?"Snake":"",a.used.camera?"Camera":"",a.used.other?("Other"+(a.used.otherText?": "+a.used.otherText:"")):""].filter(Boolean).join(", ");
+  var fields={Title:a.date+" | "+(a.reportNo||"no report #")+" | "+a.reportedBy, ReportDate:a.date+"T12:00:00Z", ReportDateText:a.date, ReportNumber:a.reportNo, Weather:a.weather,
+    Contractor:a.hdr.contractor, Subcontractor:a.hdr.subcontractor, SubcontractNo:a.hdr.subNo, Project:a.hdr.project, STR1:a.hdr.str1, STR2:a.hdr.str2,
+    Crew:JSON.stringify(a.crew), WorkLines:JSON.stringify(a.work), UsedToday:used, SpecialComments:a.comments, ReportedBy:a.reportedBy,
+    StdHours:r2(s), OTHours:r2(o), Headcount:n, SubmittedBy:a.loginEmail, LoginEmail:a.loginEmail, SubmittedAt:a.submittedAt, FileName:fname, ReportHTML:formHTML(a)};
+  if(navigator.onLine===false){ msg.className="msg err"; msg.textContent="You’re offline right now — move to better signal and tap Submit again."; return; }
+  btn.disabled=true; msg.className="msg ok"; msg.textContent="Submitting…";
+  token().catch(function(){ msal_i.acquireTokenRedirect({scopes:[GRAPH_SCOPE]}); return new Promise(function(){}); })
+    .then(function(t){ return vmPostRetry(GRAPH+LIST+"/items",t,{fields:fields}); })
+    .then(function(){ if(window.VMDraft) VMDraft.clear("vm_bechtel_draft_v1");
+      lsSet(K_HDR,a.hdr); lsSet(K_CREW,a.crew.map(function(p){ return {cls:p.cls,name:p.name,asg:p.asg}; }));
+      msg.className="msg ok"; msg.textContent="Submitted. The PDF is on its way to you ("+a.loginEmail+") and reports@visionmech.net — forward or print it for Bechtel."; btn.textContent="Submitted"; })
+    .catch(function(e){ msg.className="msg err"; msg.textContent="Could not submit yet ("+e.message+"). Move to better signal and tap Submit again."; btn.disabled=false; });
+}
+E("submitBtn").onclick=submitReport;
+
+/* ===== start ===== */
+async function loadNames(){ try{ var t=await token(), url=GRAPH+EMP+"/items?$expand=fields($select=EmployeeName,LoginEmail,Admin,Active)&$top=999", rows=[];
+    while(url){ var j=await fetch(url,{headers:{Authorization:"Bearer "+t}}).then(function(r){return r.json();}); (j.value||[]).forEach(function(i){ if(i.fields) rows.push(i.fields); }); url=j["@odata.nextLink"]||null; }
+    return rows; }catch(e){ return null; } }
+async function showApp(a){
+  E("gate").style.display="none"; loginEmail=(a.username||"").toLowerCase(); loginName=(a.name||"").trim(); E("who").textContent=a.username||"";
+  var rows=await loadNames(), yes=function(v){return v===true||v==="Yes"||v==="true";}, me=(rows||[]).filter(function(f){ return String(f.LoginEmail||"").toLowerCase()===loginEmail; })[0];
+  var ok=VMR.isOwner(loginEmail)||VMR.isSvc(loginEmail)||(me&&yes(me.Admin));
+  if(!ok&&rows){ E("deniedWho").textContent=loginEmail; E("denied").style.display="block"; return; }
+  if(me&&me.EmployeeName) loginName=String(me.EmployeeName).trim();
+  NAMES=(rows||[]).filter(function(f){ return f.EmployeeName&&(f.Active||"Yes")!=="No"; }).map(function(f){ return String(f.EmployeeName).trim(); });
+  CREW_DEF.forEach(function(c){ if(NAMES.indexOf(c[1])<0) NAMES.push(c[1]); }); NAMES.sort(function(x,y){ return x.localeCompare(y); });
+  E("weather").innerHTML='<option value="">— Pick —</option>'+WEATHER.map(function(w){return '<option>'+w+'</option>';}).join("");
+  setHdr(lsGet(K_HDR));
+  var last=lsGet(K_CREW); CREW=(last&&last.length?last:CREW_DEF.map(function(c){ return {cls:c[0],name:c[1],asg:""}; })).map(function(p){ return {cls:p.cls,name:p.name,std:"",ot:"",asg:p.asg||""}; });
+  WORK=[{mp:"",wo:"",desc:""},{mp:"",wo:"",desc:""},{mp:"",wo:"",desc:""}];
+  E("reportedBy").value=loginName;
+  E("clsList").innerHTML=CLASSES.map(function(c){return '<option value="'+esc(c)+'">';}).join(""); E("nameList").innerHTML=NAMES.map(function(n){return '<option value="'+esc(n)+'">';}).join("");
+  renderCrew(); renderWork();
+  E("app").style.display="block"; E("foot").style.display="block"; setTimeout(SIG.size,50);
+}
+E("signin").onclick=function(){ msal_i.loginRedirect({scopes:["openid","profile","email",GRAPH_SCOPE]}); };
+msal_i.handleRedirectPromise().then(function(){ var a=msal_i.getActiveAccount()||msal_i.getAllAccounts()[0]; if(a){ msal_i.setActiveAccount(a); showApp(a); } }).catch(function(e){ E("gateMsg").textContent="Sign-in problem: "+String(e); });
+window.addEventListener("resize",function(){ clearTimeout(window._sz); window._sz=setTimeout(SIG.size,250); });
+</script>
+<script>
+/* running draft — saved on this device until Submit */
+(function(){ var started=false; function go(){ if(started||!window.VMDraft) return; started=true;
+    VMDraft.form({key:"vm_bechtel_draft_v1",root:"#app",label:function(){ return E("reportNo").value||E("rDate").value; },
+      extra:{get:function(){ return {crew:CREW,work:WORK}; }, set:function(x){ if(!x) return; if(x.crew&&x.crew.length){ CREW=x.crew; renderCrew(); } if(x.work&&x.work.length){ WORK=x.work; renderWork(); } }}}); }
+  var _o=window.showApp; window.showApp=function(){ var r=_o.apply(this,arguments); Promise.resolve(r).then(function(){ if(E("app").style.display!=="none") setTimeout(go,300); }); return r; };
+})();
+</script>
+<script src="/feedback.js" defer></script>
+</body>
+</html>
