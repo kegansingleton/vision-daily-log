@@ -23,6 +23,7 @@ header.app .sub{font-size:12px;opacity:.9;margin-top:2px}
 .tabs button.on{background:var(--vm2);border-color:var(--vm2);color:#fff}
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:16px;margin-top:16px}
 .card h2{margin:0 0 4px;font-size:16px;color:var(--vm2);display:flex;align-items:center;gap:8px}
+select.cc{margin-top:3px;font-size:11.5px;padding:2px 4px;border:1px solid #d1d5db;border-radius:6px;background:#f9fafb;color:#374151;max-width:240px;width:auto}
 .card h2 .ph{font-size:12px;font-weight:800;color:#fff;border-radius:10px;padding:2px 9px}
 .card.duct{border-top:4px solid var(--duct)}.card.fit{border-top:4px solid var(--fit)}
 .cap{font-size:12.5px;color:var(--muted)}
@@ -120,7 +121,7 @@ table.h a{color:var(--vm);font-weight:700;text-decoration:none}
       <div style="flex:2"><label class="f">Job</label><select id="job"><option value="">Loading jobs…</option></select></div>
       <div><label class="f">Date</label><input type="date" id="bdate"></div>
     </div>
-    <div id="phaseWrap" class="hide"><label class="f">Phase code</label><select id="phase"></select></div>
+    <div id="phaseWrap" class="hide" style="display:none"><label class="f">Phase code</label><select id="phase"></select></div>
     <div id="smTop">
       <div class="ftbox" style="background:#eef4fe;border:1px solid #bfd4f6;border-radius:10px;padding:10px;margin:10px 0">
         <label class="f" style="margin-top:0">&#128208; Bill out a fitting ticket</label>
@@ -130,7 +131,7 @@ table.h a{color:var(--vm);font-weight:700;text-decoration:none}
       </div>
       <div class="row">
         <div><label class="f">Scrap / drop % on steel</label><input type="number" id="scrap" inputmode="decimal" step="any" min="0" placeholder="0"></div>
-        <div style="flex:2;align-self:flex-end"><div class="cap">Duct bills to 1230 and fittings to 1250 automatically. Stainless, plate and odd items: use <b>Other item</b> at the bottom.</div></div>
+        <div style="flex:2;align-self:flex-end"><div class="cap">Material bills to the material cost codes automatically: sheet metal 1261, round/spiral 1262, liner 1263, hardware 1265. You can change the code on any line below.</div></div>
       </div>
     </div>
     <label class="f">Notes (optional)</label>
@@ -139,7 +140,7 @@ table.h a{color:var(--vm);font-weight:700;text-decoration:none}
 
   <!-- DUCT -->
   <div class="card duct sm" id="ductCard">
-    <h2>Duct <span class="ph" style="background:var(--duct)">1230</span></h2>
+    <h2>Duct</h2>
     <div class="sh">Steel by gauge</div>
     <div class="cap">Finished pounds of duct for each gauge. Lined pounds figure liner, glue and pins.</div>
     <div id="ductSteel"></div>
@@ -152,7 +153,7 @@ table.h a{color:var(--vm);font-weight:700;text-decoration:none}
 
   <!-- FITTINGS -->
   <div class="card fit sm" id="fitCard">
-    <h2>Fittings <span class="ph" style="background:var(--fit)">1250</span></h2>
+    <h2>Fittings</h2>
     <div class="sh">Steel by gauge</div>
     <div class="cap">Total finished pounds of fittings for each gauge.</div>
     <div id="fitSteel"></div>
@@ -233,6 +234,26 @@ var PIPE_MATS=["Copper type L","Copper type K","Copper type M","Sch 40 black ste
 var PIPE_SIZES=['1/2"','3/4"','1"','1-1/4"','1-1/2"','2"','2-1/2"','3"','4"','5"','6"','8"','10"','12"'];
 var PHASE_NAME={"1210":"Pre-assembly","1220":"Hanger fab","1230":"Duct","1240":"Welded steel","1250":"Fittings","1810":"Steel pipe","1820":"Copper","1830":"PVC","1840":"Cast iron","1850":"Aquatherm","1860":"Fixture fab"};
 var PIPE_PHASES=["1810","1820","1830","1840","1850","1860"], ALL_PHASES=Object.keys(PHASE_NAME);
+/* Bill-outs post MATERIAL to the material cost codes (the fab codes above are shop LABOR — timecards / Fab Run only) */
+var MAT_CODES={"1261":"Coils / Stainless","1262":"Pipe / Elbows / Spiral / Snaplock / RND fittings","1263":"Acoustical liner","1265":"Hardware — nuts, all thread, bolts etc.",
+  "1861":"Copper","1862":"Steel","1863":"PVC","1864":"Cast iron","1865":"Hardware","1866":"Valves / appurtenances","1867":"Specialty piping"};
+var SM_CODES=["1261","1262","1263","1265"], PIPE_CODES=["1861","1862","1863","1864","1865","1866","1867"];
+function pipeMatCode(m){ m=String(m||"").toLowerCase();
+  if(/stainless|aquatherm|pex|brass|specialty/.test(m)) return "1867";
+  if(/cpvc|pvc/.test(m)) return "1863";
+  if(/cast iron|no-hub/.test(m)) return "1864";
+  if(/copper|propress/.test(m)) return "1861";
+  if(/steel|galvanized|grooved|victaulic|malleable|forged|black/.test(m)) return "1862";
+  return "1867"; }
+function pxItemCat(name){ for(var i=0;i<PX_CAT.length;i++){ for(var j=0;j<PX_CAT[i].i.length;j++){ if(name.indexOf(PX_CAT[i].i[j][0])>-1) return PX_CAT[i].c; } } return ""; }
+function matCode(t){ t=String(t||"");
+  if(/^Pipe — /.test(t)) return pipeMatCode(t);
+  if(/^Pipe item — /.test(t)){ var c=pxItemCat(t); if(c==="Valves") return "1866"; if(c==="Hangers & supports"||c==="Supplies") return "1865"; return pipeMatCode(t); }
+  if(/— sheet metal$|stainless|coil|plate|sheet/i.test(t)) return "1261";
+  if(/spiral|snaplock|snap lock|round pipe|rnd|round fitting/i.test(t)) return "1262";
+  if(/liner|liner adhesive|liner pins/i.test(t)) return "1263";
+  return fabType==="Pipe"?"1865":"1265"; }
+function codeList(){ return fabType==="Pipe"?PIPE_CODES:(fabType==="Sheet Metal"?SM_CODES:SM_CODES.concat(PIPE_CODES)); }
 /* pipe items pulled from inventory or fabbed: s = "pipe" (pipe size), "rod" (rod size) or none · r = reducing (second size) · m = has a material */
 var PX_MATS=PIPE_MATS.concat(["Copper ProPress","Grooved (Victaulic)","Stainless","Malleable iron","Forged steel","Brass","Other"]);
 var ROD_SIZES=['1/4"','3/8"','1/2"','5/8"','3/4"','7/8"','1"'];
@@ -444,16 +465,17 @@ function renderBO(){
   secs.forEach(function(sec){ var B=R.S[sec.k], srows=[], st=0;
     ITEMS.forEach(function(it){ var s=suggested(it,B), k=bkey(sec.k,it.t), b=BO[k], manual=EXTRA.some(function(x){return x.sec===sec.k&&x.t===it.t;});
       if(b&&b.hidden&&!(s>0&&b.hiddenS!==r2(s))) return;
-      if(s>0||manual||(b&&b.qty!=null&&!b.hidden)){ var ed=!!(b&&b.qty!=null&&b.qty!==""&&!b.hidden), q=ed?num(b.qty):r2(s); srows.push({sec:sec,it:it,s:s,q:q,ed:ed,k:k}); st+=q*it.c; } });
+      if(s>0||manual||(b&&b.qty!=null&&!b.hidden)){ var ed=!!(b&&b.qty!=null&&b.qty!==""&&!b.hidden), q=ed?num(b.qty):r2(s), cc=(b&&b.cc)||matCode(it.t); srows.push({sec:sec,it:it,s:s,q:q,ed:ed,k:k,cc:cc}); st+=q*it.c; } });
     if(!srows.length) return;
-    h+='<tr class="sec"><td colspan="6">'+esc(sec.n)+' · '+esc(sec.ph)+'</td></tr>';
-    srows.forEach(function(r){ h+='<tr class="'+(r.q>0?"":"zero")+'"><td class="l">'+esc(r.it.t)+'</td><td><input type="number" inputmode="decimal" step="any" data-bo="'+esc(r.k)+'" value="'+r.q+'">'+(r.s>0?'<span class="sug">'+(r.ed?"suggested "+qfmt(r.s):"auto")+'</span>':'')+'</td><td class="l">'+esc(r.it.u)+'</td><td><input class="cost" type="number" inputmode="decimal" step="0.01" min="0" data-cost="'+esc(r.it.t)+'" value="'+(r.it.c||"")+'" placeholder="$"></td><td>'+(r.it.c?money(r.q*r.it.c):'—')+'</td><td><button type="button" data-rm="'+esc(r.k)+'" style="border:none;background:none;color:#b91c1c;font-size:18px;cursor:pointer">&times;</button></td></tr>'; });
+    h+='<tr class="sec"><td colspan="6">'+esc(sec.n)+'</td></tr>';
+    srows.forEach(function(r){ var cl=codeList(); if(cl.indexOf(r.cc)<0) cl=cl.concat([r.cc]); h+='<tr class="'+(r.q>0?"":"zero")+'"><td class="l">'+esc(r.it.t)+'<div><select class="cc" data-cc="'+esc(r.k)+'" title="Material cost code">'+cl.map(function(c){return '<option value="'+c+'"'+(c===r.cc?' selected':'')+'>'+c+' '+esc(MAT_CODES[c]||'')+'</option>';}).join("")+'</select></div></td><td><input type="number" inputmode="decimal" step="any" data-bo="'+esc(r.k)+'" value="'+r.q+'">'+(r.s>0?'<span class="sug">'+(r.ed?"suggested "+qfmt(r.s):"auto")+'</span>':'')+'</td><td class="l">'+esc(r.it.u)+'</td><td><input class="cost" type="number" inputmode="decimal" step="0.01" min="0" data-cost="'+esc(r.it.t)+'" value="'+(r.it.c||"")+'" placeholder="$"></td><td>'+(r.it.c?money(r.q*r.it.c):'—')+'</td><td><button type="button" data-rm="'+esc(r.k)+'" style="border:none;background:none;color:#b91c1c;font-size:18px;cursor:pointer">&times;</button></td></tr>'; });
     if(secs.length>1) h+='<tr class="sub"><td class="l" colspan="4">'+esc(sec.n)+' subtotal</td><td>'+money(st)+'</td><td></td></tr>';
     rows=rows.concat(srows); tot+=st; });
   if(!rows.length) h+='<tr><td class="l" colspan="6" style="color:#9ca3af;padding:12px 4px">'+(fabType==="Sheet Metal"?"Enter pounds by gauge for duct and/or fittings.":(fabType==="Pipe"?"Add pipe above, or items below.":"Add items below."))+'</td></tr>';
   h+='</tbody><tfoot><tr><td class="l" colspan="4">Bill-out total</td><td>'+money(tot)+'</td><td></td></tr></tfoot>';
   E("boTbl").innerHTML=h;
-  E("boTbl").querySelectorAll("[data-bo]").forEach(function(inp){ inp.addEventListener("change",function(){ BO[inp.getAttribute("data-bo")]={qty:inp.value}; renderBO(); }); });
+  E("boTbl").querySelectorAll("[data-bo]").forEach(function(inp){ inp.addEventListener("change",function(){ var k=inp.getAttribute("data-bo"), o=BO[k]||{}; BO[k]={qty:inp.value,cc:o.cc}; renderBO(); }); });
+  E("boTbl").querySelectorAll("[data-cc]").forEach(function(sel){ sel.addEventListener("change",function(){ var k=sel.getAttribute("data-cc"), o=BO[k]||{}; o.cc=sel.value; if(o.qty===undefined) o.qty=null; BO[k]=o; renderBO(); }); });
   E("boTbl").querySelectorAll("[data-cost]").forEach(function(inp){ inp.addEventListener("change",function(){ var t=inp.getAttribute("data-cost"), c=Math.max(0,num(inp.value)), it=ITEMS.filter(function(x){return x.t===t;})[0]; if(!it) return; it.c=c; PRICES[t]={c:c,u:it.u,ts:Date.now()}; savePrices(); renderBO(); }); });
   E("boTbl").querySelectorAll("[data-rm]").forEach(function(b){ b.onclick=function(){ var k=b.getAttribute("data-rm"), r=rows.filter(function(x){return x.k===k;})[0]; BO[k]={hidden:true,hiddenS:r?r2(r.s):0}; EXTRA=EXTRA.filter(function(x){return bkey(x.sec,x.t)!==k;}); renderBO(); }; });
   /* add-item controls */
@@ -488,12 +510,12 @@ function builtText(){ var a=[];
 function buildReport(ctx,lines){
   var H=[], phases=[]; lines.forEach(function(l){ if(phases.indexOf(l.phase)<0) phases.push(l.phase); });
   H.push('<h2 style="color:#7f1d1d;margin:0">Shop Bill-Out</h2><p style="margin:4px 0 10px;color:#6b7280">Vision Mechanical &middot; '+(fabType==="Pipe"?esc(PSRC):"Shop fabrication material")+'</p>');
-  H.push('<table style="border-collapse:collapse;font-size:14px">'+[["Job",ctx.jn+" "+ctx.jname],["Phase(s)",phases.map(function(p){return p+" "+(PHASE_NAME[p]||"");}).join(", ")],["Date",ctx.date],["Submitted by",loginName]].map(function(r){return '<tr><td style="padding:3px 14px 3px 0;color:#6b7280">'+r[0]+'</td><td style="font-weight:600">'+esc(r[1])+'</td></tr>';}).join("")+'</table>');
+  H.push('<table style="border-collapse:collapse;font-size:14px">'+[["Job",ctx.jn+" "+ctx.jname],["Cost code(s)",phases.map(function(p){return p+" "+(MAT_CODES[p]||PHASE_NAME[p]||"");}).join(", ")],["Date",ctx.date],["Submitted by",loginName]].map(function(r){return '<tr><td style="padding:3px 14px 3px 0;color:#6b7280">'+r[0]+'</td><td style="font-weight:600">'+esc(r[1])+'</td></tr>';}).join("")+'</table>');
   var td='border:1px solid #ddd;padding:5px 8px';
-  H.push('<table style="border-collapse:collapse;width:100%;font-size:13.5px;margin-top:12px"><tr>'+["Phase","Item","Qty","Unit","Unit cost","Total"].map(function(x,i){return '<th style="'+td+';background:#f6f7f9;text-align:'+(i<2||i===3?"left":"right")+'">'+x+'</th>';}).join("")+'</tr>');
+  H.push('<table style="border-collapse:collapse;width:100%;font-size:13.5px;margin-top:12px"><tr>'+["Cost code","Item","Qty","Unit","Unit cost","Total"].map(function(x,i){return '<th style="'+td+';background:#f6f7f9;text-align:'+(i<2||i===3?"left":"right")+'">'+x+'</th>';}).join("")+'</tr>');
   phases.forEach(function(p){ var pl=lines.filter(function(l){return l.phase===p;}), st=pl.reduce(function(s,l){return s+l.total;},0);
-    pl.forEach(function(l){ H.push('<tr><td style="'+td+'">'+esc(p)+'</td><td style="'+td+'">'+esc(l.item)+'</td><td style="'+td+';text-align:right">'+esc(l.qty)+'</td><td style="'+td+'">'+esc(l.unit)+'</td><td style="'+td+';text-align:right">'+(l.cost?money(l.cost):"—")+'</td><td style="'+td+';text-align:right">'+(l.cost?money(l.total):"—")+'</td></tr>'); });
-    if(phases.length>1) H.push('<tr><td colspan="5" style="'+td+';font-weight:700;color:#6b7280">'+esc(p+" "+(PHASE_NAME[p]||""))+' subtotal</td><td style="'+td+';text-align:right;font-weight:700">'+money(st)+'</td></tr>'); });
+    pl.forEach(function(l){ H.push('<tr><td style="'+td+'">'+esc(p)+'</td><td style="'+td+'">'+esc(l.item)+(fabType==="Sheet Metal"&&l.group?' <span style="color:#6b7280">('+esc(l.group)+')</span>':"")+'</td><td style="'+td+';text-align:right">'+esc(l.qty)+'</td><td style="'+td+'">'+esc(l.unit)+'</td><td style="'+td+';text-align:right">'+(l.cost?money(l.cost):"—")+'</td><td style="'+td+';text-align:right">'+(l.cost?money(l.total):"—")+'</td></tr>'); });
+    if(phases.length>1) H.push('<tr><td colspan="5" style="'+td+';font-weight:700;color:#6b7280">'+esc(p+" "+(MAT_CODES[p]||PHASE_NAME[p]||""))+' subtotal</td><td style="'+td+';text-align:right;font-weight:700">'+money(st)+'</td></tr>'); });
   H.push('<tr><td colspan="5" style="'+td+';font-weight:800">Total</td><td style="'+td+';text-align:right;font-weight:800">'+money(ctx.total)+'</td></tr></table>');
   if(ctx.built) H.push('<p style="font-size:13px"><b>Built:</b> '+esc(ctx.built)+'</p>');
   if(ctx.notes) H.push('<p style="font-size:13px"><b>Notes:</b> '+esc(ctx.notes)+'</p>');
@@ -502,7 +524,10 @@ function buildReport(ctx,lines){
 }
 E("saveBtn").onclick=async function(){
   var msg=E("msg"), jn=E("job").value, opt=E("job").selectedOptions[0], jname=(opt&&opt.getAttribute("data-name"))||"", d=E("bdate").value;
-  var lines=LAST_ROWS.filter(function(r){return r.q>0;}).map(function(r){ return {phase:r.sec.ph,group:r.sec.n,item:r.it.t,qty:r2(r.q),unit:r.it.u,cost:r.it.c,total:r2(r.q*r.it.c),suggested:r2(r.s)}; });
+  var lines=[], LK={}; LAST_ROWS.filter(function(r){return r.q>0;}).forEach(function(r){ var key=r.cc+"|"+r.it.t+"|"+r.sec.n, l=LK[key];
+    if(!l){ l=LK[key]={phase:r.cc,costCode:r.cc,codeName:MAT_CODES[r.cc]||"",group:r.sec.n,fabPhase:r.sec.ph,item:r.it.t,qty:0,unit:r.it.u,cost:r.it.c,total:0,suggested:0}; lines.push(l); }
+    l.qty=r2(l.qty+r.q); l.total=r2(l.qty*l.cost); l.suggested=r2(l.suggested+r.s); });
+  lines.sort(function(a,b){ return a.phase.localeCompare(b.phase); });
   var miss=[]; if(!jn) miss.push("job"); if(!d) miss.push("date"); if(!lines.length) miss.push("at least one item with a quantity"); if(fabType==="Pipe"&&/field/.test(PSRC)&&!E("pulledBy").value.trim()) miss.push("who pulled it");
   if(miss.length){ msg.className="msg err"; msg.textContent="Still needed: "+miss.join(", ")+"."; return; }
   var noPrice=lines.filter(function(l){return !l.cost;}); if(noPrice.length&&!confirm(noPrice.length+" item(s) have no unit cost ("+noPrice.map(function(l){return l.item;}).join(", ")+"). Submit anyway?")) return;
@@ -511,7 +536,7 @@ E("saveBtn").onclick=async function(){
   var phases=[], groups=[]; lines.forEach(function(l){ if(phases.indexOf(l.phase)<0) phases.push(l.phase); if(groups.indexOf(l.group)<0) groups.push(l.group); });
   lines.forEach(function(l){ if(l.cost>0) PRICES[l.item]={c:l.cost,u:l.unit,ts:Date.now()}; }); savePrices();
   var f={ Title:d+" | "+jn+" | "+phases.join("/")+" | "+money(total), RunDate:d+"T12:00:00Z", JobNo:jn, JobName:jname, PhaseCode:phases.join(", "), FabType:fabType, SMGroup:groups.join(" + "), PulledFrom:fabType==="Pipe"?PSRC:"", PulledBy:fabType==="Pipe"&&/field/.test(PSRC)?E("pulledBy").value.trim():"", Total:total,
-    Lines:JSON.stringify(lines), LinesText:lines.map(function(l){return l.phase+" | "+l.item+": "+l.qty+" "+l.unit+(l.cost?(" @ "+money(l.cost)+" = "+money(l.total)):"");}).join("\n"),
+    Lines:JSON.stringify(lines), LinesText:lines.map(function(l){return l.phase+" | "+l.item+(fabType==="Sheet Metal"?" ("+l.group+")":"")+": "+l.qty+" "+l.unit+(l.cost?(" @ "+money(l.cost)+" = "+money(l.total)):"");}).join("\n"),
     Built:built, Notes:notes, LoggedBy:loginName, LoginEmail:loginEmail, SubmittedAt:new Date().toLocaleString(),
     ReportHTML:buildReport({jn:jn,jname:jname,date:d,total:total,built:built,notes:notes},lines) };
   if(BO_COLS) Object.keys(f).forEach(function(k){ if(k!=="Title"&&!BO_COLS[k]) delete f[k]; });
