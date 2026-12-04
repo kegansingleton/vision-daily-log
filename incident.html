@@ -335,7 +335,7 @@ E("phFile").onchange=function(){ Array.prototype.slice.call(E("phFile").files||[
 function renderThumbs(){ E("thumbs").innerHTML=PHOTOS.map(function(p,i){return '<div class="th"><img src="'+p.thumb+'"><div class="x" data-x="'+i+'">&times;</div></div>';}).join(""); }
 E("thumbs").addEventListener("click",function(e){ var x=e.target.closest("[data-x]"); if(!x) return; PHOTOS.splice(+x.getAttribute("data-x"),1); renderThumbs(); });
 function scale(img,max,q){var w=img.width,h=img.height;if(w>h&&w>max){h=Math.round(h*max/w);w=max;}else if(h>=w&&h>max){w=Math.round(w*max/h);h=max;}var c=document.createElement("canvas");c.width=w;c.height=h;var g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,w,h);g.drawImage(img,0,0,w,h);return c.toDataURL("image/jpeg",q);}
-function addPhoto(file,cb){ if(!/^image\//.test(file.type)) return; var rd=new FileReader(); rd.onload=function(e){ var img=new Image(); img.onload=function(){ cb({full:scale(img,1600,0.82),thumb:scale(img,200,0.55),url:null}); }; img.src=e.target.result; }; rd.readAsDataURL(file); }
+function addPhoto(file,cb){ if(!/^image\//.test(file.type)) return; var rd=new FileReader(); rd.onload=function(e){ var img=new Image(); img.onload=function(){ cb({full:scale(img,1600,0.82),thumb:scale(img,700,0.68),url:null}); }; img.src=e.target.result; }; rd.readAsDataURL(file); }
 
 /* ===== draft (survives a dropped signal or a closed tab; photos are not kept) ===== */
 var DRAFT_IDS=["iDate","iTime","job","iLoc","pPick","pOther","pTitle","iBy","iDesc","iAct","iWit","iSup","iSupWhen","iBody","iNature","iTreat","iDamage","iVeh","iOther","iImm"];
@@ -357,7 +357,7 @@ async function uploadAll(progress){
   if(!jobs.length) return;
   if(!PHOTO_FOLDER){ var d=new Date(); PHOTO_FOLDER=PHOTO_ROOT+"/"+cleanName(E("iDate").value+" "+(jobInfo().no||"job")+" "+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())); }
   for(var i=0;i<jobs.length;i++){ progress(i+1,jobs.length);
-    var r=await gfetch(SITEURL+"/drive/root:/"+encPath(PHOTO_FOLDER+"/"+jobs[i].name)+":/content",{method:"PUT",headers:{"Content-Type":"image/jpeg"},body:dataUrlBlob(jobs[i].p.full)}); jobs[i].p.url=r.webUrl||""; }
+    var r=await gfetch(SITEURL+"/drive/root:/"+encPath(PHOTO_FOLDER+"/"+jobs[i].name)+":/content",{method:"PUT",headers:{"Content-Type":"image/jpeg"},body:dataUrlBlob(jobs[i].p.full)}); jobs[i].p.url=r.webUrl||""; jobs[i].p.path="/Shared Documents/"+PHOTO_FOLDER+"/"+jobs[i].name; }
   try{ var fr=await gfetch(SITEURL+"/drive/root:/"+encPath(PHOTO_FOLDER)); PHOTO_FOLDER_URL=fr.webUrl||null; }catch(e){}
 }
 function supText(){ var w=E("iSup").value.trim(), t=E("iSupWhen").value; if(!w&&!t) return ""; var when=""; if(t){ when=nice(t.slice(0,10))+" "+niceTime(t.slice(11,16)); } return [w,when].filter(Boolean).join(" — "); }
@@ -379,9 +379,9 @@ function buildReport(x){ var H=[];
   if(isInj(x.IncidentType)) H.push('<h3 style="color:#7f1d1d;margin:14px 0 4px;font-size:15px">Injury / illness</h3><table style="border-collapse:collapse;font-size:14px">'+row("Body part",x.BodyPart)+row("Nature",x.InjuryNature)+row("Treatment",x.Treatment)+row("Returned to work same day",x.ReturnedToWork||"Not answered")+'</table>');
   if(x.PropertyDamage||x.VehicleInvolved) H.push('<h3 style="color:#7f1d1d;margin:14px 0 4px;font-size:15px">'+(x.IncidentType==="Environmental / spill"?"Spill / release":"Damage")+'</h3><table style="border-collapse:collapse;font-size:14px">'+row("Vehicle / unit",x.VehicleInvolved)+row(x.IncidentType==="Environmental / spill"?"Material / amount":"Damage",x.PropertyDamage)+'</table>');
   sec("Witnesses",x.Witnesses); sec("Immediate actions taken",x.ImmediateActions);
-  if(PHOTOS.length||PHOTO_FOLDER_URL){ H.push('<h3 style="color:#7f1d1d;margin:14px 0 4px;font-size:15px">Photos</h3>'+(PHOTO_FOLDER_URL?'<p><a href="'+esc(PHOTO_FOLDER_URL)+'">Open all photos in SharePoint</a></p>':''));
-    PHOTOS.slice(0,8).forEach(function(p){ var im='<img src="'+p.thumb+'" style="width:120px;margin:3px;border:1px solid #ccc;border-radius:6px">'; H.push(p.url?'<a href="'+esc(p.url)+'">'+im+'</a>':im); });
-    if(PHOTOS.length>8) H.push('<p>(+'+(PHOTOS.length-8)+' more in the photo folder)</p>'); }
+  if(PHOTOS.length){ H.push('<h3 style="color:#7f1d1d;margin:14px 0 4px;font-size:15px">Photos</h3>');
+    PHOTOS.slice(0,12).forEach(function(p){ H.push('<img src="'+p.thumb+'" style="width:300px;max-width:48%;margin:3px;border:1px solid #ccc;border-radius:6px;vertical-align:top">'); });
+    if(PHOTOS.length>12) H.push('<p>(+'+(PHOTOS.length-12)+' more on the incident record)</p>'); }
   H.push('<p style="color:#6b7280;font-size:12px;margin-top:14px">Submitted '+esc(new Date().toLocaleString())+' by '+esc(loginEmail)+'</p>');
   return H.join("\n"); }
 E("submitBtn").onclick=async function(){
@@ -401,7 +401,7 @@ E("submitBtn").onclick=async function(){
       JobNo:x.JobNo, JobName:x.JobName, Location:x.Location, EmployeeName:x.EmployeeName+(x.NonEmployee&&x.EmployeeName?" (non-employee)":""), JobTitle:x.JobTitle, ReportedBy:x.ReportedBy, LoginEmail:loginEmail,
       SupervisorNotified:x.SupervisorNotified, Witnesses:x.Witnesses, Description:x.Description, Activity:x.Activity, BodyPart:x.BodyPart, InjuryNature:x.InjuryNature, Treatment:x.Treatment,
       ReturnedToWork:x.ReturnedToWork, PropertyDamage:x.PropertyDamage, VehicleInvolved:x.VehicleInvolved, ImmediateActions:x.ImmediateActions,
-      OSHARecordable:(isInj(x.IncidentType)&&!x.NonEmployee)?"TBD":"No", Status:"Submitted", PhotoFolder:PHOTO_FOLDER_URL||"", ReportHTML:buildReport(x), SubmittedAt:new Date().toLocaleString() });
+      OSHARecordable:(isInj(x.IncidentType)&&!x.NonEmployee)?"TBD":"No", Status:"Submitted", PhotoFolder:PHOTO_FOLDER_URL||"", PhotoPaths:JSON.stringify(PHOTOS.filter(function(p){return p.path;}).map(function(p){return p.path;})), ReportHTML:buildReport(x), SubmittedAt:new Date().toLocaleString() });
     Object.keys(f).forEach(function(k){ if(f[k]===null||f[k]==="") delete f[k]; });
     var r=await gfetch(GRAPH+LIST_ID+"/items",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fields:f})});
     SUBMITTED=true; clearDraft(); LOADED=false;

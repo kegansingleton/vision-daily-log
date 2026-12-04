@@ -252,7 +252,7 @@ function buildReport(photoLinks,aiMade){
     if(Object.keys(e.probs).length||e.probText.trim()) H.push('<p style="border-left:4px solid #b91c1c;padding-left:8px"><b>Problems:</b> '+esc(Object.keys(e.probs).join(", "))+(e.probText.trim()?'<br>'+esc(e.probText).replace(/\n/g,"<br>"):'')+'</p>');
     if(e.talkNotes.trim()) H.push('<p style="border-left:4px solid #2563eb;padding-left:8px"><b>Talked with '+esc(e.talkWho||"field foreman")+':</b><br>'+esc(e.talkNotes).replace(/\n/g,"<br>")+'</p>');
     (aiMade[e.no]||[]).forEach(function(a){ H.push('<p style="font-size:13px">&#9745; Action item: <b>'+esc(a.title)+'</b> — '+esc(a.name)+', due '+esc(a.due)+'</p>'); });
-    if(photoLinks[e.no]) H.push('<p style="font-size:13px">'+photoLinks[e.no].n+' photo(s): <a href="'+esc(photoLinks[e.no].url)+'">open folder</a></p>');
+    if(photoLinks[e.no]){ var pl=photoLinks[e.no]; H.push('<p style="font-size:13px;color:#4b5563">'+pl.n+' photo'+(pl.n===1?'':'s')+' attached to this email at full size.</p>'+(pl.thumbs||[]).slice(0,8).map(function(t){ return '<img src="'+t+'" style="width:300px;max-width:48%;margin:3px;border:1px solid #ccc;border-radius:6px;vertical-align:top">'; }).join("")); }
   });
   [["Equipment / tools","equip"],["Deliveries / material","material"],["Safety","safety"],["Tomorrow's plan","tomorrow"]].forEach(function(x){ var v=E(x[1]).value.trim(); if(v) H.push('<h3 style="color:#7f1d1d;margin:16px 0 4px">'+x[0]+'</h3><p>'+esc(v).replace(/\n/g,"<br>")+'</p>'); });
   H.push('<p style="color:#6b7280;font-size:12px;margin-top:14px">Submitted '+esc(new Date().toLocaleString())+' by '+esc(loginEmail)+'.</p>');
@@ -279,6 +279,8 @@ async function submit(){
       for(var k=0;k<e.photos.length;k++){ msg.textContent="Uploading photos for "+e.no+" ("+(k+1)+"/"+e.photos.length+")…";
         var r=await fetch(SITEURL+"/drive/root:/"+encPath(folder+"/photo-"+pad(k+1)+".jpg")+":/content",{method:"PUT",headers:{Authorization:"Bearer "+t,"Content-Type":"image/jpeg"},body:dataBlob(e.photos[k])}); if(!r.ok) throw new Error("photo upload "+r.status); }
       try{ var fj=await gjson(SITEURL+"/drive/root:/"+encPath(folder)+"?$select=webUrl"); photoLinks[e.no]={url:fj.webUrl||"",n:e.photos.length}; }catch(x){ photoLinks[e.no]={url:"",n:e.photos.length}; }
+      photoLinks[e.no].paths=e.photos.map(function(_,k){ return "/Shared Documents/"+folder+"/photo-"+pad(k+1)+".jpg"; });
+      photoLinks[e.no].thumbs=await Promise.all(e.photos.map(function(u){ return new Promise(function(res){ var im=new Image(); im.onload=function(){ res(scale(im,700,0.68)); }; im.onerror=function(){ res(""); }; im.src=u; }); }));
       if(!rootUrl){ try{ var rj=await gjson(SITEURL+"/drive/root:/"+encPath(PHOTO_ROOT+"/"+d+" "+safe(E("foreman").value))+"?$select=webUrl"); rootUrl=rj.webUrl||""; }catch(x){} } }
     msg.textContent="Creating action items…";
     for(var j=0;j<ENT.length;j++){ var en=ENT[j];
@@ -295,7 +297,7 @@ async function submit(){
       ActionItemsCreated:Object.keys(aiMade).reduce(function(s,k){return s+aiMade[k].length;},0),
       Equipment:E("equip").value.trim(), Material:E("material").value.trim(), Safety:E("safety").value.trim(), Tomorrow:E("tomorrow").value.trim(),
       Entries:JSON.stringify(ENT.map(function(e){return {no:e.no,name:e.name,work:e.work,problems:Object.keys(e.probs),problemNotes:e.probText,talkedWith:e.talkWho,talkNotes:e.talkNotes,shopHours:HRS[e.no]?HRS[e.no].h:0,photos:e.photos.length};})),
-      PhotoFolder:rootUrl, LoginEmail:loginEmail, SubmittedAt:new Date().toLocaleString(), ReportHTML:buildReport(photoLinks,aiMade) };
+      PhotoFolder:rootUrl, PhotoPaths:JSON.stringify([].concat.apply([],Object.keys(photoLinks).map(function(k){ return photoLinks[k].paths||[]; }))), LoginEmail:loginEmail, SubmittedAt:new Date().toLocaleString(), ReportHTML:buildReport(photoLinks,aiMade) };
     if(LIST_COLS) Object.keys(f).forEach(function(k){ if(k!=="Title"&&!LIST_COLS[k]) delete f[k]; });
     await post(GRAPH+LIST_ID+"/items",{fields:f});
     msg.className="msg ok"; msg.textContent="Submitted. Shop log for "+d+" filed with "+ENT.length+" job"+(ENT.length===1?"":"s")+(f.ActionItemsCreated?(" and "+f.ActionItemsCreated+" action item"+(f.ActionItemsCreated===1?"":"s")):"")+".";

@@ -62,8 +62,13 @@
     h+=(list||[]).map(function(p){ var src=typeof p==="string"?p:p.thumb, im='<img src="'+esc(src)+'" style="width:170px;margin:0 6px 6px 0;border:1px solid #d1d5db;border-radius:4px;vertical-align:top">'; return (p&&p.url)?'<a href="'+esc(p.url)+'">'+im+'</a>':im; }).join("");
     return h;
   }
+  /* photos for the emailed PDF: sharp copies in the report, full size attached to the email (no SharePoint links) */
+  function photoBlock(list,count){ count=count||list.length; if(!count) return "";
+    return '<div style="font-size:12.5px;color:#4b5563;margin-bottom:6px">'+count+' photo'+(count===1?'':'s')+' attached to this email at full size.</div>'+
+      list.slice(0,12).map(function(p){ var src=typeof p==="string"?p:p.thumb; return src?'<img src="'+esc(src)+'" style="width:300px;max-width:48%;margin:0 6px 6px 0;border:1px solid #d1d5db;border-radius:4px;vertical-align:top">':''; }).join("")+
+      (list.length>12?'<div style="font-size:12px;color:#6b7280">+'+(list.length-12)+' more attached</div>':''); }
   function link(url,text){ return url?{html:'<a href="'+esc(url)+'" style="color:#1d4ed8">'+esc(text||"Open")+'</a>'}:""; }
-  window.VMRep={doc:doc,table:table,rows:rows,photos:photos,link:link,esc:esc,nice:nice};
+  window.VMRep={doc:doc,table:table,rows:rows,photos:photos,photoBlock:photoBlock,link:link,esc:esc,nice:nice};
 })();
 /* Service daily report — shared by servicereport.html (new) and adminreview.html (corrections) */
 (function(){ var R=window.VMRep;
@@ -79,8 +84,9 @@
         {h:"Labor",html:lab.length?R.table({cols:["Technician","Hours","Type"],right:[1],rows:lab})+'<div style="font-size:12.5px;margin-top:6px;text-align:right"><b>Regular:</b> '+(d.reg||0)+' hr &nbsp; <b>Overtime:</b> '+(d.ot||0)+' hr</div>':'<div style="font-size:12.5px;color:#6b7280">No labor entered</div>'},
         {h:"Materials",html:mat.length?R.table({cols:["Qty","Item","Source","PO"],rows:mat}):""},
         {h:"Refrigerant & filters",rows:rf},
-        {h:"Equipment",rows:[["Manufacturer",d.mfr],["Model",d.model],["Serial",d.serial],["Belt",d.belt],["Data plate photo",R.link(d.dataPlate,"View photo")]]},
-        {h:"Photos",rows:[["Photos",d.photoFolder?R.link(d.photoFolder,(d.photoCount?d.photoCount+" photo"+(d.photoCount===1?"":"s")+" — ":"")+"open folder in SharePoint"):""]]}
+        {h:"Equipment",rows:[["Manufacturer",d.mfr],["Model",d.model],["Serial",d.serial],["Belt",d.belt]]},
+        {h:"Data plate",html:d.dataPlateImg?'<img src="'+R.esc(d.dataPlateImg)+'" style="width:340px;max-width:100%;border:1px solid #d1d5db;border-radius:4px">':""},
+        {h:"Photos",html:R.photoBlock(d.photos||[],d.photoCount)}
       ],
       sign:{name:d.sig,label:"Technician signature"},
       foot:"Submitted "+(d.submitted||"")+(d.corrected?" \u00b7 Corrected "+d.corrected:"")+" \u00b7 dailylog.visionmech.net"});

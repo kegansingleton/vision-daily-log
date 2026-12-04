@@ -449,7 +449,7 @@ E("units").addEventListener("input",function(e){ var t=e.target, un=t.closest(".
 E("units").addEventListener("change",function(e){ var t=e.target; if(!t.classList.contains("fdp")&&!t.classList.contains("fph")) return; var u=unitOf(t), files=Array.prototype.slice.call(t.files||[]), isDP=t.classList.contains("fdp");
   files.forEach(function(file){ addPhoto(file,isDP,function(p){ if(isDP) u.dp=p; else u.photos.push(p); var th=document.querySelector('[data-k="'+u.key+'"] .thumbs'); if(th) th.innerHTML=photosHtml(u); }); }); t.value=""; });
 function scale(img,max,q){var w=img.width,h=img.height;if(w>h&&w>max){h=Math.round(h*max/w);w=max;}else if(h>=w&&h>max){w=Math.round(w*max/h);h=max;}var c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);return c.toDataURL("image/jpeg",q);}
-function addPhoto(file,isDP,cb){ if(!/^image\//.test(file.type)) return; var rd=new FileReader(); rd.onload=function(e){ var img=new Image(); img.onload=function(){ cb({full:scale(img,1800,0.82),thumb:scale(img,isDP?420:220,0.55),url:null}); }; img.src=e.target.result; }; rd.readAsDataURL(file); }
+function addPhoto(file,isDP,cb){ if(!/^image\//.test(file.type)) return; var rd=new FileReader(); rd.onload=function(e){ var img=new Image(); img.onload=function(){ cb({full:scale(img,1800,0.82),thumb:scale(img,isDP?1000:700,0.7),url:null}); }; img.src=e.target.result; }; rd.readAsDataURL(file); }
 
 /* admin: retire / restore / move (applied right away) */
 async function patchEq(id,f){ return gfetch(GRAPH+LID[L_EQ]+"/items/"+id+"/fields",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(onlyCols(L_EQ,f))}); }
@@ -559,7 +559,7 @@ async function uploadAll(progress){
   if(!jobs.length) return;
   if(!PHOTO_FOLDER){ var d=new Date(); PHOTO_FOLDER=PHOTO_ROOT+"/"+cleanName(E("vDate").value+" "+(CUR_SITE.Title||"site")+" "+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())); }
   for(var i=0;i<jobs.length;i++){ progress(i+1,jobs.length);
-    var r=await gfetch(SITEURL+"/drive/root:/"+encPath(PHOTO_FOLDER+"/"+jobs[i].name)+":/content",{method:"PUT",headers:{"Content-Type":"image/jpeg"},body:dataUrlBlob(jobs[i].p.full)}); jobs[i].p.url=r.webUrl||""; }
+    var r=await gfetch(SITEURL+"/drive/root:/"+encPath(PHOTO_FOLDER+"/"+jobs[i].name)+":/content",{method:"PUT",headers:{"Content-Type":"image/jpeg"},body:dataUrlBlob(jobs[i].p.full)}); jobs[i].p.url=r.webUrl||""; jobs[i].p.path="/Shared Documents/"+PHOTO_FOLDER+"/"+jobs[i].name; }
   try{ var fr=await gfetch(SITEURL+"/drive/root:/"+encPath(PHOTO_FOLDER)); PHOTO_FOLDER_URL=fr.webUrl||null; }catch(e){}
 }
 function ansText(it,v){ if(v==null||v==="") return ""; if(it[2]==="l"){ var a=["L1","L2","L3"].map(function(p){return v[p]||"";}); return a.some(Boolean)?a.join(" / "):""; } return String(v); }
@@ -575,10 +575,10 @@ function buildReport(){ var s=CUR_SITE, H=[], done=UNITS.filter(function(u){retu
     if(lines.length) H.push('<h3 style="color:#7f1d1d;margin:14px 0 4px;font-size:15px">'+esc(u.cur.Title||"Unit")+' — '+esc(L.t)+'</h3><table style="border-collapse:collapse;font-size:13px;width:100%">'+lines.join("")+'</table>'); });
   if(E("vSummary").value.trim()) H.push('<h3 style="color:#7f1d1d;margin:14px 0 4px">Summary / deficiencies</h3><div style="white-space:pre-wrap">'+esc(E("vSummary").value)+'</div>');
   if(E("vRecs").value.trim()) H.push('<h3 style="color:#7f1d1d;margin:14px 0 4px">Recommendations</h3><div style="white-space:pre-wrap">'+esc(E("vRecs").value)+'</div>');
-  var thumbs=[]; UNITS.forEach(function(u){ u.photos.forEach(function(p){ thumbs.push({p:p,tag:u.cur.Title}); }); });
-  if(thumbs.length||PHOTO_FOLDER_URL){ H.push('<h3 style="color:#7f1d1d;margin:14px 0 4px">Photos</h3>'+(PHOTO_FOLDER_URL?'<p><a href="'+PHOTO_FOLDER_URL+'">Open all photos in SharePoint</a></p>':''));
-    thumbs.slice(0,12).forEach(function(x){ var im='<img src="'+x.p.thumb+'" title="'+esc(x.tag||"")+'" style="width:150px;margin:3px;border:1px solid #ccc;border-radius:6px">'; H.push(x.p.url?'<a href="'+x.p.url+'">'+im+'</a>':im); });
-    if(thumbs.length>12) H.push('<p>(+'+(thumbs.length-12)+' more in the photo folder)</p>'); }
+  var thumbs=[]; UNITS.forEach(function(u){ if(u.dp) thumbs.push({p:u.dp,tag:(u.cur.Title||"")+" data plate"}); u.photos.forEach(function(p){ thumbs.push({p:p,tag:u.cur.Title}); }); });
+  if(thumbs.length){ H.push('<h3 style="color:#7f1d1d;margin:14px 0 4px">Photos</h3><p style="color:#4b5563;font-size:13px">'+thumbs.length+' photo'+(thumbs.length===1?'':'s')+' attached to this email at full size.</p>');
+    thumbs.slice(0,12).forEach(function(x){ H.push('<div style="display:inline-block;width:300px;max-width:48%;margin:3px;vertical-align:top"><img src="'+x.p.thumb+'" style="width:100%;border:1px solid #ccc;border-radius:6px"><div style="font-size:11px;color:#6b7280">'+esc(x.tag||"")+'</div></div>'); });
+    if(thumbs.length>12) H.push('<p>(+'+(thumbs.length-12)+' more attached)</p>'); }
   H.push('<p style="color:#6b7280;font-size:12px;margin-top:14px">Submitted '+esc(new Date().toLocaleString())+' by '+esc(loginEmail)+'</p>');
   return H.join("\n"); }
 function eqFields(u,serviced){ var f={};
@@ -616,7 +616,7 @@ E("submitBtn").onclick=async function(){
     var v=onlyCols(L_VIS,{ Title:E("vDate").value+" | "+(CUR_SITE.Title||"")+" | "+E("vTech").value.trim(), SiteId:String(CUR_SITE._id), SiteName:CUR_SITE.Title||"", Customer:CUR_SITE.Customer||"",
       Address:[CUR_SITE.Address,CUR_SITE.City].filter(Boolean).join(", "), JobNo:CUR_SITE.JobNo||"", VisitDate:E("vDate").value+"T12:00:00Z", Technician:E("vTech").value.trim(), LoginEmail:loginEmail,
       UnitCount:UNITS.filter(function(u){return u.status==="done";}).length+" of "+UNITS.length, Units:JSON.stringify(units), Summary:E("vSummary").value, Recommendations:E("vRecs").value,
-      CustomerEmail:E("vCust").value.trim(), PhotoFolder:PHOTO_FOLDER_URL||"", ReportHTML:buildReport(), SubmittedAt:new Date().toLocaleString() });
+      CustomerEmail:E("vCust").value.trim(), PhotoFolder:PHOTO_FOLDER_URL||"", PhotoPaths:JSON.stringify((function(){ var a=[]; UNITS.forEach(function(u){ if(u.dp&&u.dp.path) a.push(u.dp.path); u.photos.forEach(function(p){ if(p.path) a.push(p.path); }); }); return a; })()), ReportHTML:buildReport(), SubmittedAt:new Date().toLocaleString() });
     await gfetch(GRAPH+LID[L_VIS]+"/items",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fields:v})});
     SUBMITTED=true; clearDraft(); loadLib();
     showMsg("msg","ok","Submitted. The PM report for "+CUR_SITE.Title+" is filed and the equipment list is updated for next time.");

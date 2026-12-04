@@ -224,7 +224,7 @@ function totals(){var reg=0,ot=0;LAB.forEach(function(r){if(r.ot)ot+=num(r.hrs);
 
 /* ===== photos ===== */
 function scale(img,max,q){var w=img.width,h=img.height;if(w>h&&w>max){h=Math.round(h*max/w);w=max;}else if(h>=w&&h>max){w=Math.round(w*max/h);h=max;}var c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);return c.toDataURL("image/jpeg",q);}
-function addPhoto(file,isDP){if(!/^image\//.test(file.type))return;var rd=new FileReader();rd.onload=function(e){var img=new Image();img.onload=function(){var p={full:scale(img,1800,0.82),thumb:scale(img,isDP?480:240,0.55),url:null};if(isDP)DP=p;else PHOTOS.push(p);renderThumbs();};img.src=e.target.result;};rd.readAsDataURL(file);}
+function addPhoto(file,isDP){if(!/^image\//.test(file.type))return;var rd=new FileReader();rd.onload=function(e){var img=new Image();img.onload=function(){var p={full:scale(img,1800,0.82),thumb:scale(img,isDP?1000:700,0.7),url:null};if(isDP)DP=p;else PHOTOS.push(p);renderThumbs();};img.src=e.target.result;};rd.readAsDataURL(file);}
 function renderThumbs(){var h=DP?'<div class="thumb dp" title="Data plate"><img src="'+DP.thumb+'"><div class="x" data-dp="1">&times;</div></div>':"";
   h+=PHOTOS.map(function(p,i){return '<div class="thumb"><img src="'+p.thumb+'"><div class="x" data-i="'+i+'">&times;</div></div>';}).join("");E("thumbs").innerHTML=h;
   E("dpBtn").innerHTML=DP?"&#128247; Retake data plate":"&#128247; Photo of data plate";
@@ -237,7 +237,7 @@ async function uploadPhotos(token,progress){
   if(!all.length) return;
   if(!PHOTO_FOLDER){var d=new Date();PHOTO_FOLDER=PHOTO_ROOT+"/"+cleanName(E("workDate").value+" "+(E("jobNo").value||E("jobName").value)+" "+E("tech").value+" "+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds()));}
   for(var i=0;i<all.length;i++){ if(all[i].p.url) continue; progress(i+1,all.length); var path=PHOTO_FOLDER+"/"+all[i].name, blob=dataUrlToBlob(all[i].p.full);
-    var j=await retry(function(){return vmFetch(SITEURL+"/drive/root:/"+encPath(path)+":/content",{method:"PUT",headers:{Authorization:"Bearer "+token,"Content-Type":"image/jpeg"},body:blob},45000);}); all[i].p.url=j.webUrl||""; }
+    var j=await retry(function(){return vmFetch(SITEURL+"/drive/root:/"+encPath(path)+":/content",{method:"PUT",headers:{Authorization:"Bearer "+token,"Content-Type":"image/jpeg"},body:blob},45000);}); all[i].p.url=j.webUrl||""; all[i].p.path="/Shared Documents/"+path; }
   if(!PHOTO_FOLDER_URL){try{var r=await fetch(SITEURL+"/drive/root:/"+encPath(PHOTO_FOLDER),{headers:{Authorization:"Bearer "+token}}).then(function(x){return x.json();});PHOTO_FOLDER_URL=r.webUrl||null;}catch(e){}}
 }
 
@@ -255,7 +255,7 @@ function collect(){
 }
 function buildText(a){ var R=window.VMRep; if(!R||!R.service) return buildPlain(a);
   return R.service({date:a.date,jobNo:a.jobNo,jobName:a.jobName,phase:a.phase,status:a.status,tech:a.tech,reason:a.reason,work:a.work,labor:a.labor,materials:a.materials,refrigerant:a.refrigerant,filters:a.filters,reg:a.totLabor,ot:a.totOt,
-    mfr:a.mfr,model:a.model,serial:a.serial,belt:[a.beltQty?a.beltQty+" x":"",a.beltSize,a.beltType?"("+a.beltType+")":""].filter(Boolean).join(" "),dataPlate:DP&&DP.url,photoFolder:PHOTO_FOLDER_URL,photoCount:(DP?1:0)+PHOTOS.length,sig:a.sig,submitted:a.submittedAt+" by "+a.loginEmail});
+    mfr:a.mfr,model:a.model,serial:a.serial,belt:[a.beltQty?a.beltQty+" x":"",a.beltSize,a.beltType?"("+a.beltType+")":""].filter(Boolean).join(" "),dataPlateImg:DP&&DP.thumb,photos:PHOTOS,photoCount:(DP?1:0)+PHOTOS.length,sig:a.sig,submitted:a.submittedAt+" by "+a.loginEmail});
 }
 function buildPlain(a){
   var L=[];L.push("VISION MECHANICAL - SERVICE DAILY REPORT");L.push("========================================");
@@ -281,7 +281,7 @@ function buildFields(a){
     LineItems:JSON.stringify({labor:a.labor,materials:a.materials,refrigerant:a.refrigerant,filters:a.filters}),
     ForemanSignature:a.sig,SubmittedBy:a.loginEmail,SubmittedAt:a.submittedAt,ReportText:buildText(a),
     /* new, optional columns — only sent if they exist on the list */
-    Manufacturer:a.mfr,Model:a.model,SerialNumber:a.serial,BeltSize:a.beltSize,BeltType:a.beltType,BeltQty:a.beltQty,DataPlatePhoto:(DP&&DP.url)||"",PhotoFolder:PHOTO_FOLDER_URL||"",
+    Manufacturer:a.mfr,Model:a.model,SerialNumber:a.serial,BeltSize:a.beltSize,BeltType:a.beltType,BeltQty:a.beltQty,DataPlatePhoto:(DP&&DP.url)||"",PhotoFolder:PHOTO_FOLDER_URL||"",PhotoPaths:JSON.stringify([DP].concat(PHOTOS).filter(function(p){return p&&p.path;}).map(function(p){return p.path;})),
     Refrigerant:a.refrigerant.map(function(r){return (r.type||"?")+" "+r.lbs+" lbs";}).join("; "),
     Filters:a.filters.map(function(r){return (r.size||"?")+" x"+(r.qty||"?");}).join("; ")};
   ["Manufacturer","Model","SerialNumber","BeltSize","BeltType","BeltQty","DataPlatePhoto","PhotoFolder","Refrigerant","Filters"].forEach(function(k){ if(!LIST_COLS||!LIST_COLS[k]) delete f[k]; });

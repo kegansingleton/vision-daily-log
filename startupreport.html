@@ -274,7 +274,7 @@ function renderChecklist(){
 /* ===== photos ===== */
 function scale(img,max,q){var w=img.width,h=img.height;if(w>h&&w>max){h=Math.round(h*max/w);w=max;}else if(h>=w&&h>max){w=Math.round(w*max/h);h=max;}var c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);return c.toDataURL("image/jpeg",q);}
 function addPhoto(file,isDP){ if(!/^image\//.test(file.type)) return; var rd=new FileReader(); rd.onload=function(e){ var img=new Image(); img.onload=function(){
-  var p={full:scale(img,1800,0.82),thumb:scale(img,isDP?480:240,isDP?0.6:0.5),url:null}; if(isDP){ DP=p; E("dpBtn").classList.remove("bad"); } else PHOTOS.push(p); renderThumbs(); }; img.src=e.target.result; }; rd.readAsDataURL(file); }
+  var p={full:scale(img,1800,0.82),thumb:scale(img,isDP?1000:700,isDP?0.72:0.68),url:null}; if(isDP){ DP=p; E("dpBtn").classList.remove("bad"); } else PHOTOS.push(p); renderThumbs(); }; img.src=e.target.result; }; rd.readAsDataURL(file); }
 function renderThumbs(){
   E("dpThumb").innerHTML=DP?'<div class="thumb"><img src="'+DP.thumb+'"><div class="x" id="dpX">&times;</div></div>':"";
   E("dpBtn").innerHTML=DP?"&#128247; Retake data plate photo":'&#128247; Photo of data plate <span class="req">*</span>';
@@ -291,7 +291,7 @@ function putRetry(token,path,blob){var n=0;function go(){n++;return putOnce(toke
 async function uploadPhotos(token,progress){
   if(!PHOTO_FOLDER){ var d=new Date(); PHOTO_FOLDER=PHOTO_ROOT+"/"+cleanName(E("date").value+" "+String(E("job").value).split(" ")[0]+" "+(E("tag").value||E("etype").value)+" "+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())); }
   var all=[{p:DP,name:"data-plate.jpg"}].concat(PHOTOS.map(function(p,i){return {p:p,name:"photo-"+pad(i+1)+".jpg"};}));
-  for(var i=0;i<all.length;i++){ if(all[i].p.url) continue; progress(i+1,all.length); var j=await putRetry(token,PHOTO_FOLDER+"/"+all[i].name,dataUrlToBlob(all[i].p.full)); all[i].p.url=j.webUrl||""; }
+  for(var i=0;i<all.length;i++){ if(all[i].p.url) continue; progress(i+1,all.length); var j=await putRetry(token,PHOTO_FOLDER+"/"+all[i].name,dataUrlToBlob(all[i].p.full)); all[i].p.url=j.webUrl||""; all[i].p.path="/Shared Documents/"+PHOTO_FOLDER+"/"+all[i].name; }
   if(!PHOTO_FOLDER_URL){ try{ var r=await fetch(SITEURL+"/drive/root:/"+encPath(PHOTO_FOLDER),{headers:{Authorization:"Bearer "+token}}).then(function(x){return x.json();}); PHOTO_FOLDER_URL=r.webUrl||null; }catch(e){} }
 }
 
@@ -310,7 +310,7 @@ function buildReport(){
   H.push('<h2 style="color:#7f1d1d;margin:0 0 6px">'+esc(E("rtype").value)+' Report — '+esc(t[1])+'</h2>');
   H.push('<table style="border-collapse:collapse;font-size:14px">'+row("Job",esc(E("job").value))+row("Date",esc(E("date").value))+row("Bldg / Room / Area",esc(E("area").value))+row("Tag ID",esc(E("tag").value))+
     row("Manufacturer",esc(E("mfr").value))+row("Model",esc(E("model").value))+row("Serial",esc(E("serial").value))+((E("beltSize").value||E("beltType").value)?row("Belt",esc([E("beltQty").value?E("beltQty").value+" ×":"",E("beltSize").value,E("beltType").value?"("+E("beltType").value+")":""].filter(Boolean).join(" "))):"")+row("Service technician",esc(E("tech").value))+'</table>');
-  if(DP) H.push('<p style="margin:10px 0 4px;font-weight:700">Data plate</p>'+(DP.url?'<a href="'+DP.url+'">':'')+'<img src="'+DP.thumb+'" style="max-width:420px;width:100%;border:1px solid #ccc;border-radius:6px">'+(DP.url?'</a>':''));
+  if(DP) H.push('<p style="margin:10px 0 4px;font-weight:700">Data plate</p><img src="'+DP.thumb+'" style="width:340px;max-width:100%;border:1px solid #ccc;border-radius:6px">');
   H.push('<h3 style="color:#7f1d1d;margin:14px 0 4px">'+esc(L.t)+'</h3><table style="border-collapse:collapse;font-size:13.5px;width:100%">');
   L.items.forEach(function(it){ if(typeof it==="string"){ H.push('<tr><td colspan="2" style="padding:8px 0 2px;font-weight:800;color:#7f1d1d;font-size:12px;text-transform:uppercase">'+esc(it)+'</td></tr>'); return; }
     var a=ansText(it), col=a==="No"?"#b91c1c":(a==="Done"?"#15803d":"#1f2937");
@@ -319,9 +319,9 @@ function buildReport(){
   if(E("comments").value.trim()) H.push('<h3 style="color:#7f1d1d;margin:14px 0 4px">Comments / deficiencies</h3><div style="white-space:pre-wrap">'+esc(E("comments").value)+'</div>');
   if(E("recs").value.trim()) H.push('<h3 style="color:#7f1d1d;margin:14px 0 4px">Recommendations</h3><div style="white-space:pre-wrap">'+esc(E("recs").value)+'</div>');
   if(PHOTOS.length){ H.push('<h3 style="color:#7f1d1d;margin:14px 0 4px">Photos</h3>');
-    if(PHOTO_FOLDER_URL) H.push('<p>'+(PHOTOS.length+1)+' photos — full size: <a href="'+PHOTO_FOLDER_URL+'">open the photo folder in SharePoint</a></p>');
-    PHOTOS.slice(0,8).forEach(function(p){ var im='<img src="'+p.thumb+'" style="width:170px;margin:3px;border:1px solid #ccc;border-radius:6px">'; H.push(p.url?'<a href="'+p.url+'">'+im+'</a>':im); });
-    if(PHOTOS.length>8) H.push('<p>(+'+(PHOTOS.length-8)+' more in the photo folder)</p>'); }
+    var n=PHOTOS.length+(DP?1:0); H.push('<p style="color:#4b5563;font-size:13px">'+n+' photo'+(n===1?'':'s')+' attached to this email at full size.</p>');
+    PHOTOS.slice(0,12).forEach(function(p){ H.push('<img src="'+p.thumb+'" style="width:300px;max-width:48%;margin:3px;border:1px solid #ccc;border-radius:6px;vertical-align:top">'); });
+    if(PHOTOS.length>12) H.push('<p>(+'+(PHOTOS.length-12)+' more attached)</p>'); }
   H.push('<p style="color:#6b7280;font-size:12px;margin-top:14px">Submitted '+esc(new Date().toLocaleString())+' by '+esc(loginEmail)+'</p>');
   return H.join("\n");
 }
@@ -331,7 +331,7 @@ function buildFields(){
     ReportType:E("rtype").value, ServiceDate:E("date").value+"T12:00:00Z", JobNo:sp<0?jv:jv.slice(0,sp), JobName:sp<0?"":jv.slice(sp+1),
     EquipmentType:t[1], TagID:E("tag").value, Area:E("area").value, Manufacturer:E("mfr").value, Model:E("model").value.trim(), SerialNumber:E("serial").value.trim(),
     BeltSize:E("beltSize").value.trim(), BeltType:E("beltType").value.trim(), BeltQty:E("beltQty").value.trim(),
-    Technician:E("tech").value.trim(), Comments:E("comments").value, Recommendations:E("recs").value, DataPlatePhoto:(DP&&DP.url)||"", PhotoFolder:PHOTO_FOLDER_URL||"",
+    Technician:E("tech").value.trim(), Comments:E("comments").value, Recommendations:E("recs").value, DataPlatePhoto:(DP&&DP.url)||"", PhotoFolder:PHOTO_FOLDER_URL||"", PhotoPaths:JSON.stringify([DP].concat(PHOTOS).filter(function(p){return p&&p.path;}).map(function(p){return p.path;})),
     PhotoCount:String((DP?1:0)+PHOTOS.length), Checklist:JSON.stringify(ANS), LoginEmail:loginEmail, SubmittedAt:new Date().toLocaleString(), ReportHTML:buildReport() };
   /* only send columns that exist on the list, so a missing optional column never blocks a report */
   if(LIST_COLS){ Object.keys(f).forEach(function(k){ if(k!=="Title" && !LIST_COLS[k]) delete f[k]; }); }

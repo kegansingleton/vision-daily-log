@@ -339,7 +339,7 @@ speak(spoken);
 
 var dailyPhotos=[];
 function dScale(img,max,q){var w=img.width,h=img.height;if(w>h&&w>max){h=Math.round(h*max/w);w=max;}else if(h>=w&&h>max){w=Math.round(w*max/h);h=max;}var c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);return c.toDataURL("image/jpeg",q);}
-function dAddFiles(files){Array.prototype.forEach.call(files,function(file){if(!/^image\//.test(file.type))return;var reader=new FileReader();reader.onload=function(e){var img=new Image();img.onload=function(){dailyPhotos.push({full:dScale(img,1600,0.8),thumb:dScale(img,280,0.5),url:null});dRenderThumbs();};img.src=e.target.result;};reader.readAsDataURL(file);});}
+function dAddFiles(files){Array.prototype.forEach.call(files,function(file){if(!/^image\//.test(file.type))return;var reader=new FileReader();reader.onload=function(e){var img=new Image();img.onload=function(){dailyPhotos.push({full:dScale(img,1600,0.8),thumb:dScale(img,700,0.68),url:null});dRenderThumbs();};img.src=e.target.result;};reader.readAsDataURL(file);});}
 function dRenderThumbs(){setTimeout(function(){saveDraft(false,true);},0);var el=E('dthumbs');if(!el)return;var h="";dailyPhotos.forEach(function(p,i){h+='<div class="thumb"><img src="'+p.thumb+'"><div class="x" data-i="'+i+'">&times;</div></div>';});el.innerHTML=h;el.querySelectorAll(".x").forEach(function(x){x.onclick=function(){dailyPhotos.splice(parseInt(x.getAttribute("data-i"),10),1);dRenderThumbs();};});var hint=E('dphotohint');if(hint)hint.textContent=dailyPhotos.length?(dailyPhotos.length+" photo"+(dailyPhotos.length>1?"s":"")+" added"):"";}
 function buildInput(q){
 var v=answers[q.id];
@@ -491,7 +491,7 @@ return R.doc({title:"Daily Field Log",
   {h:"Challenges & delays",rows:[["Status",a.chalStatus],["Escalated to",a.escalatedTo],["Challenges / delays",a.challenges],["Cause",a.delayCause],["Directed / out-of-scope work",a.directed]]},
   {h:"Look ahead",rows:[["Status",a.lookStatus],["Next-day plan",a.lookAhead]]},
   {h:"Notes",rows:[["Additional notes",a.notes]]},
-  {h:"Photos",html:dailyPhotos.length?R.photos(dailyPhotos.slice(0,8),PHOTO_FOLDER_URL)+(dailyPhotos.length>8?'<div style="font-size:12px;color:#6b7280">+'+(dailyPhotos.length-8)+' more in the photo folder</div>':''):""}
+  {h:"Photos",html:R.photoBlock(dailyPhotos,dailyPhotos.length)}
  ],
  sign:{name:a.signature,label:"Foreman / superintendent signature",certified:!!a.certify},
  foot:"Submitted "+new Date().toLocaleString()+(loginEmail?" by "+loginEmail:"")+" \u00b7 dailylog.visionmech.net"});
@@ -567,7 +567,7 @@ function uploadPhotos(token,onProgress){
     PHOTO_FOLDER=PHOTO_ROOT+"/"+cleanName((a.date||"")+" "+String(a.project||"").split(" ")[0]+" "+(a.submittedBy||"")+" "+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())); }
   var chain=Promise.resolve();
   dailyPhotos.forEach(function(p,i){ chain=chain.then(function(){ if(p.url) return; if(onProgress) onProgress(i+1,dailyPhotos.length);
-    return putPhoto(token,PHOTO_FOLDER+"/photo-"+(i<9?"0":"")+(i+1)+".jpg",dataUrlToBlob(p.full)).then(function(j){ p.url=j.webUrl||""; }); }); });
+    var nm=PHOTO_FOLDER+"/photo-"+(i<9?"0":"")+(i+1)+".jpg"; return putPhoto(token,nm,dataUrlToBlob(p.full)).then(function(j){ p.url=j.webUrl||""; p.path="/Shared Documents/"+nm; }); }); });
   return chain.then(function(){ if(PHOTO_FOLDER_URL) return;
     return fetch(PHOTO_SITE+"/drive/root:/"+encPath(PHOTO_FOLDER),{headers:{Authorization:"Bearer "+token}}).then(function(r){return r.json();}).then(function(j){ PHOTO_FOLDER_URL=j.webUrl||null; }).catch(function(){}); });
 }
@@ -645,9 +645,9 @@ Subcontractors:spVal("subs"),VisitorsInspectors:spVal("visitors"),ToolboxTalkHel
 SafetyTopic:spVal("toolboxTopic"),IncidentsNearMisses:spVal("incidents"),SafetyNotes:spVal("safetyNotes"),
 InspectionsTests:spVal("inspections"),QualityIssuesRework:spVal("quality"),ChallengeStatus:spVal("chalStatus"),EscalatedTo:spVal("escalatedTo"),
 ChallengesDelays:spVal("challenges"),DelayCause:spVal("delayCause"),DirectedOutOfScope:spVal("directed"),
-LookAheadStatus:spVal("lookStatus"),NextDayPlan:spVal("lookAhead"),Photos:(dailyPhotos.length?(dailyPhotos.length+" photo"+(dailyPhotos.length>1?"s":"")+(PHOTO_FOLDER_URL?(" — "+PHOTO_FOLDER_URL):"")):""),
+LookAheadStatus:spVal("lookStatus"),NextDayPlan:spVal("lookAhead"),Photos:(dailyPhotos.length?(dailyPhotos.length+" photo"+(dailyPhotos.length>1?"s":"")+(false?(" — "+PHOTO_FOLDER_URL):"")):""),
 AdditionalNotes:spVal("notes"),Certified:spYN(a.certify),Signature:spVal("signature"),
-SubmittedAt:new Date().toLocaleString(),LoginEmail:loginEmail,LogText:buildText()
+SubmittedAt:new Date().toLocaleString(),LoginEmail:loginEmail,LogText:buildText(),PhotoPaths:JSON.stringify(dailyPhotos.filter(function(p){return p.path;}).map(function(p){return p.path;}))
 };
 Object.keys(f).forEach(function(k){if(f[k]===null)delete f[k];});
 return f;

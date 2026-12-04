@@ -261,7 +261,7 @@ function svcText(f,o,who){
   L.push("========================================");
   var txt=L.join("\n");
   if(window.VMRep&&VMRep.service) txt=VMRep.service({date:date,jobNo:f.JobNo,jobName:f.JobName,phase:f.PhaseCode,status:f.ServiceStatus,tech:f.Technician,reason:f.ReasonForCall,work:f.WorkPerformed,labor:o.labor,materials:o.materials,refrigerant:o.refrigerant,filters:o.filters,reg:reg,ot:ot,
-    mfr:f.Manufacturer,model:f.Model,serial:f.SerialNumber,belt:[f.BeltQty?f.BeltQty+" x":"",f.BeltSize,f.BeltType?"("+f.BeltType+")":""].filter(Boolean).join(" "),dataPlate:f.DataPlatePhoto,photoFolder:f.PhotoFolder,sig:f.ForemanSignature,submitted:(f.SubmittedAt||"")+" by "+(f.SubmittedBy||""),corrected:new Date().toLocaleString()+" by "+who});
+    mfr:f.Manufacturer,model:f.Model,serial:f.SerialNumber,belt:[f.BeltQty?f.BeltQty+" x":"",f.BeltSize,f.BeltType?"("+f.BeltType+")":""].filter(Boolean).join(" "),photoCount:(function(){ try{ return JSON.parse(f.PhotoPaths||"[]").length; }catch(e){ return 0; } })(),sig:f.ForemanSignature,submitted:(f.SubmittedAt||"")+" by "+(f.SubmittedBy||""),corrected:new Date().toLocaleString()+" by "+who});
   return {text:txt,reg:reg,ot:ot};
 }
 async function openDetail(id){

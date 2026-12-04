@@ -254,7 +254,7 @@ E("addEq").onclick=function(){ EQ.push({item:"",qty:""}); renderEq(); saveDraft(
 
 /* ===== photos ===== */
 function scale(img,max,q){var w=img.width,h=img.height;if(w>h&&w>max){h=Math.round(h*max/w);w=max;}else if(h>=w&&h>max){w=Math.round(w*max/h);h=max;}var c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);return c.toDataURL("image/jpeg",q);}
-function addPhoto(file){ if(!/^image\//.test(file.type)) return; var rd=new FileReader(); rd.onload=function(e){ var img=new Image(); img.onload=function(){ PHOTOS.push({full:scale(img,1800,0.82),thumb:scale(img,240,0.55),url:null}); renderThumbs(); }; img.src=e.target.result; }; rd.readAsDataURL(file); }
+function addPhoto(file){ if(!/^image\//.test(file.type)) return; var rd=new FileReader(); rd.onload=function(e){ var img=new Image(); img.onload=function(){ PHOTOS.push({full:scale(img,1800,0.82),thumb:scale(img,700,0.68),url:null}); renderThumbs(); }; img.src=e.target.result; }; rd.readAsDataURL(file); }
 function renderThumbs(){ E("thumbs").innerHTML=PHOTOS.map(function(p,i){return '<div class="thumb"><img src="'+p.thumb+'"><div class="x" data-i="'+i+'">&times;</div></div>';}).join(""); E("thumbs").querySelectorAll(".x").forEach(function(x){ x.onclick=function(){ PHOTOS.splice(+x.getAttribute("data-i"),1); renderThumbs(); }; }); }
 E("phCam").onchange=function(){ Array.prototype.forEach.call(this.files,addPhoto); this.value=""; };
 E("phFile").onchange=E("phCam").onchange;
@@ -302,12 +302,12 @@ function buildReport(L,t,sigData,sigUrl){
     '<tr><td '+td+' colspan="2"><b>Totals</b></td><td '+td+'><b>'+t.reg+'</b></td><td '+td+'><b>'+t.ot+'</b></td></tr></table>');
   if(L.materials.length) H.push('<h3 style="color:#7f1d1d;margin:12px 0 4px">Material</h3><table style="border-collapse:collapse;width:100%"><tr><th '+th+'>Item</th><th '+th+'>Qty</th><th '+th+'>Source</th><th '+th+'>PO</th></tr>'+L.materials.map(function(r){return '<tr><td '+td+'>'+esc(r.item)+'</td><td '+td+'>'+esc(r.qty)+'</td><td '+td+'>'+esc(r.source)+'</td><td '+td+'>'+esc(r.po)+'</td></tr>';}).join("")+'</table>');
   if(L.equipment.length) H.push('<h3 style="color:#7f1d1d;margin:12px 0 4px">Equipment</h3><table style="border-collapse:collapse;width:100%"><tr><th '+th+'>Equipment</th><th '+th+'>Hours / days</th></tr>'+L.equipment.map(function(r){return '<tr><td '+td+'>'+esc(r.item)+'</td><td '+td+'>'+esc(r.qty)+'</td></tr>';}).join("")+'</table>');
-  if(PHOTOS.length){ H.push('<h3 style="color:#7f1d1d;margin:12px 0 4px">Photos</h3>'+(FOLDER_URL?'<p><a href="'+FOLDER_URL+'">'+PHOTOS.length+' photo(s) — open folder</a></p>':''));
-    PHOTOS.slice(0,6).forEach(function(p){ var im='<img src="'+p.thumb+'" style="width:160px;margin:3px;border:1px solid #ccc;border-radius:6px">'; H.push(p.url?'<a href="'+p.url+'">'+im+'</a>':im); }); }
+  if(PHOTOS.length){ H.push('<h3 style="color:#7f1d1d;margin:12px 0 4px">Photos</h3><p style="color:#4b5563;font-size:13px">'+PHOTOS.length+' photo'+(PHOTOS.length===1?'':'s')+' attached to this email at full size.</p>');
+    PHOTOS.slice(0,12).forEach(function(p){ H.push('<img src="'+p.thumb+'" style="width:300px;max-width:48%;margin:3px;border:1px solid #ccc;border-radius:6px;vertical-align:top">'); }); }
   H.push('<h3 style="color:#7f1d1d;margin:14px 0 4px">Customer acknowledgment</h3>');
   if(SIGMODE==="sign"&&SIGNED){ H.push('<p style="font-size:12px;color:#374151">The representative below acknowledges the labor, material and equipment above were performed / furnished at their direction. Pricing to follow per contract.</p>'+
     '<img src="'+sigData+'" style="max-width:360px;width:100%;max-height:120px;object-fit:contain;object-position:left bottom;border-bottom:1px solid #111">'+
-    '<p style="margin:4px 0">'+esc(E("cname").value)+', '+esc(E("ccomp").value)+'<br><span style="color:#6b7280;font-size:12px">Signed '+esc(SIG_AT)+(sigUrl?' &middot; <a href="'+sigUrl+'">signature file</a>':'')+'</span></p>'); }
+    '<p style="margin:4px 0">'+esc(E("cname").value)+', '+esc(E("ccomp").value)+'<br><span style="color:#6b7280;font-size:12px">Signed '+esc(SIG_AT)+'</span></p>'); }
   else H.push('<p style="color:#b91c1c;font-weight:700">NOT SIGNED — '+esc(E("noSigWhy").value)+(E("cname2").value?' (rep: '+esc(E("cname2").value)+')':'')+'</p>');
   H.push('<p style="color:#6b7280;font-size:12px;margin-top:14px">Foreman: '+esc(E("foreman").value)+' — certified accurate. Submitted '+esc(new Date().toLocaleString())+' by '+esc(loginEmail)+'</p>');
   return H.join("\n");
@@ -332,7 +332,7 @@ async function submit(){
     if(!TICKET_NO){ TICKET_NO=j.no+"-"+String(E("wdate").value).replace(/-/g,"").slice(2)+"-"+pad(d.getHours())+pad(d.getMinutes()); showTno(); }
     if(!FOLDER) FOLDER=PHOTO_ROOT+"/"+cleanName(TICKET_NO+" "+E("foreman").value);
     var sigData=(SIGMODE==="sign"&&SIGNED)?sigPng():"", sigUrl="";
-    for(var i=0;i<PHOTOS.length;i++){ if(PHOTOS[i].url) continue; msg.textContent="Uploading photo "+(i+1)+" of "+PHOTOS.length+"…"; var r=await putFile(token,"photo-"+pad(i+1)+".jpg",PHOTOS[i].full); PHOTOS[i].url=r.webUrl||""; }
+    for(var i=0;i<PHOTOS.length;i++){ if(PHOTOS[i].url) continue; msg.textContent="Uploading photo "+(i+1)+" of "+PHOTOS.length+"…"; var r=await putFile(token,"photo-"+pad(i+1)+".jpg",PHOTOS[i].full); PHOTOS[i].url=r.webUrl||""; PHOTOS[i].path="/Shared Documents/"+FOLDER+"/photo-"+pad(i+1)+".jpg"; }
     if(sigData){ msg.textContent="Saving signature…"; var s=await putFile(token,"signature.png",sigData); sigUrl=s.webUrl||""; }
     if((PHOTOS.length||sigData)&&!FOLDER_URL){ try{ var fj=await fetch(SITEURL+"/drive/root:/"+encPath(FOLDER),{headers:{Authorization:"Bearer "+token}}).then(function(x){return x.json();}); FOLDER_URL=fj.webUrl||null; }catch(e){} }
     msg.textContent="Saving ticket…";
@@ -340,7 +340,7 @@ async function submit(){
     var f={ Title:TICKET_NO+" | "+(j.name||j.no)+" | "+E("foreman").value, TicketNo:TICKET_NO, JobNo:j.no, JobName:j.name, WorkDate:E("wdate").value+"T12:00:00Z",
       Category:E("cat").value, Area:E("area").value, DirectedBy:E("directed").value, Description:E("desc").value, Foreman:E("foreman").value,
       SignedStatus:signedOk?"Signed":"Unsigned", CustomerRep:signedOk?E("cname").value:E("cname2").value, CustomerCompany:signedOk?E("ccomp").value:"", CustomerEmail:signedOk?E("cemail").value.trim():"",
-      NotSignedReason:signedOk?"":E("noSigWhy").value, LaborHours:t.reg, OTHours:t.ot, LineItems:JSON.stringify(L), PhotoFolder:FOLDER_URL||"", SignatureFile:sigUrl,
+      NotSignedReason:signedOk?"":E("noSigWhy").value, LaborHours:t.reg, OTHours:t.ot, LineItems:JSON.stringify(L), PhotoFolder:FOLDER_URL||"", SignatureFile:sigUrl, PhotoPaths:JSON.stringify(PHOTOS.filter(function(p){return p.path;}).map(function(p){return p.path;})),
       PMName:pmFor(j.no).name, PMEmail:pmFor(j.no).email,
       LoginEmail:loginEmail, SubmittedAt:new Date().toLocaleString(), ReportHTML:buildReport(L,t,sigData,sigUrl) };
     if(LIST_COLS) Object.keys(f).forEach(function(k){ if(k!=="Title"&&!LIST_COLS[k]) delete f[k]; });
