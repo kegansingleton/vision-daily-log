@@ -219,14 +219,14 @@ function ymmShow(){ var v=E("vehicle").value.trim(), y=v?ymmFor(v):null, box=E("
   line.textContent=""; box.style.display=FLEET_OK||!navigator.onLine?"block":"none"; } /* units from the Fleet list (Certifications & Fleet page) */
 async function loadFleet(){ try{ var t=await getToken(); var j=await fetch(SITEURL+"/lists?$select=id,displayName&$top=999",{headers:{Authorization:"Bearer "+t}}).then(function(r){return r.json();});
     var L=(j.value||[]).filter(function(l){return (l.displayName||"").toLowerCase()==="fleet";})[0]; if(!L) return;
-    var k=await fetch(GRAPH+L.id+"/items?$expand=fields($select=Title,Plate,AssignedTo,UnitType,YearMakeModel)&$top=999",{headers:{Authorization:"Bearer "+t}}).then(function(r){return r.json();});
-    FLEET=(k.value||[]).map(function(it){var f=it.fields||{};return {v:String(f.Title||"").trim(),plate:String(f.Plate||"").trim(),who:String(f.AssignedTo||"").trim(),ymm:VMFuel.parseYMM(f.YearMakeModel)};}).filter(function(x){return x.v;}); FLEET_OK=true; ymmShow();
+    var k=await fetch(GRAPH+L.id+"/items?$expand=fields($select=Title,Plate,AssignedTo,UnitType,YearMakeModel,OilDueMiles)&$top=999",{headers:{Authorization:"Bearer "+t}}).then(function(r){return r.json();});
+    FLEET=(k.value||[]).map(function(it){var f=it.fields||{};return {v:String(f.Title||"").trim(),plate:String(f.Plate||"").trim(),who:String(f.AssignedTo||"").trim(),oil:+f.OilDueMiles||0,ymm:VMFuel.parseYMM(f.YearMakeModel)};}).filter(function(x){return x.v;}); FLEET_OK=true; ymmShow();
     if(!E("vehicle").value){ var me=String(E("driver").value||"").toLowerCase(), m=FLEET.filter(function(x){return x.who&&x.who.toLowerCase()===me;}); if(m.length===1){ E("vehicle").value=m[0].v; vehHint(); calc(); } } ymmShow();
     fillVehList(); }catch(e){} }
 function fillVehList(){ var seen={}, l=lsGet(VEHS_KEY,[]).map(function(x){return x.v;}).concat(FLEET.map(function(x){return x.v;})).concat(HIST.map(function(h){return h.v;}));
   E("vehlist").innerHTML=l.filter(function(v){ var k=vkey(v); if(!k||seen[k]) return false; seen[k]=1; return true; }).map(function(v){ var f=FLEET.filter(function(x){return vkey(x.v)===vkey(v);})[0]; return '<option value="'+esc(v)+'">'+(f&&f.plate?esc(f.plate):"")+'</option>';}).join(""); }
 var HIST=[], HIST_OK=false;  /* every fill-up in SharePoint: {v,miles,gal,date,oil,mpg,ppg} */
-function vkey(v){ return String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,""); }
+function vkey(v){ return String(v||"").toUpperCase().replace(/^\s*(UNIT|TRUCK|VEHICLE|VEH|VISION|NO\.?)\s*#?\s*/,"").replace(/[^A-Z0-9]/g,""); }
 function histFor(v){ var fu=fleetFor(v); if(fu) v=fu.v; var k=vkey(v); return HIST.filter(function(h){return vkey(h.v)===k&&h.miles>0;}).sort(function(a,b){return b.miles-a.miles;}); }
 function lastFor(v){ var H=histFor(v); if(H.length) return H[0]; var l=lsGet(VEHS_KEY,[]), k=vkey(v); for(var i=0;i<l.length;i++) if(vkey(l[i].v)===k) return l[i]; return null; }
 async function loadHist(){ if(!LIST_ID) return; try{ var t=await getToken(), url=GRAPH+LIST_ID+"/items?$expand=fields($select=Vehicle,Mileage,Gallons,FillDate,OilDueMiles,MPG,PricePerGallon)&$top=999", out=[];
@@ -245,7 +245,8 @@ function remember(){ var v=E("vehicle").value.trim(); if(!v) return; lsSet(VEH_K
 /* ===== math ===== */
 function stats(){ var g=num(E("gallons").value), t=num(E("total").value), mi=num(E("miles").value), od=num(E("oildue").value), v=E("vehicle").value, L=lastFor(v), H=histFor(v);
   var o={ppg:(g>0&&t>0)?Math.round(t/g*1000)/1000:0, mpg:0, since:0, oilLeft:null, oilDue:0, oilCarried:false, avgMpg:0, flags:[]};
-  if(!od&&L&&L.oil){ od=L.oil; o.oilCarried=true; } o.oilDue=od;
+  if(!od&&L&&L.oil){ od=L.oil; o.oilCarried=true; }
+  if(!od){ var FO=fleetFor(v); if(FO&&FO.oil){ od=FO.oil; o.oilCarried=true; } } o.oilDue=od;
   if(L&&L.miles&&mi>0){
     if(mi<L.miles) o.flags.push("Mileage "+commas(mi)+" is lower than the last fill-up ("+commas(L.miles)+") — check the odometer reading");
     else if(mi-L.miles>1500) o.flags.push(commas(mi-L.miles)+" mi since the last fill-up on record ("+nice(L.date)+") — fill-ups may be missing");

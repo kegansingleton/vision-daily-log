@@ -6,7 +6,7 @@
 (function(){
   if(window.VMFuel) return;
   var REPORT_FIELDS="Vehicle,Driver,LoginEmail,FillDate,Mileage,Gallons,TotalCost,PricePerGallon,MPG,OilDueMiles,OilStatus,Flags,VYear,Make,Model";
-  var FLEET_FIELDS="Title,Plate,AssignedTo,UnitType,YearMakeModel,OutOfService";
+  var FLEET_FIELDS="Title,Plate,AssignedTo,UnitType,YearMakeModel,OutOfService,OilDueMiles";
   var MISSING_DAYS=14, OIL_SOON=500;
   function pad(n){ return (n<10?"0":"")+n; }
   function iso(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
@@ -14,7 +14,7 @@
   function days(a,b){ var p=function(s){ var x=s.split("-"); return new Date(+x[0],+x[1]-1,+x[2]); }; return Math.round((p(b)-p(a))/864e5); }
   function n(v){ var x=parseFloat(v); return isNaN(x)?0:x; }
   function yes(v){ if(v&&typeof v==="object"&&"Value" in v) v=v.Value; return v===true||v==="Yes"||v==="yes"||v==="true"||v===1; }
-  function vkey(v){ return String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,""); }
+  function vkey(v){ return String(v||"").toUpperCase().replace(/^\s*(UNIT|TRUCK|VEHICLE|VEH|VISION|NO\.?)\s*#?\s*/,"").replace(/[^A-Z0-9]/g,""); }
   var MAKES={FORD:"Ford",CHEVY:"Chevrolet",CHEVROLET:"Chevrolet",GMC:"GMC",RAM:"Ram",DODGE:"Ram",TOYOTA:"Toyota",NISSAN:"Nissan",JEEP:"Jeep",HONDA:"Honda",ISUZU:"Isuzu",FREIGHTLINER:"Freightliner",INTERNATIONAL:"International",HINO:"Hino",MERCEDES:"Mercedes-Benz",SPRINTER:"Mercedes-Benz"};
   function niceMake(m){ var k=String(m||"").trim().toUpperCase().split(/[\s-]/)[0]; return MAKES[k]||(m?String(m).trim().replace(/\b\w/g,function(c){return c.toUpperCase();}):""); }
   function niceModel(m){ var s=String(m||"").trim(); if(!s) return "";
@@ -38,8 +38,9 @@
     var T={};
     function truck(v){ var k=vkey(v); if(!k) return null; return T[k]||(T[k]={key:k,unit:String(v).trim(),plate:"",driver:"",assigned:"",type:"",year:"",make:"",model:"",inFleet:false,active:true,reps:[]}); }
     (fleet||[]).forEach(function(f){ var t=truck(f.Title); if(!t) return; var y=parseYMM(f.YearMakeModel);
-      t.unit=String(f.Title).trim(); t.inFleet=true; t.active=!yes(f.OutOfService); t.plate=f.Plate||""; t.assigned=String(f.AssignedTo||"").trim(); t.type=f.UnitType||""; t.year=y.year; t.make=y.make; t.model=y.model; });
-    (reports||[]).forEach(function(r){ var t=truck(r.Vehicle); if(!t) return;
+      t.unit=String(f.Title).trim(); t.inFleet=true; t.active=!yes(f.OutOfService); t.plate=f.Plate||""; t.fleetOil=n(f.OilDueMiles); t.assigned=String(f.AssignedTo||"").trim(); t.type=f.UnitType||""; t.year=y.year; t.make=y.make; t.model=y.model; });
+    var byPlate={}; Object.keys(T).forEach(function(k){ if(T[k].plate) byPlate[vkey(T[k].plate)]=T[k]; });
+    (reports||[]).forEach(function(r){ var t=byPlate[vkey(r.Vehicle)]||truck(r.Vehicle); if(!t) return;
       t.reps.push({date:dkey(r.FillDate),miles:n(r.Mileage),gal:n(r.Gallons),cost:n(r.TotalCost),ppg:n(r.PricePerGallon),mpg:n(r.MPG),oil:n(r.OilDueMiles),flags:String(r.Flags||"").trim(),driver:r.Driver||"",email:String(r.LoginEmail||"").toLowerCase(),make:r.Make||"",model:r.Model||"",year:r.VYear||""}); });
     var out={trucks:[],alarms:[],missing:[],oil:[],models:[],spend:0,gallons:0,reports:0,from:from,today:today,windowDays:win};
     /* trucks never reported only count as missing once the program has been running longer than the missing window */
@@ -50,7 +51,7 @@
       if(!t.make&&last){ for(var i=t.reps.length-1;i>=0;i--){ if(t.reps[i].make){ t.make=niceMake(t.reps[i].make); t.model=niceModel(t.reps[i].model); t.year=t.reps[i].year||t.year; break; } } }
       t.last=last; t.lastDate=last?last.date:""; t.lastMiles=last?Math.max.apply(null,t.reps.map(function(r){return r.miles;})):0; t.driver=last?last.driver:""; t.driverEmail=last?last.email:"";
       t.daysSince=last?days(last.date,today):null;
-      t.oilDue=0; for(var j=t.reps.length-1;j>=0;j--){ if(t.reps[j].oil){ t.oilDue=t.reps[j].oil; break; } }
+      t.oilDue=t.fleetOil||0; for(var j=t.reps.length-1;j>=0;j--){ if(t.reps[j].oil){ t.oilDue=t.reps[j].oil; break; } }
       t.oilLeft=(t.oilDue&&t.lastMiles)?t.oilDue-t.lastMiles:null;
       t.oilStatus=t.oilLeft==null?"":(t.oilLeft<=0?"Overdue":(t.oilLeft<=OIL_SOON?"Due soon":"OK"));
       /* window stats: miles between first and last report in the window; fuel/cost of every report after the first */
