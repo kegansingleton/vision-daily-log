@@ -73,11 +73,11 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <div id="gate" class="gate"><h2>Fleet Fuel &amp; MPG</h2><p>Sign in with your Vision Mechanical account.</p><button id="signin">Sign in with Microsoft</button><div id="gateMsg" style="margin-top:10px;font-size:13px"></div></div>
 <div id="denied" style="display:none"></div>
 <div class="wrap" id="app" style="display:none">
-  <div class="bar"><div class="seg" id="per"><button data-d="30">30 days</button><button data-d="90" class="on">90 days</button><button data-d="180">6 months</button><button data-d="365">12 months</button></div><span class="note" id="status">Loading…</span></div>
+  <div class="bar"><div class="seg" id="per"><button data-d="30">30 days</button><button data-d="90" class="on">90 days</button><button data-d="180">6 months</button><button data-d="365">12 months</button></div><span class="note" id="status">Loading…</span><label class="note" style="display:flex;gap:6px;align-items:center;margin-left:auto"><input type="checkbox" id="showArch"> Show archived</label><a href="/fleet.html" style="background:#7f1d1d;color:#fff;border-radius:9px;padding:7px 12px;font-size:13px;font-weight:700;text-decoration:none">&#9998; Edit fleet</a></div>
   <div class="kpis" id="kpis"></div>
   <div class="card"><h2>&#9888; Alarms</h2><div class="sub">Overdue / due-soon oil changes, MPG and mileage flags from the last two weeks, and trucks with no fuel report in 14 days.</div><div id="alarms"></div></div>
   <div class="card"><h2>Make &amp; model comparison</h2><div class="sub">Miles driven between fill-ups divided by fuel bought, per truck, rolled up by model (trim levels grouped). Needs two or more fill-ups per truck in the period.</div><div class="tw"><table id="models"></table></div></div>
-  <div class="card"><h2>By vehicle</h2><div class="tw"><table id="trucks"></table></div></div>
+  <div class="card"><h2>By vehicle</h2><div class="sub">Tap a unit to edit it — driver, plate, oil due, archive. Add new vehicles with Edit fleet.</div><div class="tw"><table id="trucks"></table></div></div>
 </div>
 <script>
 var SCOPE="https://graph.microsoft.com/Sites.ReadWrite.All";
@@ -99,7 +99,7 @@ async function start(a){
   var ok=VMR.isOwner(loginEmail);
   if(!ok){ try{ (await pull(EMP,"EmployeeName,LoginEmail,Admin,Active")).forEach(function(f){ if(String(f.LoginEmail||"").toLowerCase()===loginEmail&&yes(f.Admin)&&(f.Active||"Yes")!=="No") ok=true; }); }catch(e){} }
   if(!ok){ E("denied").style.display="block"; E("denied").innerHTML='<div class="denied"><h2>Admins only</h2><p>Signed in as <b>'+esc(loginEmail)+'</b>.</p><p><a href="/">Back to the portal</a></p></div>'; return; }
-  E("app").style.display="block";
+  E("app").style.display="block"; E("showArch").onchange=render;
   E("per").querySelectorAll("button").forEach(function(b){ b.onclick=function(){ DAYS=+b.getAttribute("data-d"); E("per").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on",x===b); }); render(); }; });
   try{
     var t=await token(), j=await fetch(SITEURL+"/lists?$select=id,displayName&$top=999",{headers:{Authorization:"Bearer "+t}}).then(function(r){return r.json();}), ids={};
@@ -121,11 +121,11 @@ function render(){
   E("models").innerHTML=A.models.length?'<thead><tr><th>Make / model</th><th class="n">Trucks</th><th>MPG</th><th class="n">Fuel $/mi</th><th class="n">Miles</th><th class="n">Gallons</th><th class="n">Fuel $</th><th>Units</th></tr></thead><tbody>'+
     A.models.map(function(m){ return '<tr><td><b>'+esc(m.label)+'</b></td><td class="n">'+m.trucks+'</td><td><div class="bar2"><i style="width:'+Math.round(m.mpg/mx*140)+'px"></i><span>'+f1(m.mpg)+'</span></div></td><td class="n">'+cpm(m.cpm)+'</td><td class="n">'+int(m.miles)+'</td><td class="n">'+int(m.gal)+'</td><td class="n">'+usd(m.cost)+'</td><td style="color:var(--muted);font-size:12px">'+esc(m.units.join(", "))+'</td></tr>'; }).join("")+'</tbody>'
     :'<tbody><tr><td class="note">Not enough fill-ups yet in this period to compare models.</td></tr></tbody>';
-  var tr=A.trucks.filter(function(t){ return t.reps.length||t.inFleet; });
+  var SA=E("showArch").checked, tr=A.trucks.filter(function(t){ return (t.reps.length||t.inFleet)&&(SA||!t.archived); });
   E("trucks").innerHTML='<thead><tr><th>Unit</th><th>Vehicle</th><th>Driver</th><th class="n">Odometer</th><th class="n">MPG</th><th class="n">Fuel $/mi</th><th class="n">Fuel $</th><th>Oil change</th><th>Last report</th></tr></thead><tbody>'+
     tr.map(function(t){ var oil=t.oilStatus==="Overdue"?'<span class="crit">Overdue '+int(-t.oilLeft)+' mi</span>':t.oilStatus==="Due soon"?'<span class="warnt">Due in '+int(t.oilLeft)+' mi</span>':(t.oilDue?'<span class="ok">at '+int(t.oilDue)+'</span>':'—');
       var last=t.lastDate?shortD(t.lastDate)+(t.daysSince>VMFuel.MISSING_DAYS?' <span class="warnt">('+t.daysSince+'d)</span>':''):'<span class="warnt">none</span>';
-      return '<tr><td><b>'+esc(t.unit)+'</b>'+(t.active?'':' <span class="note">out of service</span>')+'</td><td>'+esc([t.year,t.make,t.model].filter(Boolean).join(" ")||"—")+'</td><td>'+esc(t.driver||t.assigned||"—")+'</td><td class="n">'+int(t.lastMiles)+'</td><td class="n">'+f1(t.mpg)+'</td><td class="n">'+cpm(t.cpm)+'</td><td class="n">'+(t.wSpend?usd(t.wSpend):"—")+'</td><td>'+oil+'</td><td>'+last+'</td></tr>'; }).join("")+'</tbody>';
+      return '<tr><td><a href="/fleet.html?unit='+encodeURIComponent(t.unit)+'" style="color:inherit"><b>'+esc(t.unit)+'</b></a>'+(t.archived?' <span class="note">archived</span>':(t.active?'':' <span class="note">out of service</span>'))+'</td><td>'+esc([t.year,t.make,t.model].filter(Boolean).join(" ")||"—")+'</td><td>'+esc(t.driver||t.assigned||"—")+'</td><td class="n">'+int(t.lastMiles)+'</td><td class="n">'+f1(t.mpg)+'</td><td class="n">'+cpm(t.cpm)+'</td><td class="n">'+(t.wSpend?usd(t.wSpend):"—")+'</td><td>'+oil+'</td><td>'+last+'</td></tr>'; }).join("")+'</tbody>';
 }
 </script>
 <script src="/feedback.js" defer></script>

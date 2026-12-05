@@ -219,8 +219,8 @@ function ymmShow(){ var v=E("vehicle").value.trim(), y=v?ymmFor(v):null, box=E("
   line.textContent=""; box.style.display=FLEET_OK||!navigator.onLine?"block":"none"; } /* units from the Fleet list (Certifications & Fleet page) */
 async function loadFleet(){ try{ var t=await getToken(); var j=await fetch(SITEURL+"/lists?$select=id,displayName&$top=999",{headers:{Authorization:"Bearer "+t}}).then(function(r){return r.json();});
     var L=(j.value||[]).filter(function(l){return (l.displayName||"").toLowerCase()==="fleet";})[0]; if(!L) return;
-    var k=await fetch(GRAPH+L.id+"/items?$expand=fields($select=Title,Plate,AssignedTo,UnitType,YearMakeModel,OilDueMiles)&$top=999",{headers:{Authorization:"Bearer "+t}}).then(function(r){return r.json();});
-    FLEET=(k.value||[]).map(function(it){var f=it.fields||{};return {v:String(f.Title||"").trim(),plate:String(f.Plate||"").trim(),who:String(f.AssignedTo||"").trim(),oil:+f.OilDueMiles||0,ymm:VMFuel.parseYMM(f.YearMakeModel)};}).filter(function(x){return x.v;}); FLEET_OK=true; ymmShow();
+    var k=await fetch(GRAPH+L.id+"/items?$expand=fields($select=Title,Plate,AssignedTo,UnitType,YearMakeModel,OilDueMiles,Archived)&$top=999",{headers:{Authorization:"Bearer "+t}}).then(function(r){return r.json();});
+    FLEET=(k.value||[]).filter(function(it){ var a=(it.fields||{}).Archived; return !(a===true||a==="Yes"); }).map(function(it){var f=it.fields||{};return {v:String(f.Title||"").trim(),plate:String(f.Plate||"").trim(),who:String(f.AssignedTo||"").trim(),oil:+f.OilDueMiles||0,ymm:VMFuel.parseYMM(f.YearMakeModel)};}).filter(function(x){return x.v;}); FLEET_OK=true; ymmShow();
     if(!E("vehicle").value){ var me=String(E("driver").value||"").toLowerCase(), m=FLEET.filter(function(x){return x.who&&x.who.toLowerCase()===me;}); if(m.length===1){ E("vehicle").value=m[0].v; vehHint(); calc(); } } ymmShow();
     fillVehList(); }catch(e){} }
 function fillVehList(){ var seen={}, l=lsGet(VEHS_KEY,[]).map(function(x){return x.v;}).concat(FLEET.map(function(x){return x.v;})).concat(HIST.map(function(h){return h.v;}));

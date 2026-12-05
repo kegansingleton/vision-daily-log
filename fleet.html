@@ -86,6 +86,7 @@ label{display:block;font-size:12px;font-weight:700;color:var(--mut);margin:10px 
   <div class="bar" id="bar">
     <input type="text" id="q" placeholder="Search unit, vehicle, plate, VIN, driver…">
     <select id="ftype"><option value="">All types</option></select>
+    <label class="chk" style="margin:0;white-space:nowrap;font-size:13px"><input type="checkbox" id="showArch"> Show archived</label>
     <button class="btn btn-g" id="csvBtn">CSV</button>
     <button class="btn btn-p" id="addBtn">+ Add unit</button>
   </div>
@@ -104,7 +105,10 @@ label{display:block;font-size:12px;font-weight:700;color:var(--mut);margin:10px 
     <div><label>GVWR (lbs)</label><input type="text" id="fGvwr" inputmode="numeric" placeholder="e.g. 19500"></div>
     <div><label>Assigned to</label><input type="text" id="fWho" list="emplist" placeholder="Driver"><datalist id="emplist"></datalist></div>
   </div>
-  <label>VIN</label><input type="text" id="fVin" style="text-transform:uppercase">
+  <div class="grid2">
+    <div><label>VIN</label><input type="text" id="fVin" style="text-transform:uppercase"></div>
+    <div><label>Oil change due at (mi)</label><input type="number" id="fOil" inputmode="numeric" placeholder="From the sticker"><div class="hint">Starting point — a new sticker entered on a fuel report takes over</div></div>
+  </div>
   <div class="grid2">
     <div><label>Last DOT inspection</label><input type="date" id="fLast"></div>
     <div><label>DOT inspection due</label><input type="date" id="fDue"><div class="hint">Fills in 12 months after the last one</div></div>
@@ -116,7 +120,8 @@ label{display:block;font-size:12px;font-weight:700;color:var(--mut);margin:10px 
   <label class="chk"><input type="checkbox" id="fOut"> Out of service / sold (stops reminders)</label>
   <div class="msg" id="mMsg"></div>
   <div class="row-b"><button class="btn btn-g" id="mCancel">Cancel</button><button class="btn btn-p" id="mSave">Save</button></div>
-  <div class="row-b" id="delRow" style="display:none"><button class="btn btn-d" id="mDel">Delete this unit</button></div>
+  <div class="row-b" id="delRow" style="display:none"><button class="btn btn-d" id="mDel">Archive this vehicle</button></div>
+  <div class="hint" id="archHint" style="display:none;text-align:center;margin-top:6px">Archiving takes it off the fuel form, alarms and compliance. Its fuel history, inspection files and reports are kept, and you can restore it any time.</div>
 </div></div>
 
 <script>
@@ -168,10 +173,13 @@ async function start(a){
   await load();
 }
 async function load(){
-  try{ ROWS=await pullAll(LIST_ID,"Title,UnitType,YearMakeModel,VIN,Plate,GVWR,AssignedTo,LastInspection,InspectionDue,RegistrationDue,InspectionDoc,Notes,OutOfService"); }
+  try{ ROWS=await pullAll(LIST_ID,"Title,UnitType,YearMakeModel,VIN,Plate,GVWR,AssignedTo,LastInspection,InspectionDue,RegistrationDue,InspectionDoc,Notes,OutOfService,OilDueMiles,Archived,ArchivedDate,ArchivedBy"); }
   catch(e){ E("list").innerHTML='<div class="empty">Couldn\'t load the fleet ('+esc(e.message)+').</div>'; return; }
   render();
+  if(OPEN_UNIT&&IS_ADMIN){ var hit=ROWS.filter(function(r){ return String(r.Title||"").toLowerCase()===OPEN_UNIT.toLowerCase(); })[0]; OPEN_UNIT=""; if(hit){ if(yes(hit.Archived)) E("showArch").checked=true; render(); openForm(hit); } }
 }
+var OPEN_UNIT=new URLSearchParams(location.search).get("unit")||"";
+function arch(r){ return yes(r.Archived); }
 /* status of one date: exp (past) / soon (<= 30 days) / ok / none */
 function st(s){ var d=daysLeft(s); if(d===null) return "none"; if(d<0) return "exp"; if(d<=SOON) return "soon"; return "ok"; }
 function worst(r){ if(yes(r.OutOfService)) return "oos"; var a=[st(r.InspectionDue),st(r.RegistrationDue)]; return a.indexOf("exp")>-1?"exp":a.indexOf("soon")>-1?"soon":a.indexOf("ok")>-1?"ok":"none"; }
@@ -182,18 +190,19 @@ function pill(label,s){ var k=st(s), d=daysLeft(s), t;
   else t='<span class="pill p-none">No date</span>';
   return '<div><span class="pl">'+label+'</span>'+t+'</div>'; }
 function render(){
-  var counts={exp:0,soon:0,ok:0,none:0,oos:0}; ROWS.forEach(function(r){ counts[worst(r)]++; });
+  var counts={exp:0,soon:0,ok:0,none:0,oos:0}; ROWS.forEach(function(r){ if(!arch(r)) counts[worst(r)]++; });
+  var SHOWA=E("showArch").checked, nArch=ROWS.filter(arch).length; E("showArch").parentNode.lastChild.textContent=" Show archived"+(nArch?" ("+nArch+")":"");
   var T=[["exp","red","Overdue",counts.exp],["soon","amb","Due ≤ 30 days",counts.soon],["ok","ok","Current",counts.ok],["none","","Missing dates",counts.none]];
   E("tiles").innerHTML=T.map(function(t){ return '<div class="tile '+t[1]+(TILE===t[0]?" sel":"")+'" data-t="'+t[0]+'"><div class="n">'+t[3]+'</div><div class="l">'+t[2]+'</div></div>'; }).join("");
   E("tiles").querySelectorAll(".tile").forEach(function(el){ el.onclick=function(){ var t=el.getAttribute("data-t"); TILE=(TILE===t)?"":t; render(); }; });
   var q=E("q").value.toLowerCase().trim(), ft=E("ftype").value, rank={exp:0,soon:1,none:2,ok:3,oos:4};
-  var rows=ROWS.filter(function(r){ if(ft&&r.UnitType!==ft) return false; if(TILE&&worst(r)!==TILE) return false;
+  var rows=ROWS.filter(function(r){ if(!SHOWA&&arch(r)) return false; if(ft&&r.UnitType!==ft) return false; if(TILE&&worst(r)!==TILE) return false;
     if(q&&[r.Title,r.YearMakeModel,r.Plate,r.VIN,r.AssignedTo,r.Notes].join(" ").toLowerCase().indexOf(q)<0) return false; return true; })
-    .sort(function(a,b){ return rank[worst(a)]-rank[worst(b)]||String(a.Title||"").localeCompare(String(b.Title||""),undefined,{numeric:true}); });
-  if(!rows.length){ E("list").innerHTML='<div class="empty">'+(ROWS.length?"Nothing matches.":"No units yet. Tap + Add unit to enter your first truck or trailer.")+'</div>'; return; }
-  E("list").innerHTML='<div class="emp">'+rows.map(function(r){ var oos=yes(r.OutOfService);
-    return '<div class="cert"'+(oos?' style="opacity:.55"':'')+'><div class="m"><div class="t">'+esc(r.Title||"(no unit #)")+(r.YearMakeModel?' <span style="font-weight:600;color:#6b7280">· '+esc(r.YearMakeModel)+'</span>':'')+(oos?'<span class="unv" style="color:#475569">OUT OF SERVICE</span>':'')+'</div><div class="s">'+
-      [r.UnitType?esc(r.UnitType):"",r.Plate?("Plate "+esc(r.Plate)):"",r.GVWR?(esc(r.GVWR)+" lbs GVWR"):"",r.AssignedTo?esc(r.AssignedTo):"",r.LastInspection?("Last inspected "+nice(r.LastInspection)):"",r.Notes?esc(r.Notes):""].filter(Boolean).join(" · ")+
+    .sort(function(a,b){ return (arch(a)?1:0)-(arch(b)?1:0)||rank[worst(a)]-rank[worst(b)]||String(a.Title||"").localeCompare(String(b.Title||""),undefined,{numeric:true}); });
+  if(!rows.length){ E("list").innerHTML='<div class="empty">'+(ROWS.length?(SHOWA?"No archived vehicles.":"Nothing matches."):"No units yet. Tap + Add unit to enter your first truck or trailer.")+'</div>'; return; }
+  E("list").innerHTML='<div class="emp">'+rows.map(function(r){ var A=arch(r), oos=yes(r.OutOfService)||A;
+    return '<div class="cert"'+(oos?' style="opacity:.55"':'')+'><div class="m"><div class="t">'+esc(r.Title||"(no unit #)")+(r.YearMakeModel?' <span style="font-weight:600;color:#6b7280">· '+esc(r.YearMakeModel)+'</span>':'')+(A?'<span class="unv" style="color:#475569">ARCHIVED'+(r.ArchivedDate?" "+esc(nice(r.ArchivedDate)):"")+'</span>':(oos?'<span class="unv" style="color:#475569">OUT OF SERVICE</span>':''))+'</div><div class="s">'+
+      [r.UnitType?esc(r.UnitType):"",r.Plate?("Plate "+esc(r.Plate)):"",r.OilDueMiles?("Oil due "+Math.round(+r.OilDueMiles).toLocaleString()+" mi"):"",r.GVWR?(esc(r.GVWR)+" lbs GVWR"):"",r.AssignedTo?esc(r.AssignedTo):"",r.LastInspection?("Last inspected "+nice(r.LastInspection)):"",r.Notes?esc(r.Notes):""].filter(Boolean).join(" · ")+
       (r.InspectionDoc?' · <a href="'+esc(r.InspectionDoc)+'" target="_blank">Report</a>':'')+'</div></div>'+
       (oos?'':'<div class="pills">'+pill("DOT",r.InspectionDue)+pill("Reg",r.RegistrationDue)+'</div>')+(IS_ADMIN?'<button class="ed" data-id="'+r._id+'" title="Edit">&#9998;</button>':'')+'</div>'; }).join("")+'</div>';
   E("list").querySelectorAll(".ed").forEach(function(b){ b.onclick=function(){ openForm(ROWS.filter(function(r){return r._id===b.getAttribute("data-id");})[0]); }; });
@@ -215,7 +224,8 @@ function openForm(r){
   E("fYmm").value=r?(r.YearMakeModel||""):""; E("fPlate").value=r?(r.Plate||""):""; E("fGvwr").value=r?(r.GVWR||""):""; E("fWho").value=r?(r.AssignedTo||""):"";
   E("fVin").value=r?(r.VIN||""):""; E("fLast").value=r?d10(r.LastInspection):""; E("fDue").value=r?d10(r.InspectionDue):""; E("fReg").value=r?d10(r.RegistrationDue):"";
   if(r&&r.InspectionDue) E("fDue").dataset.touched="1";
-  E("fNotes").value=r?(r.Notes||""):""; E("fOut").checked=r?yes(r.OutOfService):false;
+  E("fNotes").value=r?(r.Notes||""):""; E("fOut").checked=r?yes(r.OutOfService):false; E("fOil").value=(r&&r.OilDueMiles)?Math.round(+r.OilDueMiles):"";
+  E("mDel").textContent=(r&&arch(r))?"Restore this vehicle":"Archive this vehicle"; E("mDel").className=(r&&arch(r))?"btn btn-p":"btn btn-d"; E("archHint").style.display=(r&&!arch(r))?"block":"none";
   if(r&&r.InspectionDoc) E("photoHint").innerHTML='Report on file: <a href="'+esc(r.InspectionDoc)+'" target="_blank">view</a>. Pick a new file when you do the next inspection.';
   E("delRow").style.display=r?"flex":"none"; E("modal").style.display="block";
 }
@@ -226,6 +236,7 @@ function safe(s){ return String(s||"").replace(/[\\\/:*?"<>|#%]/g,"-").trim(); }
 E("mSave").onclick=async function(){
   var m=E("mMsg"), unit=E("fUnit").value.trim(), miss=[];
   if(!unit) miss.push("Unit # / name");
+  var dup=ROWS.filter(function(r){ return !arch(r)&&(!EDIT||r._id!==EDIT._id)&&String(r.Title||"").trim().toLowerCase()===unit.toLowerCase(); })[0]; if(dup) miss.push("a different unit # (“"+unit+"” is already "+(dup.YearMakeModel||"in use")+")");
   var last=E("fLast").value, due=E("fDue").value, reg=E("fReg").value; if(last&&due&&due<last) miss.push("Inspection due is before the last inspection");
   if(miss.length){ m.className="msg err"; m.textContent="Still needed: "+miss.join(", ")+"."; return; }
   E("mSave").disabled=true; m.className="msg info"; m.textContent="Saving…";
@@ -236,7 +247,7 @@ E("mSave").onclick=async function(){
     var f={ Title:unit, UnitType:E("fType").value, YearMakeModel:E("fYmm").value.trim(), VIN:E("fVin").value.trim().toUpperCase(), Plate:E("fPlate").value.trim().toUpperCase(),
       GVWR:E("fGvwr").value.trim(), AssignedTo:E("fWho").value.trim(),
       LastInspection:last?last+"T12:00:00Z":null, InspectionDue:due?due+"T12:00:00Z":null, RegistrationDue:reg?reg+"T12:00:00Z":null,
-      InspectionDoc:doc, Notes:E("fNotes").value.trim(), OutOfService:E("fOut").checked?"Yes":"No" };
+      InspectionDoc:doc, Notes:E("fNotes").value.trim(), OutOfService:E("fOut").checked?"Yes":"No", OilDueMiles:E("fOil").value?Math.round(+E("fOil").value):null };
     Object.keys(f).forEach(function(k){ if(k!=="Title"&&!LIST_COLS[k]) delete f[k]; });
     if(!EDIT){ Object.keys(f).forEach(function(k){ if(f[k]===null||f[k]==="") delete f[k]; }); await gfetch(GRAPH+LIST_ID+"/items",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fields:f})}); }
     else await gfetch(GRAPH+LIST_ID+"/items/"+EDIT._id+"/fields",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(f)});
@@ -244,11 +255,15 @@ E("mSave").onclick=async function(){
   }catch(e){ m.className="msg err"; m.textContent="Couldn't save ("+e.message+")."; }
   E("mSave").disabled=false;
 };
-E("mDel").onclick=async function(){ if(!EDIT||!confirm("Delete unit "+(EDIT.Title||"")+"? Its inspection files stay in SharePoint.\n\nIf it was sold or parked, tick “Out of service” instead to keep the history.")) return;
-  try{ await gfetch(GRAPH+LIST_ID+"/items/"+EDIT._id,{method:"DELETE"}); E("modal").style.display="none"; await load(); }catch(e){ E("mMsg").className="msg err"; E("mMsg").textContent="Couldn't delete ("+e.message+")."; } };
+/* archive instead of delete: the unit drops off the fuel form, alarms and compliance; every report and file stays */
+E("mDel").onclick=async function(){ if(!EDIT) return; var restore=arch(EDIT);
+  if(!confirm(restore?("Restore unit "+(EDIT.Title||"")+"? It goes back on the fuel form, alarms and compliance."):("Archive unit "+(EDIT.Title||"")+(EDIT.YearMakeModel?" ("+EDIT.YearMakeModel+")":"")+"?\n\nIt comes off the fuel form, alarms and compliance. Its fuel history and files are kept, and you can restore it from “Show archived”."))) return;
+  var body=restore?{Archived:"No",OutOfService:"No",ArchivedDate:"",ArchivedBy:""}:{Archived:"Yes",OutOfService:"Yes",ArchivedDate:iso(new Date()),ArchivedBy:loginEmail};
+  try{ await gfetch(GRAPH+LIST_ID+"/items/"+EDIT._id+"/fields",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}); E("modal").style.display="none"; await load(); }catch(e){ E("mMsg").className="msg err"; E("mMsg").textContent="Couldn't "+(restore?"restore":"archive")+" ("+e.message+")."; } };
+E("showArch").onchange=render;
 E("csvBtn").onclick=function(){
-  var head=["Unit","Type","Year/Make/Model","Plate","VIN","GVWR","Assigned to","Last DOT inspection","DOT due","Registration due","Out of service","Report"];
-  var lines=[head].concat(ROWS.map(function(r){ return [r.Title,r.UnitType,r.YearMakeModel,r.Plate,r.VIN,r.GVWR,r.AssignedTo,d10(r.LastInspection),d10(r.InspectionDue),d10(r.RegistrationDue),yes(r.OutOfService)?"Yes":"No",r.InspectionDoc]; }))
+  var head=["Unit","Type","Year/Make/Model","Plate","VIN","GVWR","Assigned to","Oil due (mi)","Last DOT inspection","DOT due","Registration due","Out of service","Archived","Report"];
+  var lines=[head].concat(ROWS.map(function(r){ return [r.Title,r.UnitType,r.YearMakeModel,r.Plate,r.VIN,r.GVWR,r.AssignedTo,r.OilDueMiles||"",d10(r.LastInspection),d10(r.InspectionDue),d10(r.RegistrationDue),yes(r.OutOfService)?"Yes":"No",arch(r)?"Yes "+d10(r.ArchivedDate):"No",r.InspectionDoc]; }))
     .map(function(a){ return a.map(function(v){ v=String(v==null?"":v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }).join(","); }).join("\r\n");
   var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([lines],{type:"text/csv"})); a.download="fleet-"+iso(new Date())+".csv"; a.click(); };
 </script>

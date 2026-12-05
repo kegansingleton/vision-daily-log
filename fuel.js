@@ -6,7 +6,7 @@
 (function(){
   if(window.VMFuel) return;
   var REPORT_FIELDS="Vehicle,Driver,LoginEmail,FillDate,Mileage,Gallons,TotalCost,PricePerGallon,MPG,OilDueMiles,OilStatus,Flags,VYear,Make,Model";
-  var FLEET_FIELDS="Title,Plate,AssignedTo,UnitType,YearMakeModel,OutOfService,OilDueMiles";
+  var FLEET_FIELDS="Title,Plate,AssignedTo,UnitType,YearMakeModel,OutOfService,OilDueMiles,Archived";
   var MISSING_DAYS=14, OIL_SOON=500;
   function pad(n){ return (n<10?"0":"")+n; }
   function iso(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
@@ -38,7 +38,7 @@
     var T={};
     function truck(v){ var k=vkey(v); if(!k) return null; return T[k]||(T[k]={key:k,unit:String(v).trim(),plate:"",driver:"",assigned:"",type:"",year:"",make:"",model:"",inFleet:false,active:true,reps:[]}); }
     (fleet||[]).forEach(function(f){ var t=truck(f.Title); if(!t) return; var y=parseYMM(f.YearMakeModel);
-      t.unit=String(f.Title).trim(); t.inFleet=true; t.active=!yes(f.OutOfService); t.plate=f.Plate||""; t.fleetOil=n(f.OilDueMiles); t.assigned=String(f.AssignedTo||"").trim(); t.type=f.UnitType||""; t.year=y.year; t.make=y.make; t.model=y.model; });
+      t.unit=String(f.Title).trim(); t.inFleet=true; t.archived=yes(f.Archived); t.active=!yes(f.OutOfService)&&!t.archived; t.plate=f.Plate||""; t.fleetOil=n(f.OilDueMiles); t.assigned=String(f.AssignedTo||"").trim(); t.type=f.UnitType||""; t.year=y.year; t.make=y.make; t.model=y.model; });
     var byPlate={}; Object.keys(T).forEach(function(k){ if(T[k].plate) byPlate[vkey(T[k].plate)]=T[k]; });
     (reports||[]).forEach(function(r){ var t=byPlate[vkey(r.Vehicle)]||truck(r.Vehicle); if(!t) return;
       t.reps.push({date:dkey(r.FillDate),miles:n(r.Mileage),gal:n(r.Gallons),cost:n(r.TotalCost),ppg:n(r.PricePerGallon),mpg:n(r.MPG),oil:n(r.OilDueMiles),flags:String(r.Flags||"").trim(),driver:r.Driver||"",email:String(r.LoginEmail||"").toLowerCase(),make:r.Make||"",model:r.Model||"",year:r.VYear||""}); });
