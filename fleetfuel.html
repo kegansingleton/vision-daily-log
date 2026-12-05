@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#7f1d1d">
+<title>Vision Mechanical — Fleet Fuel &amp; MPG</title>
+<style>
+:root{
+  color-scheme:light;
+  --vm:#c0392b;--vm2:#7f1d1d;
+  --page:#f4f5f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6f6d68;--axis:#898781;
+  --grid:#e1e0d9;--base:#c3c2b7;--border:rgba(11,11,11,.10);--wash:rgba(11,11,11,.04);
+  --s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a;--s4:#eda100;--s5:#e87ba4;--s6:#008300;--s7:#6250d6;
+  --track:#cde2fb;
+  --good:#0ca30c;--warn:#fab219;--serious:#ec835a;--crit:#d03b3b;--goodtxt:#006300;--crittxt:#b42323;
+  --link:#a5281c;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme:dark;
+    --page:#0d0d0d;--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a29b;--axis:#898781;
+    --grid:#2c2c2a;--base:#383835;--border:rgba(255,255,255,.10);--wash:rgba(255,255,255,.05);
+    --s1:#3987e5;--s2:#d95926;--s3:#199e70;--s4:#c98500;--s5:#d55181;--s6:#0ca30c;--s7:#9085e9;
+    --track:#184f95;--goodtxt:#0ca30c;--crittxt:#ef7777;--link:#f19a8f;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --page:#0d0d0d;--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a29b;--axis:#898781;
+  --grid:#2c2c2a;--base:#383835;--border:rgba(255,255,255,.10);--wash:rgba(255,255,255,.05);
+  --s1:#3987e5;--s2:#d95926;--s3:#199e70;--s4:#c98500;--s5:#d55181;--s6:#0ca30c;--s7:#9085e9;
+  --track:#184f95;--goodtxt:#0ca30c;--crittxt:#ef7777;--link:#f19a8f;
+}
+*{box-sizing:border-box}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--page);color:var(--ink);-webkit-text-size-adjust:100%}
+header{background:linear-gradient(135deg,#c0392b,#7f1d1d);color:#fff;padding:12px 16px;position:sticky;top:0;z-index:5}
+header .row{max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:18px}header .who{font-size:12px;opacity:.9}
+header a{color:#fff;font-size:13px;font-weight:700;text-decoration:none;margin-left:auto}
+.wrap{max-width:1200px;margin:0 auto;padding:14px 16px 60px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:9px;overflow:hidden;background:var(--surface)}
+.seg button{font:inherit;font-size:13px;font-weight:700;border:0;background:none;color:var(--ink2);padding:7px 12px;cursor:pointer}
+.seg button.on{background:#7f1d1d;color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.k{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px}
+.k .l{font-size:12px;color:var(--muted);font-weight:700}.k .v{font-size:24px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}.k .s{font-size:12px;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:12px;min-width:0}
+.card h2{font-size:14px;margin:0 0 4px}.card .sub{font-size:12.5px;color:var(--muted);margin-bottom:8px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2);padding:7px 8px;border-bottom:2px solid var(--axis);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--grid);vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar2{display:flex;align-items:center;gap:8px;min-width:160px}.bar2 i{display:block;height:10px;border-radius:0 4px 4px 0;background:var(--s1,#2a6fdb)}.bar2 span{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.alarm{display:flex;gap:10px;align-items:baseline;padding:7px 2px;border-bottom:1px solid var(--grid);font-size:13.5px}
+.alarm b{min-width:80px}.alarm .t{flex:1}.alarm .d{color:var(--muted);font-size:12px;white-space:nowrap}
+.crit{color:var(--crittxt);font-weight:700}.warnt{color:#a16207;font-weight:700}.ok{color:var(--goodtxt)}
+.note{font-size:12.5px;color:var(--muted);padding:6px 0}
+.gate,.denied{max-width:420px;margin:60px auto;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px;text-align:center}
+.gate button{background:#7f1d1d;color:#fff;border:0;border-radius:9px;padding:11px 18px;font-weight:700;cursor:pointer}
+@media(max-width:800px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/roles.js"></script>
+<script src="/fuel.js"></script>
+<link rel="icon" type="image/png" href="/favicon-32.png">
+</head>
+<body>
+<header><div class="row"><div><h1>Fleet Fuel &amp; MPG</h1><div class="who" id="who"></div></div><a href="/portal.html">Portal &rarr;</a></div></header>
+<div id="gate" class="gate"><h2>Fleet Fuel &amp; MPG</h2><p>Sign in with your Vision Mechanical account.</p><button id="signin">Sign in with Microsoft</button><div id="gateMsg" style="margin-top:10px;font-size:13px"></div></div>
+<div id="denied" style="display:none"></div>
+<div class="wrap" id="app" style="display:none">
+  <div class="bar"><div class="seg" id="per"><button data-d="30">30 days</button><button data-d="90" class="on">90 days</button><button data-d="180">6 months</button><button data-d="365">12 months</button></div><span class="note" id="status">Loading…</span></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="card"><h2>&#9888; Alarms</h2><div class="sub">Overdue / due-soon oil changes, MPG and mileage flags from the last two weeks, and trucks with no fuel report in 14 days.</div><div id="alarms"></div></div>
+  <div class="card"><h2>Make &amp; model comparison</h2><div class="sub">Miles driven between fill-ups divided by fuel bought, per truck, rolled up by model (trim levels grouped). Needs two or more fill-ups per truck in the period.</div><div class="tw"><table id="models"></table></div></div>
+  <div class="card"><h2>By vehicle</h2><div class="tw"><table id="trucks"></table></div></div>
+</div>
+<script>
+var SCOPE="https://graph.microsoft.com/Sites.ReadWrite.All";
+var SITE="visionmech.sharepoint.com,ccfe4256-b2bf-4a3b-8e37-50f8021bb3b2,acce7714-1643-4364-86e0-8641745e0281";
+var SITEURL="https://graph.microsoft.com/v1.0/sites/"+SITE, GRAPH=SITEURL+"/lists/", EMP="537b8d9b-e666-43d1-9441-efc2bed48d73";
+var msalApp=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:location.origin+location.pathname},cache:{cacheLocation:"localStorage"}});
+var account=null, loginEmail="", REPS=[], FLEET=[], DAYS=90;
+function E(id){return document.getElementById(id);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function yes(v){ if(v&&typeof v==="object"&&"Value" in v) v=v.Value; return v===true||v==="Yes"||v==="true"; }
+function shortD(s){var p=String(s||"").slice(0,10).split("-");return p.length===3?(+p[1]+"/"+ +p[2]+"/"+p[0].slice(2)):"";}
+function f1(n){ return n?(Math.round(n*10)/10).toLocaleString():"—"; } function usd(n){ return "$"+Math.round(n).toLocaleString(); } function cpm(n){ return n?"$"+n.toFixed(3):"—"; } function int(n){ return n?Math.round(n).toLocaleString():"—"; }
+async function token(){ var r=await msalApp.acquireTokenSilent({scopes:[SCOPE],account:account}); return r.accessToken; }
+async function pull(id,select){ var t=await token(), url=GRAPH+id+"/items?$expand=fields($select="+select+")&$top=999", out=[]; while(url){ var j=await fetch(url,{headers:{Authorization:"Bearer "+t}}).then(function(r){return r.json();}); if(j.error) throw new Error(j.error.message); (j.value||[]).forEach(function(i){ if(i.fields) out.push(i.fields); }); url=j["@odata.nextLink"]||null; } return out; }
+E("signin").onclick=function(){ msalApp.loginRedirect({scopes:[SCOPE]}); };
+msalApp.handleRedirectPromise().then(function(r){ var a=(r&&r.account)||msalApp.getAllAccounts()[0]; if(a) start(a); }).catch(function(e){ E("gateMsg").textContent="Sign-in error: "+e.message; });
+async function start(a){
+  account=a; msalApp.setActiveAccount(a); loginEmail=(a.username||"").toLowerCase(); E("gate").style.display="none"; E("who").textContent=a.name||a.username;
+  var ok=VMR.isOwner(loginEmail);
+  if(!ok){ try{ (await pull(EMP,"EmployeeName,LoginEmail,Admin,Active")).forEach(function(f){ if(String(f.LoginEmail||"").toLowerCase()===loginEmail&&yes(f.Admin)&&(f.Active||"Yes")!=="No") ok=true; }); }catch(e){} }
+  if(!ok){ E("denied").style.display="block"; E("denied").innerHTML='<div class="denied"><h2>Admins only</h2><p>Signed in as <b>'+esc(loginEmail)+'</b>.</p><p><a href="/">Back to the portal</a></p></div>'; return; }
+  E("app").style.display="block";
+  E("per").querySelectorAll("button").forEach(function(b){ b.onclick=function(){ DAYS=+b.getAttribute("data-d"); E("per").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on",x===b); }); render(); }; });
+  try{
+    var t=await token(), j=await fetch(SITEURL+"/lists?$select=id,displayName&$top=999",{headers:{Authorization:"Bearer "+t}}).then(function(r){return r.json();}), ids={};
+    (j.value||[]).forEach(function(l){ ids[String(l.displayName||"").toLowerCase()]=l.id; });
+    if(!ids["vehicle fuel reports"]){ E("status").textContent="The “Vehicle Fuel Reports” list isn't set up yet."; return; }
+    REPS=await pull(ids["vehicle fuel reports"],VMFuel.REPORT_FIELDS); if(ids["fleet"]) FLEET=await pull(ids["fleet"],VMFuel.FLEET_FIELDS);
+    render();
+  }catch(e){ E("status").textContent="Couldn't load: "+(e.message||e); }
+}
+function render(){
+  var A=VMFuel.analyze(REPS,FLEET,{days:DAYS});
+  E("status").textContent=REPS.length+" fuel reports · "+A.trucks.length+" vehicles · updated "+new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+  E("kpis").innerHTML=[["Fleet MPG",f1(A.fleetMpg),int(A.fleetMiles)+" mi tracked"],["Fuel cost / mile",cpm(A.fleetCpm),"fuel only"],["Fuel spend",usd(A.spend),A.reports+" fill-ups"],["Gallons",int(A.gallons),"bought in period"],["Alarms",String(A.alarms.length+A.missing.length),A.alarms.filter(function(a){return a.sev==="crit";}).length+" overdue"]]
+    .map(function(k){ return '<div class="k"><div class="l">'+k[0]+'</div><div class="v">'+k[1]+'</div><div class="s">'+k[2]+'</div></div>'; }).join("");
+  var al=A.alarms.map(function(a){ return '<div class="alarm"><b>'+esc(a.unit)+'</b><span class="t '+(a.sev==="crit"?"crit":"warnt")+'">'+esc(a.text)+'</span><span class="d">'+esc(a.driver||"")+(a.date?" · "+shortD(a.date):"")+'</span></div>'; })
+    .concat(A.missing.map(function(m){ return '<div class="alarm"><b>'+esc(m.unit)+'</b><span class="t warnt">'+(m.days==null?"No fuel report on record":"No fuel report in "+m.days+" days")+'</span><span class="d">'+esc(m.assigned||m.driver||"")+'</span></div>'; }));
+  E("alarms").innerHTML=al.length?al.join(""):'<div class="note ok">&#10003; Nothing to check.</div>';
+  var mx=Math.max.apply(null,A.models.map(function(m){return m.mpg;}).concat([1]));
+  E("models").innerHTML=A.models.length?'<thead><tr><th>Make / model</th><th class="n">Trucks</th><th>MPG</th><th class="n">Fuel $/mi</th><th class="n">Miles</th><th class="n">Gallons</th><th class="n">Fuel $</th><th>Units</th></tr></thead><tbody>'+
+    A.models.map(function(m){ return '<tr><td><b>'+esc(m.label)+'</b></td><td class="n">'+m.trucks+'</td><td><div class="bar2"><i style="width:'+Math.round(m.mpg/mx*140)+'px"></i><span>'+f1(m.mpg)+'</span></div></td><td class="n">'+cpm(m.cpm)+'</td><td class="n">'+int(m.miles)+'</td><td class="n">'+int(m.gal)+'</td><td class="n">'+usd(m.cost)+'</td><td style="color:var(--muted);font-size:12px">'+esc(m.units.join(", "))+'</td></tr>'; }).join("")+'</tbody>'
+    :'<tbody><tr><td class="note">Not enough fill-ups yet in this period to compare models.</td></tr></tbody>';
+  var tr=A.trucks.filter(function(t){ return t.reps.length||t.inFleet; });
+  E("trucks").innerHTML='<thead><tr><th>Unit</th><th>Vehicle</th><th>Driver</th><th class="n">Odometer</th><th class="n">MPG</th><th class="n">Fuel $/mi</th><th class="n">Fuel $</th><th>Oil change</th><th>Last report</th></tr></thead><tbody>'+
+    tr.map(function(t){ var oil=t.oilStatus==="Overdue"?'<span class="crit">Overdue '+int(-t.oilLeft)+' mi</span>':t.oilStatus==="Due soon"?'<span class="warnt">Due in '+int(t.oilLeft)+' mi</span>':(t.oilDue?'<span class="ok">at '+int(t.oilDue)+'</span>':'—');
+      var last=t.lastDate?shortD(t.lastDate)+(t.daysSince>VMFuel.MISSING_DAYS?' <span class="warnt">('+t.daysSince+'d)</span>':''):'<span class="warnt">none</span>';
+      return '<tr><td><b>'+esc(t.unit)+'</b>'+(t.active?'':' <span class="note">out of service</span>')+'</td><td>'+esc([t.year,t.make,t.model].filter(Boolean).join(" ")||"—")+'</td><td>'+esc(t.driver||t.assigned||"—")+'</td><td class="n">'+int(t.lastMiles)+'</td><td class="n">'+f1(t.mpg)+'</td><td class="n">'+cpm(t.cpm)+'</td><td class="n">'+(t.wSpend?usd(t.wSpend):"—")+'</td><td>'+oil+'</td><td>'+last+'</td></tr>'; }).join("")+'</tbody>';
+}
+</script>
+<script src="/feedback.js" defer></script>
+</body>
+</html>

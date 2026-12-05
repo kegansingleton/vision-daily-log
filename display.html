@@ -134,6 +134,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--page);color:var(
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
 <script src="/roles.js"></script>
+<script src="/fuel.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/favicon-32.png">
@@ -280,7 +281,7 @@ async function loadKey(key,fn){
 var LOADERS={
   sm:["shop","queue","toolbox","inc","safe","ptp"],
   pipe:["shop","toolbox","inc","safe","ptp"],
-  owner:["actions","bids","orders"],
+  owner:["actions","bids","orders","fuel"],
   pm:["inc","safe","ptp","toolbox","shop","queue","actions","pmj","due","orders"],
   lobby:["inc","ptp","tcm","pm"]
 };
@@ -390,6 +391,22 @@ FETCH.actions=async function(){
   var rows=await pullAll(ACTIONS,"Title,JobNo,JobName,AssignedTo,AssignedToName,DueDate,Status,Priority");
   return {open:rows.filter(function(r){ return String(val(r.Status)||"Open")!=="Done"; })};
 };
+/* --- owner channel: vehicle alarms from fuel reports (fuel.js) — the slide only shows when something needs attention --- */
+FETCH.fuel=async function(){
+  var id=await named("Vehicle Fuel Reports"), rows=await pullAll(id,VMFuel.REPORT_FIELDS), fleet=[];
+  try{ fleet=await pullAll(await named("Fleet"),VMFuel.FLEET_FIELDS); }catch(e){ if(e instanceof AuthError) throw e; }
+  return VMFuel.analyze(rows,fleet,{days:90});
+};
+function fuelSlides(A){
+  var items=A.alarms.map(function(a){ return {sev:a.sev,unit:a.unit,t:a.text,sub:[a.driver,a.date?"report "+shortD(a.date):""].filter(Boolean).join(" · ")}; })
+    .concat(A.missing.map(function(m){ return {sev:"warn",unit:m.unit,t:m.days==null?"No fuel report on record":"No fuel report in "+m.days+" days",sub:m.assigned||m.driver||""}; }));
+  if(!items.length) return [];
+  var crit=items.filter(function(x){return x.sev==="crit";}).length, per=6, pages=Math.ceil(items.length/per), out=[];
+  for(var p=0;p<pages;p++){ var rows=items.slice(p*per,(p+1)*per);
+    out.push({key:"fuel"+(p+1),html:'<div style="display:flex;align-items:baseline;justify-content:space-between;gap:2vw"><h2 class="st">&#9888; Vehicle alarms'+(pages>1?' <span class="k">· '+(p+1)+' of '+pages+'</span>':'')+'</h2><div class="qsum">'+(crit?'<span class="lt">'+crit+' overdue</span> &middot; ':'')+'<b>'+items.length+'</b> to check</div></div><div class="rows">'+
+      rows.map(function(x){ return '<div class="arow'+(x.sev==="crit"?" od":"")+'"><div class="due '+(x.sev==="crit"?"od":"wk")+'">'+esc(x.unit)+'</div><div style="min-width:0"><div class="t">'+esc(x.t)+'</div>'+(x.sub?'<div class="j">'+esc(x.sub)+'</div>':'')+'</div><div>'+(x.sev==="crit"?'<span class="pill p-hi">OVERDUE</span>':'')+'</div></div>'; }).join("")+'</div>'}); }
+  return out;
+}
 /* --- owner channel: bid hit / miss (Bid Log list is locked to Kegan & Bill; counts and % only, no dollars on screen) --- */
 var BID_OWNERS=VMR.owners.slice();
 FETCH.bids=async function(){
@@ -852,6 +869,7 @@ function buildList(){
     var sf2=safetySlide(); if(sf2) L.push(sf2);
   } else if(SCREEN==="owner"){
     L.push(frameSlide("dash","/dashboard.html","Executive dashboard"));
+    if(D.fuel) L=L.concat(fuelSlides(D.fuel));
     if(D.actions) L=L.concat(actionSlides(D.actions));
     if(D.bids&&D.bids.rows.length) L=L.concat(bidSlides(D.bids));
     if(D.orders&&D.orders.rows.length) L=L.concat(orderSlides(D.orders));

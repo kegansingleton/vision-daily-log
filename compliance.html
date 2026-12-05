@@ -65,6 +65,7 @@ td.wrap-cell{white-space:normal}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
 <script src="/roles.js"></script>
+<script src="/fuel.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/favicon-32.png">
@@ -143,6 +144,11 @@ td.wrap-cell{white-space:normal}
   <div class="card" id="cardTC" style="display:none">
     <h2>Timecards — missing time <span class="pill" id="pillTC"></span></h2>
     <div class="pad"><div class="tablewrap"><table id="tcTbl"></table></div></div>
+  </div>
+  <div class="card" id="cardFuel" style="display:none">
+    <h2>&#9981; Vehicles — fuel reports &amp; oil changes <span><span class="pill bad" id="pillFuelBad"></span> <span class="pill" id="pillFuelWarn" style="background:#fef3c7;color:#92400e"></span> <a href="/fleetfuel.html" style="font-size:12px;font-weight:700;color:#7f1d1d;text-decoration:none;margin-left:6px">Fleet fuel &rarr;</a></span></h2>
+    <div class="pad"><div class="tablewrap"><table id="fuelTbl"></table></div>
+    <div style="font-size:12px;color:#6b7280;margin-top:6px">Every active truck on the Fleet list should have a fuel report at least every 14 days. Overdue oil changes also go on the driver's action items.</div></div>
   </div>
   </div><!-- /panel-comp -->
 
@@ -261,6 +267,7 @@ async function run(){
     loadBrowse(from,to);
     loadOverdue();
     loadTasks();
+    loadFuelComp();
   }catch(e){ E("loading").textContent="Could not load: "+(e.message||e); }
 }
 
@@ -443,6 +450,26 @@ async function toggleDetail(elBase,i,btn,id,listId){
   if(det.getAttribute("data-loaded")==="1") return;
   try{ var token=await getToken(); var j=await fetch(GRAPH+listId+"/items/"+id+"?$expand=fields($select=LogText)",{headers:{Authorization:"Bearer "+token}}).then(function(r){return r.json();}); det.innerHTML=(j.fields&&j.fields.LogText)?j.fields.LogText:"(no detail saved)"; det.setAttribute("data-loaded","1"); }
   catch(e){ det.textContent="Could not load detail: "+(e.message||e); }
+}
+
+/* ===== Vehicles: trucks with no fuel report in 14 days, oil changes due/overdue, other fuel-report alarms (fuel.js) ===== */
+async function loadFuelComp(){
+  try{
+    var token=await getToken(), j=await fetch("https://graph.microsoft.com/v1.0/sites/"+SITE_ID+"/lists?$select=id,displayName&$top=999",{headers:{Authorization:"Bearer "+token}}).then(function(r){return r.json();}), ids={};
+    (j.value||[]).forEach(function(l){ ids[String(l.displayName||"").toLowerCase()]=l.id; });
+    if(!ids["vehicle fuel reports"]) return;
+    var rows=await getAll(ids["vehicle fuel reports"],VMFuel.REPORT_FIELDS), fleet=ids["fleet"]?await getAll(ids["fleet"],VMFuel.FLEET_FIELDS):[];
+    var A=VMFuel.analyze(rows,fleet,{days:90}), items=[];
+    A.alarms.forEach(function(a){ items.push({u:a.unit,who:a.driver,what:a.text,when:a.date,bad:a.sev==="crit"}); });
+    A.missing.forEach(function(m){ items.push({u:m.unit,who:m.assigned||m.driver,what:m.days==null?"No fuel report on record":"No fuel report in "+m.days+" days",when:m.lastDate,bad:false}); });
+    if(!items.length){ E("cardFuel").style.display="none"; return; }
+    var bad=items.filter(function(x){return x.bad;}).length;
+    E("cardFuel").style.display="block"; E("pillFuelBad").textContent=bad?bad+" overdue":""; E("pillFuelBad").style.display=bad?"":"none";
+    E("pillFuelWarn").textContent=(items.length-bad)?(items.length-bad)+" to check":""; E("pillFuelWarn").style.display=(items.length-bad)?"":"none";
+    var h='<thead><tr><th>Vehicle</th><th>Driver</th><th>Issue</th><th>Last report</th></tr></thead><tbody>';
+    items.forEach(function(x){ h+='<tr><td><b>'+esc(x.u)+'</b></td><td>'+esc(x.who||"—")+'</td><td style="'+(x.bad?"color:#b91c1c;font-weight:700":"")+'">'+esc(x.what)+'</td><td>'+(x.when?esc(shortD(x.when)):"—")+'</td></tr>'; });
+    E("fuelTbl").innerHTML=h+'</tbody>';
+  }catch(e){ /* non-critical */ }
 }
 
 /* ===== Jobs past finish date ===== */

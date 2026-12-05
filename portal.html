@@ -121,6 +121,7 @@ var T={
  files:{h:"/fieldfiles.html",i:"&#128193;",n:"Field Files",s:"Your job's drawings & files"},
  closeout:{h:"/closeout.html",i:"&#9989;",n:"Job Closeout",s:"O&Ms, warranties, permits, punch",w:"pm"},
  orders:{h:"/orders.html",i:"&#128230;",n:"Order Log",s:"POs, backorders & receiving",w:"lead"},
+ fuel:{h:"/vehicle.html",i:"&#9981;",n:"Vehicle Fuel Report",s:"Fill-up photos, mileage & oil sticker"},
  rentals:{h:"/rentals.html",i:"&#127959;&#65039;",n:"Equipment Rentals",s:"Request a lift & call rentals off"},
  fitting:{h:"/fitting.html",i:"&#128208;",n:"Fitting Ticket",s:"Draw duct & fittings, send to the shop"},
  shopqueue:{h:"/shopqueue.html",i:"&#128229;",n:"Shop Queue",s:"Fitting tickets from the field",w:"shop"},
@@ -133,6 +134,7 @@ var T={
  sop:{h:"/library.html?lib=sop",i:"&#128218;",n:"SOP Library",s:"Standard operating procedures"},
  sds:{h:"/library.html?lib=sds",i:"&#129514;",n:"Safety Data Sheets",s:"SDS for products & chemicals"},
  writeup:{h:"/writeup.html",i:"&#128221;",n:"Employee Write-Up",s:"Safety, attendance & conduct",w:"lead"},
+ fleetfuel:{h:"/fleetfuel.html",i:"&#9981;",n:"Fleet Fuel & MPG",s:"Alarms, oil changes, MPG by make & model",w:"admin"},
  dashboard:{h:"/dashboard.html",i:"&#128202;",n:"Executive Dashboard",s:"Everything at a glance",w:"admin"},
  lareview:{h:"/lookaheadreview.html",i:"&#128197;",n:"Look-Ahead Review",s:"Every look-ahead for the Monday meeting",w:"pm"},
  weekly:{h:"/weeklyreport.html",i:"&#128240;",n:"Weekly Owner Report",s:"Draft the weekly owner / GC report",w:"pm"},
@@ -147,13 +149,13 @@ var T={
  tcadmin:{h:"/tcadmin.html",i:"&#128202;",n:"Timecard Admin",s:"Accounting: all entries + CSV",w:"admin"}
 };
 var SECTIONS=[
- ["Field",["timecard","dailylog","lookahead","pretask","tm","rentals","fitting","mysubs"]],
+ ["Field",["timecard","dailylog","lookahead","pretask","tm","rentals","fitting","fuel","mysubs"]],
  ["Service",["service","pmvisit","startup","equip","bechtel"]],
  ["Safety & training",["toolbox","incident","closecall","training","certs"]],
  ["Jobs & quality",["curjobs","mytasks","actions","tasksched","punch","orders","pressure","transmittal","files","closeout"]],
  ["Shop",["shopqueue","fabrun","billout","shoplog","shopdash"]],
  ["HR & documents",["absence","expense","sop","sds","writeup"]],
- ["Management",["dashboard","lareview","weekly","manpower","bids","compliance","adminreview"]],
+ ["Management",["dashboard","fleetfuel","lareview","weekly","manpower","bids","compliance","adminreview"]],
  ["Office setup",["jobsetup","phasecodes","employees","tcadmin"]]
 ];
 var MIN_SECTION=3;   /* a section showing fewer tools than this folds into "More tools" — no 1- or 2-button headings */
@@ -165,7 +167,7 @@ var MYDAY={
  foreman:{t:"Foreman",k:["pretask","tm","dailylog","timecard","lookahead","mytasks"]},
  shop:{t:"Shop",k:["shopqueue","fabrun","billout","shoplog","fitting","mytasks"]},
  svc:{t:"Service",k:["service","bechtel","pmvisit","startup","equip","mytasks"]},
- crew:{t:"Crew",k:["mytasks","toolbox","closecall","absence","expense","sop"]}
+ crew:{t:"Crew",k:["mytasks","toolbox","closecall","fuel","absence","expense"]}
 };
 var ROLE={owner:false,admin:false,pm:false,foreman:false,shop:false,svc:false}, ME_EMAIL="", PICK=null;
 function can(w){ var r=ROLE; if(!w||w==="all") return true; if(w==="owner") return r.owner||ME_EMAIL==="pguest@visionmech.net"; if(r.admin) return true;

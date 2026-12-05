@@ -131,6 +131,7 @@ table.tv th{color:var(--ink2);font-weight:700}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
 <script src="/roles.js"></script>
+<script src="/fuel.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/favicon-32.png">
@@ -184,6 +185,11 @@ table.tv th{color:var(--ink2);font-weight:700}
     <div class="card c3" id="cSU"></div>
     <div class="card c3" id="cRent"></div>
     <div class="card c3" id="cClose"></div>
+  </div></section>
+
+  <section class="sec"><h2>Vehicles &amp; fuel</h2><div class="grid">
+    <div class="card c6" id="cFuel"></div>
+    <div class="card c6" id="cFuelCmp"></div>
   </div></section>
 
   <section class="sec"><h2>Purchasing</h2><div class="grid">
@@ -348,10 +354,10 @@ async function start(a){
 async function loadAll(){
   if(BUSY) return; BUSY=true; document.body.classList.add("busy"); E("refresh").disabled=true; E("refresh").textContent="Loading…";
   LISTS=null; TIPS=[];
-  if(!E("cHours").innerHTML) ["cHours","cLogs","cJobs","cActions","cFit","cTM","cShopSM","cShopPipe","cInc","cCert","cFleet","cPTP","cPM","cSU","cRent","cClose","cOrd","cPO"].forEach(function(id){ E(id).innerHTML='<div class="note">Loading…</div>'; });
+  if(!E("cHours").innerHTML) ["cHours","cLogs","cJobs","cActions","cFit","cTM","cShopSM","cShopPipe","cInc","cCert","cFleet","cPTP","cPM","cSU","cRent","cClose","cOrd","cPO","cFuel","cFuelCmp"].forEach(function(id){ E(id).innerHTML='<div class="note">Loading…</div>'; });
   if(EMPS.length===0){ try{ EMPS=await pullAll(EMP,"EmployeeName,LoginEmail,Admin,Active,Foreman"); }catch(e){} }
   try{ var jt=await pullAll(JOBTASKS,"JobNo,JobName"); JOBNAMES={}; jt.forEach(function(x){ var n=String(x.JobNo||"").trim(); if(n&&!JOBNAMES[n]&&x.JobName) JOBNAMES[n]=String(x.JobName).trim(); }); }catch(e){}
-  await Promise.all([loadField(),loadActions(),loadFittings(),loadTM(),loadShop(),loadIncidents(),loadCerts(),loadFleet(),loadPTP(),loadPM(),loadSU(),loadRentals(),loadCloseout(),loadOrders()].map(function(p){ return p.catch(function(e){ console.warn(e); }); }));
+  await Promise.all([loadField(),loadActions(),loadFittings(),loadTM(),loadShop(),loadIncidents(),loadCerts(),loadFleet(),loadPTP(),loadPM(),loadSU(),loadRentals(),loadCloseout(),loadOrders(),loadFuel()].map(function(p){ return p.catch(function(e){ console.warn(e); }); }));
   E("asof").textContent="as of "+new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
   document.body.classList.remove("busy"); E("refresh").disabled=false; E("refresh").textContent="Refresh"; BUSY=false;
 }
@@ -539,6 +545,23 @@ async function loadFleet(){ await section("cFleet","Fleet & DOT","/fleet.html",a
     stat("Overdue",fmt(over),"/fleet.html",over?badge("crit","DOT / reg"):badge("good","None"))+stat("Due ≤ 30 days",fmt(due),"/fleet.html",due?badge("warn","Book it"):"")+'</div>'+
     (items.length?'<div class="rows">'+items.slice(0,6).map(function(x){ var d=daysBetween(today,x.d); return '<a class="r" href="/fleet.html"><span class="m"><b>'+esc(x.u)+'</b> — '+(x.k==="DOT"?"DOT inspection":"Registration")+'</span><span class="x'+(x.over?" crit":"")+'">'+(x.over?(-d)+"d overdue":d===0?"today":"in "+d+"d")+'</span></a>'; }).join("")+'</div>':'<div class="note">'+rows.length+' units — nothing due in 30 days.</div>');
 });}
+async function loadFuel(){ await section("cFuel","Vehicles & fuel","/fleetfuel.html",async function(){
+  var id=await named("Vehicle Fuel Reports"), rows=await pullAll(id,VMFuel.REPORT_FIELDS), fleet=[];
+  try{ var fid=await named("Fleet"); fleet=await pullAll(fid,VMFuel.FLEET_FIELDS); }catch(e){}
+  var A=VMFuel.analyze(rows,fleet,{days:90}), M=VMFuel.analyze(rows,fleet,{days:new Date().getDate()});
+  var crit=A.alarms.filter(function(a){return a.sev==="crit";}).length, money=function(n){ return "$"+Math.round(n).toLocaleString(); };
+  E("cFuel").innerHTML=head("Vehicles & fuel","/fleetfuel.html","Fleet fuel")+'<div class="stats">'+
+    stat("Alarms",fmt(A.alarms.length),"/fleetfuel.html",crit?badge("crit",crit+" overdue"):(A.alarms.length?badge("warn","Check"):badge("good","None")))+
+    stat("No report > "+VMFuel.MISSING_DAYS+"d",fmt(A.missing.length),"/compliance.html",A.missing.length?badge("warn","Trucks"):badge("good","All in"))+
+    stat("Fuel this month",money(M.spend),"/fleetfuel.html",M.gallons?'<div class="badge b-none"><i></i>'+fmt(M.gallons)+' gal</div>':"")+
+    stat("Fleet MPG · 90d",A.fleetMpg?(Math.round(A.fleetMpg*10)/10).toLocaleString():"—","/fleetfuel.html",A.fleetCpm?'<div class="badge b-none"><i></i>$'+A.fleetCpm.toFixed(2)+'/mi fuel</div>':"")+'</div>'+
+    (A.alarms.length?'<div class="rows">'+A.alarms.slice(0,6).map(function(a){ return '<a class="r" href="/fleetfuel.html"><span class="m"><b>'+esc(a.unit)+'</b> — '+esc(a.text)+'</span><span class="x'+(a.sev==="crit"?" crit":"")+'">'+(a.date?shortD(a.date):"")+'</span></a>'; }).join("")+(A.alarms.length>6?'<a class="r" href="/fleetfuel.html"><span class="m">+'+(A.alarms.length-6)+' more</span></a>':'')+'</div>'
+      :'<div class="note">'+(rows.length?A.trucks.length+' vehicles reporting — no alarms.':'No fuel reports yet.')+'</div>');
+  var Ms=A.models.slice(0,6);
+  E("cFuelCmp").innerHTML=head("MPG by make & model · 90 days","/fleetfuel.html","Compare")+
+    (Ms.length?'<div class="rows">'+Ms.map(function(m){ return '<a class="r" href="/fleetfuel.html"><span class="m"><b>'+esc(m.label)+'</b> &middot; '+m.trucks+' truck'+(m.trucks===1?"":"s")+'</span><span class="x">'+(Math.round(m.mpg*10)/10)+' mpg &middot; $'+m.cpm.toFixed(2)+'/mi</span></a>'; }).join("")+'</div>'
+      :'<div class="note">Needs two or more fill-ups per truck to compare. Fills in as reports come in.</div>');
+}); if(/Loading/.test(E("cFuelCmp").innerHTML)) E("cFuelCmp").innerHTML=head("MPG by make & model","/fleetfuel.html","Compare")+'<div class="note">Shows once fuel reports are coming in.</div>'; }
 async function loadPTP(){ await section("cPTP","Pre-task plans","/adminreview.html?tab=pt",async function(){
   var id=await named("Pre-Task Plans"), wk=payWeek(new Date()), ws=iso(wk.start), today=iso(new Date());
   var rows=await getRange(id,"PlanDate",iso(addDays(wk.start,-7)),today,"PlanDate,JobNo");
