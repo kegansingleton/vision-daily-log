@@ -138,13 +138,13 @@ textarea{min-height:90px;resize:vertical}
   </div>
 
   <div class="card">
-    <h2><span class="n">3</span>Required photos</h2>
-    <div class="desc">Tap each box and take the picture. All four are required.</div>
+    <h2><span class="n">3</span>Photos</h2>
+    <div class="desc">Tap each box and take the picture.</div>
     <div class="slots" id="slots"></div>
   </div>
 
   <div class="card">
-    <h2><span class="n">4</span>Exterior photos <span style="font-weight:600;color:var(--mut);font-size:12px">(optional)</span></h2>
+    <h2><span class="n">4</span>Exterior photos</h2>
     <div class="desc">Walk-around shots, damage, tires — anything worth noting.</div>
     <div class="pbtns"><label class="pbtn" for="exCam">&#128247; Take photos</label><label class="pbtn" for="exFile">&#128193; From camera roll</label></div>
     <input id="exCam" type="file" accept="image/*" capture="environment" multiple style="display:none">
@@ -307,9 +307,9 @@ function buildReport(s){
   H.push('</table>');
   if(s.flags.length) H.push('<div style="background:#fee2e2;color:#991b1b;font-weight:700;padding:8px 10px;border-radius:6px;margin:4px 0 8px;font-size:13px">&#9888; CHECK:<br>'+s.flags.map(esc).join('<br>')+'</div>');
   if(E("notes").value.trim()) H.push('<div style="margin:12px 0 4px;color:#7f1d1d;font-weight:800;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;border-bottom:2px solid #7f1d1d">Notes</div><div style="font-size:13px;white-space:pre-wrap">'+esc(E("notes").value)+'</div>');
-  var total=SLOTS.length+EXT.length;
-  H.push('<div style="margin:14px 0 6px;color:#7f1d1d;font-weight:800;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;border-bottom:2px solid #7f1d1d">Photos</div>');
-  H.push('<div style="font-size:12.5px;color:#4b5563;margin-bottom:6px">'+total+' photos attached to this email at full size.</div>');
+  var total=SLOTS.filter(function(sl){ return SHOT[sl.k]; }).length+EXT.length;
+  if(total){ H.push('<div style="margin:14px 0 6px;color:#7f1d1d;font-weight:800;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;border-bottom:2px solid #7f1d1d">Photos</div>');
+  H.push('<div style="font-size:12.5px;color:#4b5563;margin-bottom:6px">'+total+' photo'+(total===1?'':'s')+' attached to this email at full size.</div>'); }
   SLOTS.forEach(function(sl){ var p=SHOT[sl.k]; if(!p) return; H.push('<div style="display:inline-block;width:300px;max-width:48%;margin:0 6px 8px 0;vertical-align:top"><img src="'+p.thumb+'" style="width:100%;border:1px solid #d1d5db;border-radius:4px"><div style="font-size:11.5px;color:#374151;font-weight:700">'+esc(sl.n)+'</div></div>'); });
   EXT.slice(0,8).forEach(function(p,i){ H.push('<div style="display:inline-block;width:300px;max-width:48%;margin:0 6px 8px 0;vertical-align:top"><img src="'+p.thumb+'" style="width:100%;border:1px solid #d1d5db;border-radius:4px"><div style="font-size:11.5px;color:#374151;font-weight:700">Exterior '+(i+1)+'</div></div>'); });
   if(EXT.length>8) H.push('<div style="font-size:12px;color:#6b7280">+'+(EXT.length-8)+' more exterior photos attached</div>');
@@ -343,7 +343,6 @@ async function submit(){
   var miss=[]; function need(id,label){ var el=E(id); if(!String(el.value||"").trim()){ el.classList.add("bad"); miss.push(label); } }
   need("fdate","Date"); need("vehicle","Vehicle"); need("driver","Driver"); need("miles","Mileage"); need("gallons","Gallons"); need("total","Total $");
   if(E("ymmBox").style.display!=="none"){ need("vmake","Make"); need("vmodel","Model"); }
-  SLOTS.forEach(function(s){ if(!SHOT[s.k]){ var el=E("slot_"+s.k); if(el) el.classList.add("bad"); miss.push(s.n+" photo"); } });
   if(num(E("gallons").value)>80){ E("gallons").classList.add("bad"); miss.push("gallons look too high — check the number"); }
   if(miss.length){ msg.className="msg err"; msg.textContent="Still needed: "+miss.join(", ")+"."; var b=document.querySelector(".bad"); if(b) b.scrollIntoView({behavior:"smooth",block:"center"}); return; }
   if(navigator.onLine===false){ msg.className="msg err"; msg.textContent="You're offline. Keep this screen open, move to better signal and tap Submit again."; return; }
@@ -352,7 +351,7 @@ async function submit(){
   try{
     var token=await getToken(), d=new Date(), s=stats(), paths=[];
     if(!FOLDER) FOLDER=PHOTO_ROOT+"/"+cleanName(E("fdate").value+" "+E("vehicle").value+" "+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds()));
-    var jobs=SLOTS.map(function(sl){ return {p:SHOT[sl.k],name:sl.file}; }).concat(EXT.map(function(p,i){ return {p:p,name:"exterior-"+pad(i+1)+".jpg"}; }));
+    var jobs=SLOTS.filter(function(sl){ return SHOT[sl.k]; }).map(function(sl){ return {p:SHOT[sl.k],name:sl.file}; }).concat(EXT.map(function(p,i){ return {p:p,name:"exterior-"+pad(i+1)+".jpg"}; }));
     for(var i=0;i<jobs.length;i++){ var J=jobs[i]; if(!J.p.url){ msg.textContent="Uploading photo "+(i+1)+" of "+jobs.length+"…"; var r=await putFile(token,J.name,J.p.full); J.p.url=r.webUrl||"x"; } J.p.path="/Shared Documents/"+FOLDER+"/"+J.name; paths.push(J.p.path); }
     msg.textContent="Saving report…";
     var veh=E("vehicle").value.trim(), YMM=ymmFor(veh), FU=fleetFor(veh); if(FU) veh=FU.v;
@@ -367,7 +366,7 @@ async function submit(){
     await retry(function(){ return vmFetch(GRAPH+LIST_ID+"/items",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({fields:f})}); });
     msg.textContent="Updating action items…"; try{ await syncActions(token,veh,s,YMM); }catch(e){ console.warn("action item",e); }
     DONE=true; remember(); HIST.push({v:veh,miles:num(E("miles").value),gal:num(E("gallons").value),date:E("fdate").value,oil:s.oilDue,mpg:s.mpg,ppg:s.ppg}); if(window.VMDraft&&VMDraft.clear) VMDraft.clear("vm_vehicle_draft_v1");
-    msg.className="msg ok"; msg.textContent="Submitted. The report and all "+paths.length+" photos are on their way to reports@ (copy to you)."+(s.flags.length?" Flagged for the office: "+s.flags.join("; ")+".":""); btn.textContent="Submitted"; E("newBtn").style.display="block";
+    msg.className="msg ok"; msg.textContent="Submitted. "+(paths.length?"The report and "+paths.length+" photo"+(paths.length===1?"":"s")+" are":"The report is")+" on its way to reports@ (copy to you).".replace("are on its","are on their")+(s.flags.length?" Flagged for the office: "+s.flags.join("; ")+".":""); btn.textContent="Submitted"; E("newBtn").style.display="block";
   }catch(e){ btn.disabled=false; msg.className="msg err"; msg.textContent="Couldn't submit yet ("+(e.message||e)+"). Keep this screen open, move to better signal and tap Submit again."; }
 }
 E("submitBtn").onclick=submit;
