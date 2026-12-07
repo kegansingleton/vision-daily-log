@@ -27,6 +27,12 @@ header.app .sub{font-size:12px;opacity:.9;margin-top:2px}
 .navbar button.today{background:var(--vm);color:#fff;border-color:var(--vm)}
 .tablewrap{overflow-x:auto}
 .subh{margin:16px 0 6px;font-size:14px;color:var(--vm2)}
+.owed{background:#fff;border:1px solid var(--line);border-left:5px solid var(--vm);border-radius:10px;box-shadow:var(--shadow);padding:12px 14px;margin:0 0 12px}
+.owed.ok{border-left-color:var(--good)}
+.owed h3{margin:0 0 4px;font-size:15px;color:var(--vm2)}.owed.ok h3{color:var(--good)}
+.owed .why{font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.owed ul{margin:4px 0 8px 18px;padding:0;font-size:13.5px}.owed li{margin:2px 0}
+.owed a.go{display:inline-block;background:var(--vm);color:#fff;text-decoration:none;font-weight:700;font-size:13px;border-radius:8px;padding:7px 12px;margin-right:6px}
 table{border-collapse:collapse;width:100%;min-width:560px;font-size:13.5px}
 th,td{padding:9px 9px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
 th{background:#faf7f7;color:var(--vm2);font-size:11px;text-transform:uppercase;letter-spacing:.3px}
@@ -82,6 +88,7 @@ td.oth{background:#eef4ff;color:#1e3a8a;font-weight:700;cursor:help}td.both{back
 </header>
 
 <div class="wrap" id="app" style="display:none">
+  <div id="owedBox"></div>
   <div class="tabs">
     <div class="tab on" data-tab="tc">Timecards</div>
     <div class="tab" data-tab="logs">Daily Logs</div>
@@ -156,7 +163,7 @@ function afterLogin(acct){
   account=acct; msalApp.setActiveAccount(acct);
   loginEmail=(acct.username||"").toLowerCase(); loginName=acct.name||acct.username||"";
   E("gate").style.display="none"; E("app").style.display="block"; E("who").textContent=loginName;
-  loadTC(); loadEditable(); loadLogs(); loadLook(); loadSvc(); loadSU(); loadExtras();
+  loadTC(); loadEditable(); loadLogs(); loadLook(); loadSvc(); loadSU(); loadExtras(); loadOwed();
   if(/service|svc/.test(location.hash)){ var st=document.querySelector('.tab[data-tab="svc"]'); if(st) st.click(); }
   if(/shop/.test(location.hash)){ var sh=document.querySelector('.tab[data-tab="shop"]'); if(sh) setTimeout(function(){ sh.style.display=""; sh.click(); },50); }
   if(/startup|su$/.test(location.hash)){ var su=document.querySelector('.tab[data-tab="su"]'); if(su) su.click(); }
@@ -415,6 +422,53 @@ async function delEntry(i){
 }
 
 /* ===== Daily Logs (list + expand) ===== */
+/* ===== What I still owe: daily logs (foremen) and shop logs (shop leads), last 30 days, today not counted =====
+   Same rules as the Compliance page: a daily log is owed for each weekday + job where I turned in my crew's time;
+   a shop log for each day I turned in time if I have Shop access. */
+var SHOPLOGS_LIST="39418653-a050-4717-b0fe-41b434c0c7bc";
+async function getByDate(listId,dateField,fromISO,toISO,select,filterFn){
+  var token=await getToken(), base=GRAPH+listId+"/items?$expand=fields($select="+select+")&$top=999", out=[];
+  async function page(url,hdr){ while(url){ var j=await fetch(url,{headers:hdr}).then(function(r){return r.json();}); if(j.error)throw new Error(j.error.message); (j.value||[]).forEach(function(it){ if(it.fields&&filterFn(it.fields)) out.push(it.fields); }); url=j["@odata.nextLink"]||null; } }
+  try{ await page(base+"&$filter=fields/"+dateField+" ge '"+fromISO+"T00:00:00Z' and fields/"+dateField+" le '"+toISO+"T23:59:59Z'",{Authorization:"Bearer "+token,Prefer:"HonorNonIndexedQueriesWarningMayFailRandomly"}); }
+  catch(e){ out.length=0; await page(base,{Authorization:"Bearer "+token}); out=out.filter(function(r){ var d=dkey(r[dateField]); return d>=fromISO&&d<=toISO; }); }
+  return out;
+}
+async function loadOwed(){
+  try{
+    var token=await getToken(), me=loginEmail, isF=false, isShop=false;
+    var ej=await fetch(GRAPH+EMP_LIST+"/items?$expand=fields($select=EmployeeName,LoginEmail,Foreman,ShopAccess,Active)&$top=999",{headers:{Authorization:"Bearer "+token}}).then(function(r){return r.json();});
+    (ej.value||[]).forEach(function(it){ var f=it.fields||{}; if((f.Active||"Yes")==="No") return; var em=String(f.LoginEmail||"").toLowerCase().trim()||autoEmailTC(f.EmployeeName); if(em!==me) return;
+      if(f.Foreman===true||f.Foreman==="Yes"||f.Foreman==="true") isF=true; if(f.ShopAccess===true||f.ShopAccess==="Yes"||f.ShopAccess==="true") isShop=true; });
+    if(window.VMR&&VMR.isOwner(me)) isShop=false;
+    if(!isF&&!isShop) return;
+    var today=iso(new Date()), yest=iso(addDays(new Date(),-1)), from=iso(addDays(new Date(),-30));
+    var tc=await getByDate(TC,"WorkDate",from,yest,"WorkDate,JobNo,ForemanEmail",function(f){ return String(f.ForemanEmail||"").toLowerCase()===me; });
+    var jobOf=function(v){ return String(v||"").trim().split(/\s+/)[0]; }, wk=function(d){ var x=parseISO(d).getDay(); return x>=1&&x<=5; };
+    var dl=[], sl=[];
+    if(isF){
+      var logs=await getByDate(LOGS,"LogDate",from,yest,"LogDate,Project,LoginEmail",function(f){ return String(f.LoginEmail||"").toLowerCase()===me; }), have={}, seen={};
+      logs.forEach(function(r){ have[dkey(r.LogDate)+"|"+jobOf(r.Project)]=1; });
+      tc.forEach(function(r){ var d=dkey(r.WorkDate), j=jobOf(r.JobNo), k=d+"|"+j; if(!j||!wk(d)||seen[k]) return; seen[k]=1; if(!have[k]) dl.push({d:d,j:j}); });
+      dl.sort(function(a,b){ return a.d.localeCompare(b.d)||a.j.localeCompare(b.j); });
+    }
+    if(isShop){
+      var shl=await getByDate(SHOPLOGS_LIST,"LogDate",from,yest,"LogDate,LoginEmail",function(f){ return String(f.LoginEmail||"").toLowerCase()===me; }), hs={}, sd={};
+      shl.forEach(function(r){ hs[dkey(r.LogDate)]=1; });
+      tc.forEach(function(r){ sd[dkey(r.WorkDate)]=1; });
+      sl=Object.keys(sd).filter(function(d){ return !hs[d]; }).sort();
+    }
+    var DN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], day=function(d){ return DN[parseISO(d).getDay()]+" "+shortD(d); };
+    var n=dl.length+sl.length, h;
+    if(!n){ h='<div class="owed ok"><h3>&#10003; You\'re caught up</h3><div class="why">Every '+(isF?"daily log":"")+(isF&&isShop?" and ":"")+(isShop?"shop log":"")+' for days you turned in time over the last 30 days is in.</div></div>'; }
+    else {
+      h='<div class="owed"><h3>&#9888;&#65039; You\'re missing '+n+' log'+(n===1?"":"s")+'</h3><div class="why">Days in the last 30 where you turned in time but no log is on file. Today isn\'t counted.</div>';
+      if(dl.length) h+='<b style="font-size:13px">Daily logs</b><ul>'+dl.map(function(o){ return '<li>'+esc(day(o.d))+' &middot; Job '+esc(o.j)+'</li>'; }).join("")+'</ul>';
+      if(sl.length) h+='<b style="font-size:13px">Shop logs</b><ul>'+sl.map(function(d){ return '<li>'+esc(day(d))+'</li>'; }).join("")+'</ul>';
+      h+=(dl.length?'<a class="go" href="/">Fill in a daily log</a>':'')+(sl.length?'<a class="go" href="/shoplog.html">Fill in a shop log</a>':'')+'<div class="why" style="margin-top:6px">Pick the missing date on the form.</div></div>';
+    }
+    E("owedBox").innerHTML=h;
+  }catch(e){ /* non-critical: the rest of the page still works */ }
+}
 async function loadLogs(){
   try{
     var rows=await getMineLite(LOGS,"LogDate",iso(addDays(new Date(),-120)),"LogDate,Project,ActivityStatus,LoginEmail");

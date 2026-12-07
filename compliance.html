@@ -136,6 +136,17 @@ td.wrap-cell{white-space:normal}
     </div>
   </div>
 
+  <div class="card" id="cardShop" style="display:none">
+    <h2>Shop Daily Logs — turned in time but no shop log <span class="pill" id="pillShop"></span></h2>
+    <div class="pad">
+      <div class="sub2">This week — missing shop logs (by day)</div>
+      <div class="tablewrap"><table id="shopWeekTbl"></table></div>
+      <div class="sub2">Past 30 days — shop log compliance rate</div>
+      <div class="tablewrap"><table id="shopRateTbl"></table></div>
+      <div style="font-size:12px;color:#6b7280;margin-top:6px">A shop log is owed for every day a shop lead (Shop access in Employee Setup) turns in timecards.</div>
+    </div>
+  </div>
+
   <div class="card" id="cardLook" style="display:none">
     <h2>2-Week Look-Aheads — worked but didn't submit <span class="pill" id="pillLook"></span></h2>
     <div class="pad"><div class="tablewrap"><table id="lookTbl"></table></div></div>
@@ -179,6 +190,7 @@ var SCOPE="https://graph.microsoft.com/Sites.ReadWrite.All";
 var TC="91c4a3db-97f6-4b52-a855-516d5c414124";       /* Timecard Entries */
 var LOGS="bccd1165-a999-41b4-9cae-394d0766fb4a";     /* Daily Field Logs */
 var LOOK="3c787f11-c841-4fc9-a4c1-d04e11b6cd2c";     /* Weekly 2-Week Look Ahead */
+var SHOPLOGS="39418653-a050-4717-b0fe-41b434c0c7bc"; /* Shop Daily Logs */
 var EMP="537b8d9b-e666-43d1-9441-efc2bed48d73";      /* Employee Master */
 var JOBSLIST="836523ba-cd20-4736-98ce-5716668b8973"; /* Jobs — for past-finish flag */
 function autoEmail(name){ var p=String(name||"").trim().split(/\s+/).filter(Boolean); if(!p.length) return ""; var fi=(p[0][0]||"").toLowerCase(), ln=p[p.length-1].toLowerCase().replace(/[^a-z0-9]/g,""); return (fi&&ln)?(fi+ln+"@visionmech.net"):""; }
@@ -244,17 +256,20 @@ async function getAll(listId,select){
 async function run(){
   var from=E("from").value, to=E("to").value; if(!from||!to) return;
   E("loading").style.display="block"; E("loading").textContent="Loading…";
-  ["cardTC","cardLog","cardLook"].forEach(function(c){E(c).style.display="none";});
+  ["cardTC","cardLog","cardLook","cardShop"].forEach(function(c){E(c).style.display="none";});
   try{
     var loadFrom=iso(addDays(parseISO(to),-32));          /* enough for 30-day rate */
     if(loadFrom>from) loadFrom=from;
     var tc=await getRange(TC,"WorkDate",loadFrom,to,"WorkDate,JobNo,EmployeeNumber,EmployeeName,Hours,Foreman,ForemanEmail");
     var logs=await getRange(LOGS,"LogDate",loadFrom,to,"LogDate,Project,LoginEmail,SubmittedBy");
     var look=await getRange(LOOK,"WeekOf",iso(addDays(parseISO(loadFrom),-7)),to,"WeekOf,Project,LoginEmail,SubmittedBy");
-    var emps=(await getAll(EMP,"EmployeeNumber,EmployeeName,Active,OfficeStaff,Foreman,LoginEmail")).filter(function(e){return (e.Active||"Yes")!=="No";});
+    var emps=(await getAll(EMP,"EmployeeNumber,EmployeeName,Active,OfficeStaff,Foreman,LoginEmail,ShopAccess")).filter(function(e){return (e.Active||"Yes")!=="No";});
     LA_REQ={}; try{ (await getAll("836523ba-cd20-4736-98ce-5716668b8973","Title,LookAheadRequired")).forEach(function(j){ var n=jobNo(j.Title), v=String(j.LookAheadRequired||""); if(!n||!v) return; if(v==="Yes"||!LA_REQ[n]) LA_REQ[n]=v; }); }catch(e){}
     /* Who owes daily logs & look-aheads = employees flagged Foreman in Employee Master. Match on LoginEmail (auto from name if blank). */
     ROSTER_EMAILS={}; ROSTER_NAMES={};
+    /* Who owes shop logs = Shop access in Employee Master (owners excluded); owed on any day they turn in timecards as the foreman */
+    SHOP_EMAILS={}; SHOP_NAMES={};
+    emps.forEach(function(e){ var sh=(e.ShopAccess===true||e.ShopAccess==="Yes"||e.ShopAccess==="true"); if(!sh) return; var em=(e.LoginEmail||"").toLowerCase().trim()||autoEmail(e.EmployeeName); if(em&&!(window.VMR&&VMR.isOwner(em))){ SHOP_EMAILS[em]=1; SHOP_NAMES[em]=e.EmployeeName||em; } });
     emps.forEach(function(e){ var isF=(e.Foreman===true||e.Foreman==="Yes"||e.Foreman==="true"); if(!isF) return; var em=(e.LoginEmail||"").toLowerCase().trim()||autoEmail(e.EmployeeName); if(em){ ROSTER_EMAILS[em]=1; ROSTER_NAMES[em]=e.EmployeeName||em; } });
     E("loading").style.display="none";
     NAMES=foremanNames(tc);
@@ -262,6 +277,7 @@ async function run(){
     computeTimecards(emps,tc,from,to);
     computeLogs(tc,logs,from,to);
     compute30Day();
+    computeShop(from,to);
     computeLook(tc,look,from,to);
     renderSummary(from,to);
     loadBrowse(from,to);
@@ -350,6 +366,39 @@ async function compute30Day(){
   }catch(e){ E("logRateTbl").innerHTML='<tr><td class="empty">Could not load 30-day rates: '+esc(e.message||e)+'</td></tr>'; }
 }
 
+/* ===== Shop daily logs: one per day a shop lead turns in timecards ===== */
+var SHOP_EMAILS={}, SHOP_NAMES={};
+async function computeShop(from,to){
+  RESULTS.shop={};
+  var leads=Object.keys(SHOP_EMAILS); if(!leads.length){ E("cardShop").style.display="none"; return; }
+  E("cardShop").style.display="block"; E("shopWeekTbl").innerHTML='<tr><td class="empty">Loading…</td></tr>'; E("shopRateTbl").innerHTML='';
+  try{
+    var today=iso(new Date()), from30=iso(addDays(new Date(),-29)), lo=from<from30?from:from30, hi=to>today?to:today;
+    var tc=await getRange(TC,"WorkDate",lo,hi,"WorkDate,ForemanEmail");
+    var logs=await getRange(SHOPLOGS,"LogDate",lo,hi,"LogDate,LoginEmail");
+    var owed={}, have={};
+    tc.forEach(function(r){ var fe=(r.ForemanEmail||"").toLowerCase(), d=dkey(r.WorkDate); if(SHOP_EMAILS[fe]&&d<=today) (owed[fe]=owed[fe]||{})[d]=1; });
+    logs.forEach(function(r){ have[(r.LoginEmail||"").toLowerCase()+"|"+dkey(r.LogDate)]=1; });
+    /* this week (the date range picked above) */
+    var miss={}; leads.forEach(function(fe){ Object.keys(owed[fe]||{}).forEach(function(d){ if(d>=from&&d<=to&&!have[fe+"|"+d]) (miss[fe]=miss[fe]||[]).push(d); }); });
+    RESULTS.shop=miss;
+    var fes=Object.keys(miss), pill=E("pillShop");
+    if(!fes.length){ pill.className="pill ok"; pill.textContent="All shop logs in"; E("shopWeekTbl").innerHTML='<tr><td class="empty">Every day with shop time this week has a shop log.</td></tr>'; }
+    else { pill.className="pill bad"; pill.textContent=fes.length+" behind";
+      var h='<thead><tr><th>Shop lead</th><th>Missing day(s)</th></tr></thead><tbody>';
+      fes.forEach(function(fe){ h+='<tr><td>'+esc(SHOP_NAMES[fe]||fe)+'</td><td class="miss wrap-cell">'+miss[fe].sort().map(shortD).join(", ")+'</td></tr>'; });
+      E("shopWeekTbl").innerHTML=h+'</tbody>'; }
+    /* trailing 30 days */
+    var rows=leads.map(function(fe){ var days=Object.keys(owed[fe]||{}).filter(function(d){ return d>=from30; }), done=days.filter(function(d){ return have[fe+"|"+d]; }).length;
+      return {name:SHOP_NAMES[fe]||fe, owed:days.length, done:done, rate:days.length?Math.round(done/days.length*100):null, miss:days.filter(function(d){ return !have[fe+"|"+d]; }).sort()}; });
+    var h2='<thead><tr><th>Shop lead</th><th>Logged</th><th>Owed</th><th>Rate (30d)</th><th>Missing</th></tr></thead><tbody>';
+    rows.forEach(function(r){ var cell=(r.rate===null)?'<td class="rate" style="color:#9aa6b3">— no time</td>':'<td class="rate '+(r.rate>=95?"hi":(r.rate>=80?"mid":"lo"))+'">'+r.rate+'%</td>';
+      h2+='<tr><td>'+esc(r.name)+'</td><td>'+r.done+'</td><td>'+r.owed+'</td>'+cell+'<td class="miss wrap-cell">'+(r.miss.length?r.miss.map(shortD).join(", "):"—")+'</td></tr>'; });
+    E("shopRateTbl").innerHTML=h2+'</tbody>';
+    renderSummary(SUMMARY_RANGE.from||from,SUMMARY_RANGE.to||to);
+  }catch(e){ E("shopWeekTbl").innerHTML='<tr><td class="empty">Could not load shop logs: '+esc(e.message||e)+'</td></tr>'; }
+}
+
 /* ===== Section 3: Look-aheads (per foreman-week-job) ===== */
 /* Which jobs owe look-aheads: Job Setup checkbox wins; otherwise A jobs yes, Q / T jobs no; S jobs never */
 var LA_REQ={};
@@ -377,10 +426,10 @@ function computeLook(tc,look,from,to){
 
 /* ===== Summary: headline + data line + nudge ===== */
 function renderSummary(from,to){
-  var tcN=RESULTS.tc.length, logN=Object.keys(RESULTS.log).length, lookN=Object.keys(RESULTS.look).length;
+  var tcN=RESULTS.tc.length, logN=Object.keys(RESULTS.log).length, lookN=Object.keys(RESULTS.look).length, shopN=Object.keys(RESULTS.shop||{}).length;
   var hl=E("headline");
-  if(tcN+logN+lookN===0){ hl.className="headline ok"; hl.textContent="\u2713 All clear this week — nothing missing."; }
-  else { hl.className="headline bad"; hl.innerHTML="This week: <b>"+tcN+"</b> missing time &nbsp;&middot;&nbsp; <b>"+logN+"</b> behind on logs &nbsp;&middot;&nbsp; <b>"+lookN+"</b> behind on look-aheads"; }
+  if(tcN+logN+lookN+shopN===0){ hl.className="headline ok"; hl.textContent="\u2713 All clear this week — nothing missing."; }
+  else { hl.className="headline bad"; hl.innerHTML="This week: <b>"+tcN+"</b> missing time &nbsp;&middot;&nbsp; <b>"+logN+"</b> behind on logs &nbsp;&middot;&nbsp; <b>"+lookN+"</b> behind on look-aheads"+(shopN?" &nbsp;&middot;&nbsp; <b>"+shopN+"</b> behind on shop logs":""); }
   hl.style.display="block";
   var t=LOADED.at?LOADED.at.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}):"";
   var dl=E("dataline"); dl.textContent="Loaded "+LOADED.logs+" logs, "+LOADED.tc+" timecard entries, "+LOADED.look+" look-aheads \u00b7 as of "+t; dl.style.display="block";
@@ -397,6 +446,8 @@ function buildNudge(){
   var lk=Object.keys(RESULTS.log);
   if(!lk.length) L.push("  (none)");
   else lk.sort(function(a,b){return RESULTS.log[b].length-RESULTS.log[a].length;}).forEach(function(fe){ L.push("  - "+(NAMES[fe]||fe)+" ("+RESULTS.log[fe].length+")"); });
+  var sk=Object.keys(RESULTS.shop||{});
+  if(sk.length){ L.push(""); L.push("BEHIND ON SHOP DAILY LOGS:"); sk.forEach(function(fe){ L.push("  - "+(SHOP_NAMES[fe]||fe)+" ("+RESULTS.shop[fe].length+")"); }); }
   L.push(""); L.push("BEHIND ON 2-WEEK LOOK-AHEADS:");
   var kk=Object.keys(RESULTS.look);
   if(!kk.length) L.push("  (none)");
