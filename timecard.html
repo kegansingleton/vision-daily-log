@@ -67,6 +67,7 @@ select{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns=
 .msg.err{background:#fde8e8;color:#b91c1c;display:block}
 .load{text-align:center;color:var(--mut);padding:30px;font-size:14px}
 .req{color:var(--vm)}
+.svcnote{background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:13.5px;line-height:1.4}
 </style>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -114,6 +115,7 @@ select{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns=
 
     <div class="card">
       <h2><span class="n">3</span> Time entries</h2>
+      <div id="svcBox"></div>
       <div id="entries"></div>
       <button class="btn btn-ghost" id="addEntry">+ Add time entry</button>
       <div class="hint">Add a line for each job/phase/line the crew worked, then check who it applies to. Same job for 3 guys = one line, check all 3.</div>
@@ -134,6 +136,7 @@ select{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns=
 
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
 <script src="/draft.js"></script>
+<script src="/prefill.js"></script>
 <script>
 /* ============ CONFIG ============ */
 var SITE_ID="visionmech.sharepoint.com,ccfe4256-b2bf-4a3b-8e37-50f8021bb3b2,acce7714-1643-4364-86e0-8641745e0281";
@@ -250,6 +253,8 @@ function initUI(){
   document.getElementById("crewSearch").oninput=renderCrew;
   document.getElementById("addEntry").onclick=function(){addEntry();renderEntries();renderSummary();};
   document.getElementById("submitBtn").onclick=submit;
+  document.getElementById("workDate").addEventListener("change",function(){ checkService(); });
+  setTimeout(checkService,900);
 }
 function renderCrew(){
   var q=(document.getElementById("crewSearch").value||"").toLowerCase();
@@ -335,6 +340,52 @@ function renderSummary(){
   if(crew.length===0){el.innerHTML='<span class="hint">Add crew and entries to see totals.</span>';return;}
   var rows=crew.map(function(c){var h=tot[c.num]||0;var bad=((h===0&&!mark[c.num])||h>16);return '<tr class="'+(bad?"bad":"")+'"><td>'+c.name+'</td><td>'+(h?h+" hrs":(mark[c.num]?"":"—"))+(mark[c.num]?' <span style="color:#1d4ed8;font-weight:800">'+mark[c.num]+'</span>':'')+(ot[c.num]?' <span style="color:#b45309;font-weight:800">('+ot[c.num]+' OT)</span>':'')+'</td></tr>';}).join("");
   el.innerHTML='<table>'+rows+'</table><div class="hint">Flagged red = no hours (and not marked sick, vacation or holiday) or over 16. Double-check before submitting.</div>';
+}
+
+
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+/* ============ SERVICE REPORTS -> TIME (auto-fill, always editable) ============ */
+var SVC_ROWS=[], SVC_DATE="", SVC_SIG="";
+function sigOf(){ return JSON.stringify(entries.map(function(e){return [e.job,e.phase,e.line,e.hours,e.ot,Object.keys(e.apply).sort()];})); }
+function pristine(){ return entries.every(function(en){ return !en.job&&!en.hours&&!Object.keys(en.apply).length; }); }
+function findEmp(name){ var n=String(name||"").trim().toLowerCase(); if(!n) return null;
+  var hit=REF.emp.filter(function(e){return String(e.EmployeeName||"").trim().toLowerCase()===n;})[0]; if(hit) return hit;
+  var p=n.split(/\s+/); if(p.length<2) return null;
+  return REF.emp.filter(function(e){ var q=String(e.EmployeeName||"").toLowerCase().split(/[\s,]+/).filter(Boolean); return q.indexOf(p[0])>-1&&q.indexOf(p[p.length-1])>-1; })[0]||null; }
+async function checkService(){
+  var d=document.getElementById("workDate").value; if(!d||!window.VMPrefill) return; SVC_DATE=d;
+  try{ var t=await getToken(); var rows=await VMPrefill.serviceReports(t,d,loginEmail); if(SVC_DATE!==d) return; SVC_ROWS=rows; }catch(e){ SVC_ROWS=[]; }
+  if(SVC_ROWS.length&&(pristine()||sigOf()===SVC_SIG)) applyService(); else drawSvc();
+}
+function applyService(){
+  var groups={}, order=[], miss=[], unknownJobs=[];
+  SVC_ROWS.forEach(function(r){
+    var job=String(r.JobNo||"").trim().toUpperCase(), jm=REF.map[job]; if(!jm){ if(job) unknownJobs.push(job); job=""; }
+    var ph=(jm&&r.PhaseCode&&jm.phases[r.PhaseCode])?r.PhaseCode:"";
+    var lab=[]; try{ lab=(JSON.parse(r.LineItems||"{}").labor)||[]; }catch(e){}
+    if(!lab.length){ if(parseFloat(r.LaborHours)) lab.push({tech:r.Technician,hrs:r.LaborHours,ot:false}); if(parseFloat(r.OvertimeHours)) lab.push({tech:r.Technician,hrs:r.OvertimeHours,ot:true}); }
+    lab.forEach(function(l){ var h=parseFloat(l.hrs)||0; if(h<=0) return; var emp=findEmp(l.tech); if(!emp){ if(l.tech) miss.push(l.tech); return; }
+      var num=emp.EmployeeNumber; crewSel[num]={num:num,name:emp.EmployeeName};
+      var k=job+"|"+ph+"|"+(l.ot?1:0)+"|"+h;
+      if(!groups[k]){ groups[k]={id:eid++,pay:"Regular",ot:!!l.ot,job:job,jobName:jm?jm.name:"",phase:ph,line:"",hours:String(h),apply:{}}; order.push(k); }
+      groups[k].apply[num]=true; });
+  });
+  if(!order.length){ drawSvc(); return; }
+  entries=order.map(function(k){return groups[k];});
+  saveCrew(); renderCrew(); renderChips(); renderEntries(); renderSummary();
+  SVC_SIG=sigOf(); drawSvc(miss,unknownJobs);
+}
+function drawSvc(miss,unknownJobs){
+  var box=document.getElementById("svcBox"); if(!box) return;
+  if(!SVC_ROWS.length){ box.innerHTML=""; return; }
+  var applied=sigOf()===SVC_SIG;
+  var list=SVC_ROWS.map(function(r){ var h=(parseFloat(r.LaborHours)||0)+(parseFloat(r.OvertimeHours)||0); return esc((r.JobName||r.JobNo||"?")+(r.JobNo&&r.JobName?" · "+r.JobNo:""))+" — "+h+" hrs"; }).join("<br>");
+  var h='<div class="svcnote"><b>&#128295; You have '+SVC_ROWS.length+' service report'+(SVC_ROWS.length>1?"s":"")+' for this day</b><div style="margin:4px 0 6px">'+list+'</div>'+
+    (applied?'<div>Time below was filled in from them. Pick the phase/line where it’s blank and change anything that’s off.</div>':'<button type="button" class="btn btn-ghost" id="svcUse" style="margin-top:4px">Fill my time from these reports</button>');
+  if(miss&&miss.length) h+='<div style="color:#b45309;margin-top:4px">Couldn’t match: '+esc(miss.join(", "))+' — add them in step 2.</div>';
+  if(unknownJobs&&unknownJobs.length) h+='<div style="color:#b45309;margin-top:4px">Not on the job list: '+esc(unknownJobs.join(", "))+' — pick the job by hand.</div>';
+  box.innerHTML=h+'</div>';
+  var b=document.getElementById("svcUse"); if(b) b.onclick=function(){ if(!pristine()&&!confirm("Replace the time entries below with what's on your service reports?")) return; applyService(); };
 }
 
 /* ============ SUBMIT ============ */

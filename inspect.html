@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#7f1d1d">
+<title>Vision Mechanical — Equipment &amp; Truck Inspection</title>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/vmform.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/favicon-32.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vision">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+</head>
+<body>
+<script>
+/* Daily equipment inspection (S units: telehandlers, scissor lifts, forklifts, crane, mini excavator)
+   and DOT driver vehicle inspection reports (DVIR) for box / flatbed trucks and the semi.
+   Units come from the Fleet list. Any defect makes the flow email the report — no tag-out. */
+var EQUIP_RE=/lift|telehandler|crane|excavator/i, DVIR_RE=/box|flatbed|semi|tractor/i;
+var UNITS=[];
+var LISTS={
+  "Telehandler":["Engine oil, hydraulic oil, coolant and fuel levels","No fluid leaks under the machine","Tires, wheels and lug nuts","Forks / attachment and locking pins","Boom, wear pads, hoses and chains","Brakes and parking brake","Steering","Horn, backup alarm and lights","Seat belt and ROPS / FOPS cab","Load chart and decals readable","Outriggers / stabilizers (if equipped)","Frame-level indicator","Controls return to neutral","Fire extinguisher (if equipped)","Mirrors and glass"],
+  "Scissor lift":["Battery charge, cables and charger","Hydraulic oil level, no leaks","Tires and wheels","Guardrails, entry gate and toe boards","Platform and extension deck lock","Lanyard anchor points","Emergency stop — platform and ground","Emergency lowering works","Tilt alarm and pothole protection","Motion alarm / horn","Platform and ground controls work","Brakes hold","Operator's manual and decals on board","Scissor arms, pins and safety prop"],
+  "Forklift":["Engine oil, hydraulic oil, coolant levels","Fuel level / LP tank secure, valve and hose OK","No fluid leaks","Tires","Forks (no cracks or heel wear), carriage and backrest","Mast, chains and lift cylinders","Hydraulic hoses","Brakes and parking brake","Steering","Horn, lights and backup alarm","Seat belt and overhead guard","Data plate / capacity readable","Lift, tilt and side-shift controls","Fire extinguisher (if equipped)"],
+  "Crane":["Engine oil, hydraulic oil, coolant and fuel levels","No hydraulic leaks","Tires and wheels","Outriggers, beams and pads","Boom sections, wear pads and pins","Sheaves and wire rope (no kinks, broken wires, birdcaging)","Hook, safety latch and swivel","Load moment indicator (LMI) works","Anti-two-block works","Swing brake / house lock","Brakes and parking brake","Steering","Horn, lights, backup and swing alarms","Load charts in cab","Fire extinguisher","Annual crane inspection current"],
+  "Mini excavator":["Engine oil, hydraulic oil, coolant and fuel levels","No hydraulic leaks","Tracks, rollers and idlers","Bucket, teeth, pins and quick coupler","Boom, arm and cylinders","Hydraulic hoses","Blade","Seat belt and ROPS / canopy","Safety lock lever and controls","Horn, travel alarm and lights","Swing brake","Fire extinguisher (if equipped)","Utility locates (811) done if digging"],
+  "DVIR":["Service brakes (incl. trailer brake connections)","Parking brake","Air pressure / air leaks (if air brakes)","Steering","Lights, reflectors and turn signals","Tires (tread, pressure, damage)","Wheels, rims and lug nuts","Horn","Windshield and wipers","Mirrors","Coupling devices / hitch / safety chains","Fluid levels and no leaks","Cargo securement, straps and chains","Emergency equipment (extinguisher, triangles)","Registration, insurance and medical card in cab"]
+};
+function unitOf(v){ return UNITS.filter(function(u){ return u.unit===v.unit; })[0]||null; }
+function listKey(v){ if(v.kind==="Truck (DVIR)") return "DVIR"; var u=unitOf(v); if(!u) return ""; var t=u.type.toLowerCase();
+  if(/tele/.test(t)) return "Telehandler"; if(/scissor/.test(t)) return "Scissor lift"; if(/crane/.test(t)) return "Crane"; if(/excavator/.test(t)) return "Mini excavator"; if(/fork|lift/.test(t)) return "Forklift"; return "Forklift"; }
+var isDvir=function(v){ return v.kind==="Truck (DVIR)"; };
+
+VMForm.start({
+  name:"Equipment & Truck Inspection", listName:"Equipment Inspections", photoRoot:"Equipment Inspection Photos", draftKey:"vm_inspect_draft_v1",
+  intro:"Daily check on lifts, forklifts, telehandlers, the crane and excavator — and DOT pre/post-trip on the box trucks and semi.",
+  submitLabel:"Submit inspection", dateField:"idate",
+  title:function(v){ return (v.idate||"")+" | "+(v.unit||"")+" | "+(isDvir(v)?("DVIR "+(v.trip||"")):"Daily inspection")+" | "+(v.inspector||""); },
+  reportTitle:function(v){ var u=unitOf(v); return (isDvir(v)?"Driver Vehicle Inspection Report ("+(v.trip||"")+")":"Daily Equipment Inspection")+" — "+(v.unit||"")+(u&&u.ymm?" · "+u.ymm:""); },
+  banner:function(v,ctx){ var d=ctx.defects(); if(!d.length) return {text:"No defects found."}; return {crit:true,text:d.length+" defect"+(d.length>1?"s":"")+" — "+(v.safe==="Yes"?"inspector says it is still safe to operate":"NOT safe to operate")}; },
+  photoName:function(v){ return v.unit||""; },
+  doneText:function(v,ctx){ var d=ctx.defects(); return d.length?"Submitted. The defects were emailed to the office.":"Submitted — no defects. Thanks for checking it."; },
+  sections:[
+    {title:"What are you inspecting?",fields:[
+      {id:"kind",type:"seg",label:"Type",req:true,options:["Equipment","Truck (DVIR)"],col:"InspectionKind",def:function(){ return /dvir/i.test(location.search)?"Truck (DVIR)":"Equipment"; }},
+      {id:"unit",type:"select",label:"Unit",req:true,col:"Unit",dep:["kind"],options:function(v){ return UNITS.filter(function(u){ return isDvir(v)?u.dvir:u.equip; }).map(function(u){ return {v:u.unit,t:u.unit+" — "+(u.ymm||u.type)+(u.oos?" (out of service)":"")}; }); }},
+      {id:"trip",type:"seg",label:"Pre-trip or post-trip?",req:true,options:["Pre-trip","Post-trip"],col:"TripType",showIf:isDvir},
+      {id:"idate",type:"date",label:"Date",req:true,col:"InspectionDate",sp:"date",half:true},
+      {id:"meter",type:"num",label:"Hour meter",ph:"e.g. 2450",col:"HourMeter",showIf:function(v){ return !isDvir(v); },half:true},
+      {id:"odo",type:"num",label:"Odometer",req:true,ph:"Miles",col:"Odometer",showIf:isDvir,half:true},
+      {id:"inspector",type:"text",label:"Inspected by",req:true,list:"vfPeople",col:"Inspector",def:function(v,c){ return c.myName; }},
+      {id:"job",type:"text",label:"Job / location",list:"vfJobs",ph:"Job # or Shop",col:"JobNo",showIf:function(v){ return !isDvir(v); }},
+      {id:"trailer",type:"text",label:"Trailer # (if pulling one)",col:"Trailer",showIf:isDvir},
+      {id:"prior",type:"seg",label:"Defects on the last report fixed?",options:["Yes","No","None reported"],col:"PriorDefectsCorrected",showIf:function(v){ return isDvir(v)&&v.trip==="Pre-trip"; },help:"DOT: the driver confirms the last report's defects were repaired before driving."}
+    ]},
+    {title:"Checklist",desc:"Tap OK, Defect or N/A on every item. A defect needs a short note.",fields:[
+      {id:"checks",type:"checks",dep:["unit","kind"],col:"Checklist",sp:"note",empty:"Pick the unit above to load its checklist.",items:function(v){ return LISTS[listKey(v)]||[]; }}
+    ]},
+    {title:"Result & sign-off",fields:[
+      {id:"safe",type:"seg",label:"Safe to operate?",req:true,options:["Yes","No"],col:"SafeToOperate"},
+      {id:"notes",type:"textarea",label:"Notes",ph:"Anything else the office should know",col:"Notes",sp:"note"},
+      {id:"photos",type:"photos",label:"Photos (defects, damage, gauges)"},
+      {id:"sig",type:"text",label:"Type your name to sign",req:true,col:"Signature",def:function(v,c){ return c.myName; }}
+    ]}
+  ],
+  validate:function(v,ctx){ var d=ctx.defects(), m=[]; if(isDvir(v)&&v.prior==="No"&&v.safe==="Yes") m.push("the last report's defects aren't fixed — answer “Safe to operate?” No, or have them repaired first"); return m; },
+  build:function(v){ var u=unitOf(v); return {UnitType:u?u.type:"",YearMakeModel:u?u.ymm:""}; },
+  load:async function(ctx){
+    var id=await ctx.named("Fleet"); if(!id) return;
+    var rows=await ctx.pullAll(id,"Title,UnitType,YearMakeModel,OutOfService,Archived");
+    UNITS=rows.filter(function(f){ return !ctx.yes(f.Archived)&&f.Title; }).map(function(f){ var t=String(f.UnitType||""); return {unit:String(f.Title).trim(),type:t,ymm:String(f.YearMakeModel||"").trim(),oos:ctx.yes(f.OutOfService),equip:EQUIP_RE.test(t),dvir:DVIR_RE.test(t)&&!EQUIP_RE.test(t)}; })
+      .filter(function(u){ return u.equip||u.dvir; }).sort(function(a,b){ return a.unit.localeCompare(b.unit,undefined,{numeric:true}); });
+    ctx.rerender("unit"); ctx.rerender("checks");
+  },
+  onChange:function(id,v,ctx){ if(id==="kind"&&v.unit&&!UNITS.some(function(u){ return u.unit===v.unit&&(isDvir(v)?u.dvir:u.equip); })){ v.unit=""; ctx.rerender("unit"); ctx.rerender("checks"); } }
+});
+</script>
+<script src="/feedback.js" defer></script>
+</body>
+</html>

@@ -116,7 +116,8 @@
     var MAP={"/servicereport.html":["workDate"],"/timecard.html":["workDate"],"/pretask.html":["pdate"],"/tmticket.html":["wdate"],"/closecall.html":["ccDate"],
       "/expense.html":["fdate"],"/incident.html":["iDate"],"/pmvisit.html":["vDate"],"/pressuretest.html":["testDate"],"/shopbillout.html":["bdate"],"/shoplog.html":["ldate"],
       "/shopproduction.html":["rundate"],"/startupreport.html":["date"],"/toolbox.html":["sDate"],"/training.html":["tDate"],"/transmittal.html":["tDate"],"/writeup.html":["dt"],
-      "/index.html":["@wizard"],"/bechtel.html":["rDate"],"/vehicle.html":["fdate"]};
+      "/index.html":["@wizard"],"/bechtel.html":["rDate"],"/vehicle.html":["fdate"],
+      "/inspect.html":["f_idate"],"/weldlog.html":["f_wdate"],"/firestop.html":["f_fdate"],"/returns.html":["f_rdate"]};
     var ids=MAP[P]; if(!ids) return;
     var DESC=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value");
     function pad(n){ return (n<10?"0":"")+n; }

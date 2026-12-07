@@ -59,9 +59,11 @@ textarea{min-height:80px;resize:vertical}
 .gate h1{font-size:22px;margin:0 0 6px}.gate p{opacity:.9;font-size:14px;margin:0 0 20px}
 .gate button{background:#fff;color:var(--vm2);border:none;border-radius:10px;padding:13px 22px;font-size:15px;font-weight:700;cursor:pointer}
 @media(max-width:480px){.crew{grid-template-columns:1fr}}
+.crewnote{background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;border-radius:10px;padding:8px 11px;margin:8px 0 4px;font-size:13px;line-height:1.4}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
 <script src="/draft.js"></script>
+<script src="/prefill.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/favicon-32.png">
@@ -121,6 +123,7 @@ textarea{min-height:80px;resize:vertical}
     <h2><span class="n">5</span>Crew sign-on</h2>
     <div class="desc">Check everyone who reviewed this plan. Each person checked confirms they understand the hazards and controls.</div>
     <input type="text" id="crewSearch" class="search" placeholder="Search crew…">
+    <div class="crewnote" id="crewNote" style="display:none"></div>
     <div class="crew" id="crew"></div>
     <label>Subs / visitors (names, company)</label><input type="text" id="others" placeholder="e.g. Joe Smith (ABC Electric)">
     <div class="stop">&#9995; Anyone can stop work. If conditions change or something isn't safe, stop and re-plan.</div>
@@ -221,7 +224,19 @@ function afterLogin(a){
 async function pullAll(listId,select){ var t=await getToken(), url=GRAPH+listId+"/items?$expand=fields($select="+select+")&$top=999", out=[]; while(url){ var j=await fetch(url,{headers:{Authorization:"Bearer "+t}}).then(function(r){return r.json();}); if(j.error) throw new Error(j.error.message); (j.value||[]).forEach(function(it){ if(it.fields) out.push(it.fields); }); url=j["@odata.nextLink"]||null; } return out; }
 function loadJobs(){ pullAll(JOBTASKS,"JobNo,JobName,Active").then(function(rows){ var seen={},arr=[]; rows.forEach(function(f){ if((f.Active||"Yes")==="No") return; var jn=(f.JobNo||"").trim(); if(!jn||seen[jn]) return; seen[jn]=1; arr.push(jn+" "+(f.JobName||"").trim()); });
   arr.sort(function(a,b){var x=a.slice(a.indexOf(" ")+1).toLowerCase(),y=b.slice(b.indexOf(" ")+1).toLowerCase();return x.localeCompare(y)||a.localeCompare(b);}); E("joblist").innerHTML=arr.map(function(s){return '<option value="'+esc(s)+'">';}).join(""); }).catch(function(){}); }
-function loadCrew(){ pullAll(EMP,"EmployeeName,EmployeeNumber,Active,OfficeStaff").then(function(rows){ EMPS=rows.filter(function(f){return (f.Active||"Yes")!=="No"&&f.EmployeeName;}).map(function(f){return f.EmployeeName.trim();}).sort(function(a,b){return a.localeCompare(b);}); renderCrew(); }).catch(function(){ E("crew").innerHTML='<div class="desc">Could not load the crew list.</div>'; }); }
+function loadCrew(){ pullAll(EMP,"EmployeeName,EmployeeNumber,Active,OfficeStaff").then(function(rows){ EMPS=rows.filter(function(f){return (f.Active||"Yes")!=="No"&&f.EmployeeName;}).map(function(f){return f.EmployeeName.trim();}).sort(function(a,b){return a.localeCompare(b);}); renderCrew(); crewPrefill(); }).catch(function(){ E("crew").innerHTML='<div class="desc">Could not load the crew list.</div>'; }); }
+/* check the crew from this foreman's most recent timecard — tap anyone who isn't here to uncheck */
+async function crewPrefill(){
+  if(!window.VMPrefill||Object.keys(ST.crew).length) return;
+  try{ var r=await VMPrefill.recentCrew(await getToken(),loginEmail,14); if(Object.keys(ST.crew).length) return;
+    var have={}; EMPS.forEach(function(n){ have[n.toLowerCase()]=n; });
+    var t=new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}), n=0;
+    r.lastCrew.forEach(function(x){ var k=have[x.toLowerCase()]; if(k){ ST.crew[k]=t; n++; } });
+    if(!n) return; renderCrew(); saveDraft();
+    var p=r.lastDay.split("-"); E("crewNote").innerHTML="&#9989; Checked "+n+" from your last timecard ("+(+p[1])+"/"+(+p[2])+"). Uncheck anyone who isn’t here, add anyone new.";
+    E("crewNote").style.display="block";
+  }catch(e){}
+}
 async function findList(){
   try{ var t=await getToken(); var j=await fetch(SITEURL+"/lists?$select=id,displayName&$top=999",{headers:{Authorization:"Bearer "+t}}).then(function(r){return r.json();});
     var L=(j.value||[]).filter(function(l){return (l.displayName||"").toLowerCase()===LIST_NAME.toLowerCase();})[0];

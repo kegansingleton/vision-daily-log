@@ -64,10 +64,12 @@ textarea{min-height:90px;resize:vertical}
 .gate h1{font-size:22px;margin:0 0 6px}.gate p{opacity:.9;font-size:14px;margin:0 0 20px}
 .gate button{background:#fff;color:var(--vm2);border:none;border-radius:10px;padding:13px 22px;font-size:15px;font-weight:700;cursor:pointer}
 @media(max-width:560px){.lab{grid-template-columns:1fr auto}.lab .who{grid-column:1/-1}}
+.tcnote{background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;border-radius:10px;padding:8px 11px;margin:6px 0 8px;font-size:13px;line-height:1.4}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
 <script src="/report.js"></script>
 <script src="/draft.js"></script>
+<script src="/prefill.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/favicon-32.png">
@@ -109,6 +111,7 @@ textarea{min-height:90px;resize:vertical}
   <div class="card">
     <h2><span class="n">4</span>Labor</h2>
     <div class="desc">One line per technician. Tap OT if those hours are overtime (use two lines for someone with both).</div>
+    <div id="tcNote" class="tcnote" style="display:none"></div>
     <div id="labor"></div>
     <button class="btn btn-ghost" id="addLabor">+ Add technician</button>
     <div class="tot"><span>Regular hours</span><span id="totReg">0</span></div>
@@ -304,6 +307,33 @@ async function submitReport(){
   }catch(e){btn.disabled=false;msg.className="msg err";msg.textContent="Could not submit yet ("+(e.message||e)+"). Your entries are saved — move to better signal and tap Submit again.";}
 }
 
+
+/* ===== timecard -> labor (auto-fill, always editable) ===== */
+var TC_SIG="", TC_KEY="", ME_NAME="";
+function labSig(){ return JSON.stringify(LAB.map(function(r){return [r.tech,String(r.hrs),!!r.ot];})); }
+function labPristine(){ return LAB.every(function(r){ return !String(r.hrs||"").trim(); }); }
+var tcTimer=null; function tcAuto(){ clearTimeout(tcTimer); tcTimer=setTimeout(tcAutoNow,350); }
+async function tcAutoNow(){
+  if(!window.VMPrefill) return; var d=E("workDate").value, job=VMPrefill.jobOf(E("jobNo").value); if(!d||!job) return;
+  var key=d+"|"+job; if(key===TC_KEY) return; TC_KEY=key;
+  var rows; try{ rows=await VMPrefill.timecards(await getToken(),d); }catch(e){ TC_KEY=""; return; }
+  if(TC_KEY!==key) return;
+  var em=loginEmail.toLowerCase(), me=ME_NAME.toLowerCase();
+  var onJob=rows.filter(function(f){ return VMPrefill.jobOf(f.JobNo)===job&&(f.PayType||"Regular")==="Regular"; });
+  var mine=onJob.filter(function(f){ return String(f.ForemanEmail||"").toLowerCase()===em||(me&&String(f.EmployeeName||"").trim().toLowerCase()===me); });
+  var note=E("tcNote");
+  if(!mine.length){ note.style.display="none"; return; }
+  var by={}, order=[];
+  mine.forEach(function(f){ var n=String(f.EmployeeName||"").trim()||"?", ot=VMPrefill.yes(f.Overtime), k=n+"|"+(ot?1:0); if(!by[k]){ by[k]={tech:n,hrs:0,ot:ot}; order.push(k);} by[k].hrs+=parseFloat(f.Hours)||0; });
+  var lab=order.map(function(k){ var r=by[k]; return {tech:r.tech,hrs:String(r2(r.hrs)),ot:r.ot}; });
+  var tot=lab.reduce(function(a,r){return a+num(r.hrs);},0);
+  if(labPristine()||labSig()===TC_SIG){ LAB=lab; renderLabor(); saveDraft(); TC_SIG=labSig();
+    note.innerHTML="&#9201; Filled in from your timecard for this job ("+r2(tot)+" hrs). Change anything that’s off."; }
+  else { note.innerHTML="&#9201; Your timecard shows "+r2(tot)+" hrs on this job today. <button type=\"button\" id=\"tcUse\" class=\"btn btn-ghost\" style=\"padding:4px 10px;margin-left:6px\">Use it</button>";
+    E("tcUse").onclick=function(){ LAB=lab; renderLabor(); saveDraft(); TC_SIG=labSig(); note.innerHTML="&#9201; Filled in from your timecard for this job ("+r2(tot)+" hrs). Change anything that’s off."; }; }
+  note.style.display="block";
+}
+
 /* ===== drafts ===== */
 var FIELDS=["workDate","jobNo","phase","jobName","status","tech","reason","work","mfr","model","serial","beltSize","beltType","beltQty","sig"];
 function saveDraft(){try{var d={LAB:LAB,MAT:MAT,REF:REF,FLT:FLT,ts:Date.now()};FIELDS.forEach(function(id){d[id]=E(id).value;});localStorage.setItem(DRAFT_KEY,JSON.stringify(d));}catch(e){}}
@@ -321,6 +351,7 @@ function showApp(acct){
   renderLabor();renderMats();renderRefs();renderFlts();
   FIELDS.forEach(function(id){E(id).addEventListener("input",function(){E(id).classList.remove("bad");saveDraft();});E(id).addEventListener("change",function(){E(id).classList.remove("bad");saveDraft();});});
   loadJobPicks();loadTechs();loadCols();
+  ME_NAME=me; ["workDate","jobNo"].forEach(function(id){ E(id).addEventListener("change",tcAuto); }); E("jobNo").addEventListener("input",tcAuto); E("jobPick").addEventListener("change",tcAuto); setTimeout(tcAuto,800);
 }
 E("addLabor").onclick=function(){LAB.push({tech:"",hrs:"",ot:false});renderLabor();saveDraft();};
 E("addMat").onclick=function(){MAT.push({item:"",qty:"",src:"Van stock",po:""});renderMats();saveDraft();};

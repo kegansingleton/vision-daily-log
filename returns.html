@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#7f1d1d">
+<title>Vision Mechanical — Material Return</title>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/vmform.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/favicon-32.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vision">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+</head>
+<body>
+<datalist id="olitems"></datalist><datalist id="olven"></datalist>
+<script>
+/* Material returns: job leftovers back to the shop, or back to a vendor for credit.
+   Items for the job are suggested from the Order Log so names match what was bought. */
+var OL=null, OL_ROWS={}, LAST_JOB="";
+async function jobItems(ctx){
+  var j=String(ctx.V.job||"").trim().split(/\s+/)[0].toUpperCase(); if(!j||j.length<5||j===LAST_JOB) return; LAST_JOB=j;
+  try{ OL=OL||await ctx.named("Order Log"); if(!OL) return;
+    var rows=OL_ROWS[j]||(OL_ROWS[j]=await ctx.pullAll(OL,"Title,Vendor,PONumber,JobNo,QtyReceived","fields/JobNo eq '"+j.replace(/'/g,"''")+"'"));
+    var it={}, ven={}; rows.forEach(function(r){ if(r.Title) it[String(r.Title).trim()]=r; if(r.Vendor) ven[String(r.Vendor).trim()]=1; });
+    ctx.E("olitems").innerHTML=Object.keys(it).sort().map(function(t){ var r=it[t]; return '<option value="'+VMForm.esc(t)+'">'+VMForm.esc([r.Vendor,r.PONumber?("PO "+r.PONumber):""].filter(Boolean).join(" · "))+'</option>'; }).join("");
+    ctx.E("olven").innerHTML=Object.keys(ven).sort().map(function(t){ return '<option value="'+VMForm.esc(t)+'">'; }).join("");
+  }catch(e){}
+}
+VMForm.start({
+  name:"Material Return", listName:"Material Returns", photoRoot:"Material Return Photos", draftKey:"vm_returns_draft_v1",
+  intro:"Send leftover or wrong material back to the shop or to the vendor for credit — so it gets credited to the job.",
+  submitLabel:"Submit material return", dateField:"rdate",
+  title:function(v){ return (v.rdate||"")+" | "+(v.job||"")+" | to "+(v.to==="Vendor (for credit)"?(v.vendor||"vendor"):"Shop")+" | "+((v.items||[]).length)+" items"; },
+  reportTitle:function(v){ return "Material Return — "+(v.job||"")+" → "+(v.to==="Vendor (for credit)"?(v.vendor||"Vendor"):"Shop stock"); },
+  photoName:function(v){ return (v.job||"").split(" ")[0]; },
+  doneText:function(v){ return v.to==="Vendor (for credit)"?"Submitted. Get the vendor's return / credit slip and send a photo to the office.":"Submitted. Shop has the list."; },
+  sections:[
+    {title:"From / to",fields:[
+      {id:"rdate",type:"date",label:"Date",req:true,col:"ReturnDate",sp:"date",half:true},
+      {id:"by",type:"text",label:"Returned by",req:true,list:"vfPeople",col:"ReturnedBy",half:true,def:function(v,c){ return c.myName; }},
+      {id:"job",type:"text",label:"From job",req:true,list:"vfJobs",col:"JobNo"},
+      {id:"to",type:"seg",label:"Going to",req:true,options:["Shop stock","Vendor (for credit)"],col:"ReturnTo"},
+      {id:"vendor",type:"text",label:"Vendor",req:true,list:"olven",col:"Vendor",showIf:function(v){ return v.to==="Vendor (for credit)"; },half:true},
+      {id:"po",type:"text",label:"Original PO #",col:"PONumber",showIf:function(v){ return v.to==="Vendor (for credit)"; },half:true},
+      {id:"ra",type:"text",label:"Vendor return / RA #",ph:"If they gave you one",col:"RANumber",showIf:function(v){ return v.to==="Vendor (for credit)"; }}
+    ]},
+    {title:"Items",desc:"Start typing — items bought for this job show up from the Order Log.",fields:[
+      {id:"items",type:"rows",rowLabel:"Item",req:true,col:"Items",sp:"note",cols:[
+        {id:"item",label:"Item",req:true,list:"olitems",wide:true,ph:"e.g. 2\" COP 90 PROPRESS"},
+        {id:"qty",label:"Qty",type:"num",req:true,ph:"10"},
+        {id:"uom",label:"Unit",type:"select",options:["EA","FT","STICK","BOX","ROLL","GAL","LOT"],carry:true},
+        {id:"cond",label:"Condition",type:"select",options:["New / unopened","Good — reusable","Damaged"],carry:true},
+        {id:"why",label:"Reason",type:"select",options:["Overage / job done","Wrong item","Damaged / defective","Ordered twice","Change in scope"],carry:true}
+      ]},
+      {id:"photos",type:"photos",label:"Photos (the material, and any return slip)"},
+      {id:"notes",type:"textarea",label:"Notes",col:"Notes",sp:"note"}
+    ]}
+  ],
+  build:function(v){ var n=0; (v.items||[]).forEach(function(r){ n+=parseFloat(r.qty)||0; }); return {ItemCount:(v.items||[]).length,Status:v.to==="Vendor (for credit)"?"Awaiting credit":"Returned to shop",HasDefects:"No",Defects:""}; },
+  onChange:function(id,v,ctx){ if(id==="job") jobItems(ctx); },
+  load:async function(ctx){ jobItems(ctx); }
+});
+</script>
+<script src="/feedback.js" defer></script>
+</body>
+</html>

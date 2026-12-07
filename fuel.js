@@ -32,12 +32,14 @@
   function modelLabel(make,model){ var b=modelBase(model), nm=String(model||"");
     var m=/^(F-\d{3}|E-\d{3}|Silverado \d{4}|Sierra \d{4}|\d{4})/i.exec(nm); return (make?make+" ":"")+(m?m[1]:(nm||"(model not set)")); }
 
+  /* lifts, forklifts, telehandlers, cranes, excavators and trailers are on the Fleet list but don't get fuel reports */
+  function isEquip(t){ return /lift|telehandler|crane|excavator|trailer/i.test(String(t||"")); }
   function analyze(reports, fleet, opt){
     opt=opt||{}; var today=opt.today||iso(new Date()), win=opt.days||90, miss=opt.missingDays||MISSING_DAYS, alarmDays=opt.alarmDays||14;
     var from=iso(new Date(Date.now()-win*864e5));
     var T={};
     function truck(v){ var k=vkey(v); if(!k) return null; return T[k]||(T[k]={key:k,unit:String(v).trim(),plate:"",driver:"",assigned:"",type:"",year:"",make:"",model:"",inFleet:false,active:true,reps:[]}); }
-    (fleet||[]).forEach(function(f){ var t=truck(f.Title); if(!t) return; var y=parseYMM(f.YearMakeModel);
+    (fleet||[]).forEach(function(f){ if(isEquip(f.UnitType)) return; var t=truck(f.Title); if(!t) return; var y=parseYMM(f.YearMakeModel);
       t.unit=String(f.Title).trim(); t.inFleet=true; t.archived=yes(f.Archived); t.active=!yes(f.OutOfService)&&!t.archived; t.plate=f.Plate||""; t.fleetOil=n(f.OilDueMiles); t.assigned=String(f.AssignedTo||"").trim(); t.type=f.UnitType||""; t.year=y.year; t.make=y.make; t.model=y.model; });
     var byPlate={}; Object.keys(T).forEach(function(k){ if(T[k].plate) byPlate[vkey(T[k].plate)]=T[k]; });
     (reports||[]).forEach(function(r){ var t=byPlate[vkey(r.Vehicle)]||truck(r.Vehicle); if(!t) return;

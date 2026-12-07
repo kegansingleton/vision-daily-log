@@ -84,10 +84,20 @@ border-bottom:1px solid var(--line);padding-bottom:5px;margin:0 0 8px}
 .ok{color:var(--good);font-weight:600;text-align:center;margin-top:10px;min-height:20px}
 .footer{text-align:center;font-size:11px;color:var(--muted);margin-top:26px;line-height:1.5}
 .hide{display:none!important}
+.autonote{font-size:12.5px;color:#1d4ed8;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:7px 10px;margin-top:10px;line-height:1.4}
+.autonote:empty{display:none}
+.dvhead{font-size:13px;font-weight:600;margin:14px 0 6px;color:var(--text)}
+.dvrow{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;background:#fff}
+.dvrow.dvdone{background:#f0fdf4;border-color:#bbf7d0}
+.dvtxt{flex:1;min-width:0;font-size:14px;line-height:1.3}.dvtxt span{display:block;font-size:12px;color:var(--muted)}.dvtxt em{color:#b45309;font-style:normal;font-weight:700}
+.dvact{display:flex;gap:6px;align-items:center}.dvact input{width:70px!important;padding:8px!important;font-size:15px!important}
+.dvact button{border:none;background:var(--good,#15803d);color:#fff;font-weight:700;border-radius:8px;padding:9px 12px;font-size:14px;cursor:pointer}
+.dvok{color:#15803d;font-weight:700;font-size:14px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
 <script src="/report.js"></script>
 <script src="/draft.js"></script>
+<script src="/prefill.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/favicon-32.png">
@@ -330,6 +340,7 @@ E('qhelp').textContent=q.help||'';
 E('qerr').textContent='';
 E('qinput').innerHTML=buildInput(q);
 wireInput(q);
+autoDecorate(q);
 E('backBtn').disabled = idx===0;
 E('nextBtn').textContent = (idx===total-1)?'Review':'Next';
 var spoken=q.label.replace(/[*]/g,'');
@@ -438,6 +449,7 @@ speak("This field is required.");
 return;
 }
 answers[q.id]=v;
+if(q.id==='date'||q.id==='project') autoFill();
 idx++;
 rebuildVisible();
 render();
@@ -619,6 +631,7 @@ if(restoreDraft()){ DRAFT_READY=true; loadDraft(readDraft()).then(function(){ id
 else if(window.VMDraft){ offerDraft(); }
 else { render(); }
 loadJobs();
+setTimeout(autoFill,400);
 }).catch(function(e){
 var g=E("authGate"); if(g) g.innerHTML="<div style='max-width:340px'>Sign-in problem:<br>"+String(e)+"<br><br>Please refresh the page.</div>";
 });
@@ -677,6 +690,72 @@ throw e;
 });
 }
 return tryOnce();
+}
+
+
+/* ---------- Auto-fill from today's timecards + the Order Log (everything stays editable) ---------- */
+var AUTO={}, AUTO_KEY="", AUTO_INFO=null, DELIV=null, DELIV_KEY="";
+function autoToken(){ var acct=msalInstance.getActiveAccount()||msalInstance.getAllAccounts()[0]; if(!acct) return Promise.reject(new Error("not signed in")); return msalInstance.acquireTokenSilent({scopes:[GRAPH_SCOPE],account:acct}).then(function(t){return t.accessToken;}).catch(function(){ if(RTOKEN) return RTOKEN; throw new Error("no token"); }); }
+function sameVal(a,b){ return JSON.stringify(a)===JSON.stringify(b); }
+function setAuto(id,v){ var cur=answers[id]; var blank=(cur===undefined||cur===null||cur===""||(Array.isArray(cur)&&!cur.length));
+  if(blank||(AUTO.hasOwnProperty(id)&&sameVal(cur,AUTO[id]))){ answers[id]=v; AUTO[id]=v; return true; } return false; }
+function autoFill(){
+  if(!window.VMPrefill||!answers.date||!answers.project) return;
+  var key=answers.date+"|"+answers.project; if(key===AUTO_KEY) return; AUTO_KEY=key;
+  var date=answers.date, job=answers.project;
+  autoToken().then(function(t){
+    VMPrefill.timecards(t,date).then(function(rows){
+      if(AUTO_KEY!==key) return;
+      var c=VMPrefill.crewFor(rows,job,loginEmail); AUTO_INFO=c;
+      if(!c.lines){ return; }
+      var cq=QUESTIONS.filter(function(x){return x.id==="crew";})[0];
+      if(cq){ var firsts={}; c.names.forEach(function(n){ firsts[n.split(/\s+/)[0].toLowerCase()]=1; });
+        cq.options=c.names.concat(CREW.filter(function(n){ return !firsts[n.toLowerCase()]; })); }
+      setAuto("crew",c.names.slice()); setAuto("crewCount",String(c.count)); setAuto("regHours",String(c.reg)); setAuto("otHours",String(c.ot));
+      var qi=visible[idx]; if(qi!=null&&QUESTIONS[qi]&&["crew","crewCount","regHours","otHours"].indexOf(QUESTIONS[qi].id)>-1) render();
+      saveDraft(false,true);
+    }).catch(function(){});
+    loadDeliveries(t,job,date,key);
+  }).catch(function(){ AUTO_KEY=""; });
+}
+function loadDeliveries(t,job,date,key){
+  DELIV=null; DELIV_KEY=key;
+  VMPrefill.openOrders(t,job,date).then(function(list){ if(DELIV_KEY!==key) return; DELIV=list;
+    var qi=visible[idx]; if(qi!=null&&QUESTIONS[qi]&&QUESTIONS[qi].id==="deliveries") render(); }).catch(function(){ DELIV=[]; });
+}
+function autoDecorate(q){
+  if(AUTO_INFO&&AUTO_INFO.lines&&["crew","crewCount","regHours","otHours"].indexOf(q.id)>-1){
+    var n=document.createElement("div"); n.className="autonote";
+    n.textContent=(AUTO.hasOwnProperty(q.id)&&sameVal(answers[q.id],AUTO[q.id]))
+      ? "Filled in from "+(AUTO_INFO.own?"your":"the")+" timecards for this job on this day ("+AUTO_INFO.count+" people, "+AUTO_INFO.reg+" reg / "+AUTO_INFO.ot+" OT hrs). Change it if it's not right."
+      : "Timecards for this job show "+AUTO_INFO.count+" people, "+AUTO_INFO.reg+" reg / "+AUTO_INFO.ot+" OT hrs.";
+    E('qinput').appendChild(n);
+  }
+  if(q.id==="deliveries"){ var box=document.createElement("div"); box.id="delivBox"; E('qinput').appendChild(box); drawDeliv(); }
+}
+function drawDeliv(){
+  var box=E("delivBox"); if(!box) return;
+  if(DELIV===null){ box.innerHTML=answers.project?'<div class="autonote">Checking the Order Log for this job…</div>':''; return; }
+  if(!DELIV.length){ box.innerHTML='<div class="autonote">Nothing open on the Order Log for this job right now.</div>'; return; }
+  var h='<div class="dvhead">Expected on this job (Order Log) — tap <b>Got it</b> for anything that showed up:</div>';
+  DELIV.forEach(function(l,i){
+    var left=Math.max(0,Math.round(((l.qo||0)-(l.qr||0))*100)/100), done=l.st==="Received";
+    var exp=l.exp?(+l.exp.slice(5,7))+"/"+(+l.exp.slice(8,10)):"no date", late=!done&&l.exp&&l.exp<answers.date;
+    h+='<div class="dvrow'+(done?' dvdone':'')+'"><div class="dvtxt"><b>'+esc(l.item||"(item)")+'</b><span>'+esc([l.vendor,l.po?("PO "+l.po):"",done?"received":(l.st==="Partial"?("partial — "+l.qr+" of "+l.qo+" in"):(l.qo+" ordered")),done?"":("due "+exp)].filter(Boolean).join(" · "))+(late?' <em>late</em>':'')+'</span></div>'+
+      (done?'<div class="dvok">&#10003; In</div>':'<div class="dvact"><input type="number" inputmode="decimal" min="0" step="any" value="'+left+'" data-dvq="'+i+'"><button type="button" data-dv="'+i+'">Got it</button></div>')+'</div>';
+  });
+  h+='<div class="autonote" id="dvMsg"></div>';
+  box.innerHTML=h;
+  box.querySelectorAll("[data-dv]").forEach(function(b){ b.onclick=function(){
+    var i=+b.getAttribute("data-dv"), l=DELIV[i], qty=parseFloat(box.querySelector('[data-dvq="'+i+'"]').value)||0, msg=E("dvMsg");
+    if(qty<=0){ msg.textContent="Enter how many came in."; return; }
+    b.disabled=true; b.textContent="Saving…";
+    autoToken().then(function(t){ return VMPrefill.receiveOrder(t,l,qty,loginEmail,answers.date,"JOBSITE"); }).then(function(){
+      var f=E('f'), line="Received "+qty+" "+(l.item||"")+(l.vendor?" from "+l.vendor:"")+(l.po?" (PO "+l.po+")":"");
+      if(f){ f.value=(f.value.trim()?f.value.trim()+"\n":"")+line; answers.deliveries=f.value; }
+      saveDraft(false,true); drawDeliv(); var m=E("dvMsg"); if(m) m.textContent="Marked received on the Order Log and added to your log.";
+    }).catch(function(e){ b.disabled=false; b.textContent="Got it"; msg.textContent="Couldn't update the Order Log ("+e.message+"). Type it in instead."; });
+  }; });
 }
 
 /* ---------- Load the live job list (same jobs the timecards use) ---------- */

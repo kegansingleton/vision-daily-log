@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#7f1d1d">
+<title>Vision Mechanical — Hot Work Permit</title>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/vmform.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/favicon-32.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vision">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+</head>
+<body>
+<script>
+/* Hot work permit: open it before welding / cutting / brazing / grinding, close it out after the fire watch.
+   Open permits show at the top so the close-out is one tap. */
+var PRE=["Combustibles moved 35 ft away or covered with fire blankets","Floor swept clean of debris","Wall / floor openings and cracks covered","Fire extinguisher (charged) at the work area","Sprinklers / fire alarm in service (or GC notified if impaired)","Smoke / heat detectors covered — GC / owner notified","Area above, below and behind the work checked","Flammable gases / vapors checked (meter if needed)","Cylinders secured upright, caps on when not in use","Hoses, torch and regulators inspected","Welding screens / shields up to protect others","Ventilation adequate for fumes"];
+var LIST_ID=null, OPEN=[];
+VMForm.start({
+  name:"Hot Work Permit", listName:"Hot Work Permits", photoRoot:"Hot Work Photos", draftKey:"vm_hotwork_draft_v1",
+  intro:"Open a permit before welding, cutting, brazing or grinding. Close it out after the fire watch.",
+  submitLabel:"Open hot work permit", dateField:"hdate",
+  title:function(v){ return (v.hdate||"")+" | "+(v.job||"")+" | "+(v.loc||"")+" | "+(v.issuer||""); },
+  reportTitle:function(v){ return "Hot Work Permit — "+(v.job||"")+" — "+(v.loc||""); },
+  banner:function(v,ctx){ var d=ctx.defects(); return d.length?{crit:true,text:"Precautions NOT met: "+d.length}:{text:"All precautions checked. Fire watch: "+(v.watch||"")+" for "+(v.watchMin||"")+" after work stops."}; },
+  photoName:function(v){ return (v.job||"").split(" ")[0]+" "+(v.loc||""); },
+  doneText:function(){ return "Permit is open. When the fire watch is done, come back here and tap Close out at the top."; },
+  sections:[
+    {title:"Work",fields:[
+      {id:"hdate",type:"date",label:"Date",req:true,col:"PermitDate",sp:"date",def:function(){ return VMForm.today(); },half:true},
+      {id:"start",type:"time",label:"Start time",req:true,col:"StartTime",def:function(){ return VMForm.ctx.nowTime(); },half:true},
+      {id:"job",type:"text",label:"Job",req:true,list:"vfJobs",col:"JobNo"},
+      {id:"loc",type:"text",label:"Exact location",req:true,ph:"Building, floor, room / grid",col:"Location"},
+      {id:"work",type:"chips",label:"Type of hot work",req:true,options:["Welding","Torch cutting","Brazing","Soldering","Grinding","Plasma cutting","Thawing pipe"],col:"WorkType"},
+      {id:"workers",type:"text",label:"People doing the hot work",req:true,list:"vfPeople",ph:"Names",col:"Workers",def:function(v,c){ return c.myName; }}
+    ]},
+    {title:"Precautions",desc:"Every item must be OK or N/A. If something can't be met, don't start — fix it or call your foreman.",fields:[
+      {id:"pre",type:"checks",col:"Precautions",sp:"note",items:PRE}
+    ]},
+    {title:"Fire watch & authorization",fields:[
+      {id:"watch",type:"text",label:"Fire watch",req:true,list:"vfPeople",ph:"Name",col:"FireWatch",half:true},
+      {id:"watchMin",type:"select",label:"Fire watch after work stops",req:true,options:["30 minutes","60 minutes","Other"],col:"FireWatchTime",def:"60 minutes",half:true},
+      {id:"ext",type:"select",label:"Extinguisher at the work",req:true,options:["ABC dry chem","CO2","Water can","Other"],col:"Extinguisher",def:"ABC dry chem"},
+      {id:"gc",type:"text",label:"GC / owner rep notified (name)",ph:"If the job requires it",col:"GCNotified"},
+      {id:"issuer",type:"text",label:"Permit issued by (foreman)",req:true,list:"vfPeople",col:"IssuedBy",def:function(v,c){ return c.myName; }},
+      {id:"photos",type:"photos",label:"Photo of the prepared area"},
+      {id:"sig",type:"confirm",req:true,text:"I checked the area myself and the precautions above are in place.",short:"Issuer confirmation",col:"IssuerConfirmed"}
+    ]}
+  ],
+  validate:function(v,ctx){ return ctx.defects().length?["precautions marked as a defect must be fixed before hot work can start"]:[]; },
+  build:function(v){ return {Status:"Open"}; },
+  afterSubmit:async function(v,ctx){ await loadOpen(ctx); },
+  panel:async function(ctx,el){ PANEL=el; await loadOpen(ctx); }
+});
+var PANEL=null;
+async function loadOpen(ctx){
+  if(!PANEL) return; LIST_ID=LIST_ID||await ctx.named("Hot Work Permits"); if(!LIST_ID){ PANEL.innerHTML=""; return; }
+  var from=VMForm.addDays(VMForm.today(),-3);
+  try{ OPEN=(await ctx.pullAll(LIST_ID,"Title,PermitDate,JobNo,Location,StartTime,FireWatch,FireWatchTime,IssuedBy,LoginEmail,Status,ReportHTML","fields/PermitDate ge '"+from+"T00:00:00Z'")).filter(function(f){ return f.Status==="Open"; }); }catch(e){ OPEN=[]; }
+  OPEN.sort(function(a,b){ return String(b.PermitDate).localeCompare(String(a.PermitDate)); });
+  var mine=OPEN.filter(function(f){ return String(f.LoginEmail||"").toLowerCase()===ctx.loginEmail; }), others=OPEN.filter(function(f){ return mine.indexOf(f)<0; });
+  if(!OPEN.length){ PANEL.innerHTML=""; return; }
+  function row(f){ return '<div class="rw"><div class="rh"><span>'+VMForm.esc((f.JobNo||"").split(" ")[0]+" · "+(f.Location||""))+'</span><span class="pill warn">OPEN</span></div><div class="desc">'+VMForm.esc(VMForm.shortD(f.PermitDate)+" from "+(f.StartTime||"?")+" · fire watch "+(f.FireWatch||"?")+" ("+(f.FireWatchTime||"")+") · issued by "+(f.IssuedBy||""))+'</div>'+
+    '<button type="button" class="btn btn-primary btn-sm" data-close="'+f._id+'">Close out</button><div id="co_'+f._id+'"></div></div>'; }
+  PANEL.innerHTML='<div class="card"><h2>&#128293; Open hot work permits</h2>'+mine.map(row).join("")+(others.length?'<details><summary style="cursor:pointer;font-weight:700;font-size:13px;color:#7f1d1d;margin-top:6px">Others’ open permits ('+others.length+')</summary>'+others.map(row).join("")+'</details>':'')+'</div>';
+  PANEL.querySelectorAll("[data-close]").forEach(function(b){ b.onclick=function(){ var id=b.getAttribute("data-close"), f=OPEN.filter(function(x){return x._id===id;})[0], box=VMForm.ctx.E("co_"+id);
+    b.style.display="none";
+    box.innerHTML='<div class="g2"><div class="fl"><label>Hot work stopped at</label><input type="time" id="coStop_'+id+'"></div><div class="fl"><label>Final check at</label><input type="time" id="coEnd_'+id+'" value="'+VMForm.ctx.nowTime()+'"></div></div>'+
+      '<div class="fl"><label>Fire watch done by</label><input type="text" list="vfPeople" id="coBy_'+id+'" value="'+VMForm.esc(f.FireWatch||"")+'"></div>'+
+      '<div class="fl"><label class="chk"><input type="checkbox" id="coOk_'+id+'"> Area checked after the fire watch — no smoke, smoldering or hot spots, including above, below and behind.</label></div>'+
+      '<button type="button" class="btn btn-primary" id="coGo_'+id+'" style="margin-top:8px">Close permit</button><div class="msg" id="coMsg_'+id+'"></div>';
+    VMForm.ctx.E("coGo_"+id).onclick=async function(){ var E=VMForm.ctx.E, m=E("coMsg_"+id);
+      if(!E("coOk_"+id).checked||!E("coEnd_"+id).value||!E("coBy_"+id).value.trim()){ m.className="msg err"; m.textContent="Fill in the final check time, who did the fire watch, and check the box."; return; }
+      m.className="msg info"; m.textContent="Closing…";
+      var add='<h3 style="color:#7f1d1d;margin:16px 0 6px;font-size:15px;border-bottom:1px solid #e5e7eb;padding-bottom:4px">Close-out</h3><table style="border-collapse:collapse;width:100%;font-size:13.5px">'+
+        [["Hot work stopped",E("coStop_"+id).value||"—"],["Final check",E("coEnd_"+id).value],["Fire watch done by",E("coBy_"+id).value],["Area checked, no fire hazard","Yes"],["Closed by",(VMForm.ctx.myName||VMForm.ctx.loginEmail)+" · "+new Date().toLocaleString()]].map(function(r){ return '<tr><td style="padding:4px 10px 4px 0;color:#6b7280;width:40%">'+VMForm.esc(r[0])+'</td><td style="padding:4px 0;font-weight:600">'+VMForm.esc(r[1])+'</td></tr>'; }).join("")+'</table>';
+      var html=String(f.ReportHTML||""); html=html.replace(/<\/div>\s*$/,add+"</div>"); if(html===String(f.ReportHTML||"")) html+=add;
+      var body={Status:"Closed",StopTime:E("coStop_"+id).value,FinalCheckTime:E("coEnd_"+id).value,FireWatchDoneBy:E("coBy_"+id).value.trim(),ClosedBy:VMForm.ctx.myName||VMForm.ctx.loginEmail,ClosedAt:new Date().toLocaleString(),ReportHTML:html};
+      if(VMForm.ctx.cols) Object.keys(body).forEach(function(k){ if(!VMForm.ctx.cols[k]) delete body[k]; });
+      try{ await VMForm.ctx.gx("PATCH",VMForm.ctx.GRAPH+LIST_ID+"/items/"+id+"/fields",body); m.className="msg ok"; m.textContent="Permit closed."; setTimeout(function(){ loadOpen(VMForm.ctx); },1200); }
+      catch(e){ m.className="msg err"; m.textContent="Couldn't close it ("+e.message+"). Try again with better signal."; } };
+  }; });
+}
+</script>
+<script src="/feedback.js" defer></script>
+</body>
+</html>

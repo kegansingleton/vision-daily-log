@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#7f1d1d">
+<title>Vision Mechanical — Weld Log</title>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/vmform.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/favicon-32.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vision">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+</head>
+<body>
+<script>
+/* Weld log (shop + field) with welder continuity.
+   A welder's qualification lapses after 6 months without welding in that process. Every weld logged here
+   pushes the "Welding certification" expiry on the Certifications page out to 6 months from the weld date —
+   as long as the cert hadn't already lapsed. Lapsed certs are flagged, never revived. */
+var CERTS=[], WELDS=[], CERT_LIST=null, CONT_DAYS=182;
+var PROC=["SMAW (stick)","GTAW (TIG)","GMAW (MIG)","FCAW (flux core)","Oxy-fuel / brazing"];
+function certsFor(name){ var n=String(name||"").trim().toLowerCase(); return CERTS.filter(function(c){ return String(c.EmployeeName||"").trim().toLowerCase()===n&&/weld/i.test(String(c.CertType||"")); }); }
+function lastWeld(name){ var n=String(name||"").trim().toLowerCase(), d=""; WELDS.forEach(function(w){ if(String(w.Welder||"").trim().toLowerCase()===n&&VMForm.d10(w.WeldDate)>d) d=VMForm.d10(w.WeldDate); }); return d; }
+function status(name,onDate){ var cs=certsFor(name); if(!cs.length) return {k:"none",text:"No welding certification on file"};
+  var exp=cs.map(function(c){return VMForm.d10(c.ExpiryDate);}).filter(Boolean).sort().pop()||"", d=onDate||VMForm.today();
+  if(!exp) return {k:"ok",text:"Certified (no expiry set)",exp:""};
+  if(exp<d) return {k:"crit",text:"Continuity lapsed "+VMForm.shortD(exp)+" — needs re-test",exp:exp};
+  var left=Math.round((new Date(exp)-new Date(d))/864e5);
+  return {k:left<=30?"warn":"ok",text:"Good through "+VMForm.shortD(exp)+(left<=30?" ("+left+" days)":""),exp:exp}; }
+
+VMForm.start({
+  name:"Weld Log", listName:"Weld Log", photoRoot:"Weld Log Photos", draftKey:"vm_weldlog_draft_v1",
+  intro:"Log welds in the shop or field. Keeps every welder's 6-month continuity current automatically.",
+  submitLabel:"Submit weld log", dateField:"wdate",
+  title:function(v){ return (v.wdate||"")+" | "+(v.job||v.where||"")+" | "+(v.welder||""); },
+  reportTitle:function(v){ return "Weld Log — "+(v.welder||"")+" — "+VMForm.shortD(v.wdate); },
+  photoName:function(v){ return (v.job||"")+" "+(v.welder||""); },
+  doneText:function(){ return "Submitted. Continuity is updated on the Certifications page."; },
+  sections:[
+    {title:"Who, when, where",fields:[
+      {id:"wdate",type:"date",label:"Weld date",req:true,col:"WeldDate",sp:"date",half:true},
+      {id:"where",type:"seg",label:"Shop or field",req:true,options:["Shop","Field"],col:"WeldLocation",half:true},
+      {id:"welder",type:"text",label:"Welder",req:true,list:"vfPeople",col:"Welder",def:function(v,c){ return c.myName; }},
+      {id:"stamp",type:"text",label:"Welder stamp / ID",ph:"If you use one",col:"WelderStamp",half:true,caps:true},
+      {id:"job",type:"text",label:"Job",req:true,list:"vfJobs",ph:"Job # — or SHOP STOCK",col:"JobNo"},
+      {id:"area",type:"text",label:"System / line / area",ph:"e.g. HHW supply, Mech Rm 2",col:"SystemArea"}
+    ]},
+    {title:"Procedure",fields:[
+      {id:"process",type:"chips",label:"Process",req:true,options:PROC,col:"Process"},
+      {id:"material",type:"select",label:"Base material",req:true,options:["Carbon steel","Stainless steel","Galvanized","Aluminum","Chrome-moly","Copper / brass","Other"],col:"BaseMaterial",half:true},
+      {id:"wps",type:"text",label:"WPS #",ph:"Procedure number",col:"WPS",half:true,caps:true},
+      {id:"filler",type:"text",label:"Filler metal",ph:"e.g. E6010 root / E7018 cap, ER308L",col:"FillerMetal"},
+      {id:"position",type:"chips",label:"Position(s)",options:["1G","2G","5G","6G","1F","2F","3F","4F"],col:"Positions"}
+    ]},
+    {title:"Welds",desc:"One line per weld or group of like welds. Visual: Accept, Reject or Repaired.",fields:[
+      {id:"welds",type:"rows",rowLabel:"Weld",req:true,col:"Welds",sp:"note",cols:[
+        {id:"wid",label:"Weld / joint ID",ph:"W-12 or iso # / joint",carry:false},
+        {id:"size",label:"Size",ph:'4"'},
+        {id:"sch",label:"Sch / thickness",ph:"Sch 40",carry:true},
+        {id:"joint",label:"Joint",type:"select",options:["Butt","Socket","Fillet","Branch / O-let","Flange","Plate","Other"],carry:true},
+        {id:"qty",label:"Qty",type:"num",ph:"1"},
+        {id:"vt",label:"Visual",type:"select",options:["Accept","Reject","Repaired"],req:true}
+      ]},
+      {id:"tests",type:"text",label:"NDE / testing",ph:"e.g. 10% RT by inspector, hydro test pending",col:"NDE"},
+      {id:"notes",type:"textarea",label:"Notes",col:"Notes",sp:"note"},
+      {id:"photos",type:"photos",label:"Photos"},
+      {id:"sig",type:"text",label:"Type your name to sign",req:true,col:"Signature",def:function(v,c){ return c.myName; }}
+    ]}
+  ],
+  build:function(v){ var n=0,rej=0; (v.welds||[]).forEach(function(r){ var q=parseFloat(r.qty)||1; n+=q; if(r.vt==="Reject") rej+=q; }); return {WeldCount:n,Rejects:rej,HasDefects:rej?"Yes":"No",Defects:rej?(rej+" weld(s) rejected on visual"):""}; },
+  onChange:function(id,v,ctx){ if(id==="welder"||id==="wdate") showStatus(v,ctx); },
+  load:async function(ctx){
+    CERT_LIST=await ctx.named("Certifications"); var wl=await ctx.named("Weld Log");
+    if(CERT_LIST) CERTS=await ctx.pullAll(CERT_LIST,"EmployeeName,CertType,CertNumber,IssueDate,ExpiryDate,Notes");
+    if(wl) WELDS=await ctx.pullAll(wl,"WeldDate,Welder,Process");
+    showStatus(ctx.V,ctx);
+  },
+  panel:async function(ctx,el){
+    var names={}; CERTS.forEach(function(c){ if(/weld/i.test(String(c.CertType||""))&&c.EmployeeName) names[c.EmployeeName.trim()]=1; }); WELDS.forEach(function(w){ if(w.Welder) names[w.Welder.trim()]=1; });
+    var list=Object.keys(names).sort(); if(!list.length){ el.innerHTML=""; return; }
+    var rows=list.map(function(n){ var s=status(n), lw=lastWeld(n); return {n:n,s:s,lw:lw}; }).sort(function(a,b){ var o={crit:0,none:1,warn:2,ok:3}; return o[a.s.k]-o[b.s.k]||a.n.localeCompare(b.n); });
+    var bad=rows.filter(function(r){ return r.s.k!=="ok"; }).length;
+    el.innerHTML='<div class="card"><h2>Welder continuity</h2><div class="desc">6-month rule: a cert stays good as long as the welder logs a weld at least every 6 months.'+(bad?' <b style="color:#b45309">'+bad+' need attention.</b>':'')+'</div>'+
+      '<details'+(bad?" open":"")+'><summary style="cursor:pointer;font-weight:700;font-size:13px;color:#7f1d1d">Show all '+rows.length+' welders</summary><table class="vt"><tr><th>Welder</th><th>Last weld</th><th>Status</th></tr>'+
+      rows.map(function(r){ return '<tr><td>'+VMForm.esc(r.n)+'</td><td>'+(r.lw?VMForm.shortD(r.lw):"—")+'</td><td><span class="pill '+(r.s.k==="none"?"warn":r.s.k)+'">'+VMForm.esc(r.s.text)+'</span></td></tr>'; }).join("")+'</table></details></div>';
+  },
+  afterSubmit:async function(v,ctx){
+    if(!CERT_LIST) return; var d=v.wdate, target=VMForm.addDays(d,CONT_DAYS);
+    var cs=certsFor(v.welder);
+    for(var i=0;i<cs.length;i++){ var c=cs[i], exp=VMForm.d10(c.ExpiryDate);
+      if(!exp||exp<d||exp>=target) continue;   /* no expiry, already lapsed, or already further out */
+      var note=(c.Notes?c.Notes+" | ":"")+"Continuity: weld logged "+VMForm.shortD(d)+(v.job?" ("+v.job.split(" ")[0]+")":"")+", good through "+VMForm.shortD(target);
+      await ctx.gx("PATCH",ctx.GRAPH+CERT_LIST+"/items/"+c._id+"/fields",{ExpiryDate:target+"T12:00:00Z",Notes:note});
+      c.ExpiryDate=target; c.Notes=note; }
+    WELDS.push({WeldDate:d,Welder:v.welder});
+  }
+});
+function showStatus(v,ctx){ var x=ctx.E("x_welder"); if(!x) return; if(!v.welder){ x.innerHTML=""; return; }
+  var s=status(v.welder,v.wdate);
+  x.innerHTML='<div class="note '+(s.k==="ok"?"":s.k==="none"?"warn":s.k)+'">'+(s.k==="ok"?"&#10003; ":"&#9888; ")+VMForm.esc(s.text)+(s.k==="none"?' — add it on the <a href="/certifications.html">Certifications</a> page.':'')+'</div>'; }
+</script>
+<script src="/feedback.js" defer></script>
+</body>
+</html>

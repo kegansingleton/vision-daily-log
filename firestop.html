@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#7f1d1d">
+<title>Vision Mechanical — Firestop Log</title>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/vmform.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/favicon-32.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vision">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+</head>
+<body>
+<datalist id="ulsys"><option value="W-L-1054"><option value="W-L-2078"><option value="W-L-5029"><option value="W-L-7001"><option value="C-AJ-1080"><option value="C-AJ-2109"><option value="C-AJ-5090"><option value="F-A-1078"><option value="F-C-1004"><option value="W-J-1067"><option value="W-L-3065"><option value="C-AJ-7084"></datalist>
+<datalist id="fsprod"><option value="Hilti CP 606"><option value="Hilti CFS-S SIL"><option value="Hilti CP 620 foam"><option value="Hilti CFS-CID collar"><option value="3M CP 25WB+"><option value="3M FD 150+"><option value="3M Ultra Plastic Pipe Device"><option value="STI SpecSeal SSS"><option value="STI LCI Intumescent"><option value="STI Firestop Collar"><option value="Mineral wool packing"></datalist>
+<script>
+/* Firestop / penetration log — one line per penetration, with the UL system and a photo,
+   so closeout has a room-by-room record before the walls get covered. */
+VMForm.start({
+  name:"Firestop Log", listName:"Firestop Log", photoRoot:"Firestop Photos", draftKey:"vm_firestop_draft_v1",
+  intro:"Record every firestopped penetration — where, what, the rating and the UL system — with photos, before it gets covered.",
+  submitLabel:"Submit firestop log", dateField:"fdate",
+  title:function(v){ return (v.fdate||"")+" | "+(v.job||"")+" | "+(v.area||"")+" | "+((v.pens||[]).length)+" penetrations"; },
+  reportTitle:function(v){ return "Firestop Log — "+(v.job||"")+" — "+(v.area||""); },
+  photoName:function(v){ return (v.job||"").split(" ")[0]+" "+(v.area||""); },
+  doneText:function(v){ return "Submitted "+((v.pens||[]).length)+" penetration"+((v.pens||[]).length===1?"":"s")+"."; },
+  sections:[
+    {title:"Where",fields:[
+      {id:"fdate",type:"date",label:"Date",req:true,col:"LogDate",sp:"date",half:true},
+      {id:"installer",type:"text",label:"Installed by",req:true,list:"vfPeople",col:"Installer",half:true,def:function(v,c){ return c.myName; }},
+      {id:"job",type:"text",label:"Job",req:true,list:"vfJobs",col:"JobNo"},
+      {id:"bldg",type:"text",label:"Building / level",ph:"e.g. Bldg 6, Level 2",col:"BuildingLevel",half:true},
+      {id:"area",type:"text",label:"Room / gridline",req:true,ph:"e.g. Mech 214, C-4",col:"Area",half:true}
+    ]},
+    {title:"Penetrations",desc:"One line per penetration (or a group of identical ones — set the qty). Lines carry forward the barrier, rating, UL system and product.",fields:[
+      {id:"pens",type:"rows",rowLabel:"Penetration",req:true,col:"Penetrations",sp:"note",cols:[
+        {id:"tag",label:"Tag # (if labeled)",ph:"FS-031"},
+        {id:"item",label:"What goes through",type:"select",req:true,options:["Copper pipe","Steel pipe","Cast iron","PVC / CPVC","PEX","Insulated pipe","Duct","Fire damper","Cable / conduit","Mixed / bundle","Blank opening"]},
+        {id:"size",label:"Size",ph:'2"'},
+        {id:"barrier",label:"Barrier",type:"select",req:true,options:["Gyp wall","CMU / concrete wall","Concrete floor","Floor-ceiling assembly","Shaft wall"],carry:true},
+        {id:"rating",label:"Rating",type:"select",req:true,options:["1 hr","2 hr","3 hr","4 hr","Smoke only"],carry:true},
+        {id:"ul",label:"UL system #",ph:"W-L-1054",list:"ulsys",carry:true,req:true},
+        {id:"product",label:"Product",ph:"Hilti CP 606",list:"fsprod",carry:true},
+        {id:"qty",label:"Qty",type:"num",ph:"1"}
+      ]},
+      {id:"labeled",type:"seg",label:"Penetrations labeled?",options:["Yes","No","Not required"],col:"Labeled"},
+      {id:"inspected",type:"seg",label:"Inspected / accepted?",options:["Not yet","Yes — GC / 3rd party","Yes — AHJ"],col:"Inspected",def:"Not yet"},
+      {id:"inspector",type:"text",label:"Inspector name",col:"InspectorName",showIf:function(v){ return /^Yes/.test(v.inspected||""); }},
+      {id:"photos",type:"photos",label:"Photos (each penetration, label visible)"},
+      {id:"notes",type:"textarea",label:"Notes",col:"Notes",sp:"note"},
+      {id:"sig",type:"text",label:"Type your name to sign",req:true,col:"Signature",def:function(v,c){ return c.myName; }}
+    ]}
+  ],
+  validate:function(v){ return (v.pens||[]).length&&!(window.VMForm&&document.querySelector('#f_photos img'))?["at least one photo"]:[]; },
+  build:function(v){ var n=0; (v.pens||[]).forEach(function(r){ n+=parseFloat(r.qty)||1; }); return {PenetrationCount:n,HasDefects:"No",Defects:""}; }
+});
+</script>
+<script src="/feedback.js" defer></script>
+</body>
+</html>
