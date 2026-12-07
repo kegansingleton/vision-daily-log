@@ -131,7 +131,7 @@ var SITEURL="https://graph.microsoft.com/v1.0/sites/"+SITE, GRAPH=SITEURL+"/list
 var LIST_NAME="Fleet", EMP="537b8d9b-e666-43d1-9441-efc2bed48d73", PHOTO_ROOT="Fleet Records", SOON=30;
 var VM_SUPER=VMR.owners.slice();
 var TYPES=["Pickup","Service truck","Box / flatbed truck","Trailer","Forklift / lift","Other equipment"];
-var msalApp=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+window.location.pathname)},cache:{cacheLocation:"localStorage"}});
+var msalApp=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+"/auth.html")},cache:{cacheLocation:"localStorage"}});
 var account=null, loginEmail="", IS_ADMIN=false, LIST_ID=null, LIST_COLS=null, ROWS=[], EDIT=null, PHOTO=null, TILE="";
 
 function E(id){return document.getElementById(id);}

@@ -161,7 +161,7 @@ var CATS=["Scissor lift","Boom lift","Telehandler","Forklift","Mini excavator / 
 var S_REQ="Requested", S_ON="On rent", S_CO="Call off requested", S_OFF="Off rent called", S_PU="Picked up";
 var STATUSES=[S_REQ,S_ON,S_CO,S_OFF,S_PU], SCLS={"Requested":"s-req","On rent":"s-on","Call off requested":"s-co","Off rent called":"s-off","Picked up":"s-pu"};
 var SELECT="Title,Category,Vendor,ContractNo,UnitNo,JobNo,JobName,Location,RequestedBy,LoginEmail,NeededDate,OnRentDate,PlannedOffDate,CallOffDate,CallOffNo,PickedUpDate,Status,Rate,RateCycle,Notes,StatusLog,Modified,Created";
-var msalApp=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+window.location.pathname)},cache:{cacheLocation:"localStorage"}});
+var msalApp=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+"/auth.html")},cache:{cacheLocation:"localStorage"}});
 var account=null, loginEmail="", MY_NAME="", IS_ADMIN=false, IS_PM=false, OFFICE=false, LIST_ID=null, LIST_COLS=null, ROWS=[], EDIT=null, TILE="", JOBLIST=[];
 
 function E(id){return document.getElementById(id);}

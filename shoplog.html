@@ -135,7 +135,7 @@ var JOBTASKS="192b6fd5-5a12-47c1-9d1b-ba4b51e13371", JOBS="836523ba-cd20-4736-98
 var SUPERADMIN=VMR.owners.slice(), SHOP_FOREMAN=["nholliday@visionmech.net"];
 var SHOP_PHASES={"1210":"Pre-assembly","1220":"Hanger fab","1230":"Duct","1240":"Welded steel","1250":"Fittings","1810":"Steel pipe","1820":"Copper","1830":"PVC","1840":"Cast iron","1850":"Aquatherm","1860":"Fixture fab"};
 var PROBLEMS=["Missing / unclear info","Dimension conflict","Material shortage","Rework","Equipment down","Waiting on approval","Schedule / priority change","Other"];
-var msalApp=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+window.location.pathname)},cache:{cacheLocation:"localStorage"}});
+var msalApp=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+"/auth.html")},cache:{cacheLocation:"localStorage"}});
 var account=null, loginEmail="", myName="", LIST_ID=null, LIST_COLS=null, ALLJOBS=[], PEOPLE=[], FOREMEN=[], TCROWS=null, HRS={};
 var ENT=[]; /* one per job: {no,name,work,probs:{},probText,talkWho,talkNotes,aiProb,aiConv, photos:[]} */
 

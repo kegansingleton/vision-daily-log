@@ -221,7 +221,7 @@ var SITEURL="https://graph.microsoft.com/v1.0/sites/"+SITE, GRAPH=SITEURL+"/list
 var EMP="537b8d9b-e666-43d1-9441-efc2bed48d73", JOBTASKS="192b6fd5-5a12-47c1-9d1b-ba4b51e13371";
 var L_SITES="Service Sites", L_EQ="Site Equipment", L_VIS="PM Visits", PHOTO_ROOT="PM Visit Photos";
 var VM_SUPER=VMR.owners.slice();
-var msalApp=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+window.location.pathname)},cache:{cacheLocation:"localStorage"}});
+var msalApp=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+"/auth.html")},cache:{cacheLocation:"localStorage"}});
 var account=null, loginEmail="", MY_NAME="", IS_ADMIN=false, LID={}, COLS={}, SITES=[], UNITS=[], RETIRED=[], CUR_SITE=null, NEWN=0, SUBMITTED=false;
 
 /* unit fields shown on every unit — [column, label, kind] kind: t text, d date, type = equipment type select, n note */

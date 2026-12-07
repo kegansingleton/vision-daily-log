@@ -78,7 +78,7 @@ tr.hidden{display:none}
 var SITE="visionmech.sharepoint.com,ccfe4256-b2bf-4a3b-8e37-50f8021bb3b2,acce7714-1643-4364-86e0-8641745e0281";
 var GRAPH="https://graph.microsoft.com/v1.0/sites/"+SITE+"/lists/", SCOPE="https://graph.microsoft.com/Sites.ReadWrite.All";
 var L={tc:"91c4a3db-97f6-4b52-a855-516d5c414124",emp:"537b8d9b-e666-43d1-9441-efc2bed48d73",jobs:"836523ba-cd20-4736-98ce-5716668b8973",abs:"be65e5a7-28b0-4b9b-a9b5-c8f4387f71e4",ps:"91bd4d5b-8996-4cb9-9c30-847c0d30d508"};
-var msal_i=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:location.origin+location.pathname},cache:{cacheLocation:"localStorage"}});
+var msal_i=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+"/auth.html")},cache:{cacheLocation:"localStorage"}});
 /* marks: key → [label, css var, excel ARGB, short tag] */
 var MK={cp:["Certified Payroll Job","--cp","FF95CA82",""],pd:["Per diem job","--pd","FFFF1966",""],ot:["Overtime","--ot","FFF2CEEF",""],smw:["SMW School","--smw","FFFFFF00","SMW"],abs:["Absent / Sick / Vacation","--abs","FFD1D1D1","ABS"],call:["On Call","--call","FFF6C6AD","CALL"],first:["First Day","--first","FFC0E4F5","1st"],last:["Last Day","--last","FF8693A0","LAST"]};
 var MANUAL=["smw","call","first","last","abs"];

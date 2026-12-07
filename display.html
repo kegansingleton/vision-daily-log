@@ -956,7 +956,7 @@ window.addEventListener("error",function(e){ console.warn("page error",e.message
   document.title="Vision Mechanical — "+CHANNELS[SCREEN]; E("chan").textContent=CHANNELS[SCREEN];
   updClock(); rebuild(); requestAnimationFrame(tick);
   if(!window.msal){ E("upd").innerHTML='<span class="rc">&#10227; reconnecting…</span>'; setTimeout(function(){ location.reload(); },60000); return; }
-  msalApp=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+window.location.pathname)},cache:{cacheLocation:"localStorage"}});
+  msalApp=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+"/auth.html")},cache:{cacheLocation:"localStorage"}});
   var resp=null; try{ resp=await msalApp.handleRedirectPromise(); }catch(e){ console.warn("redirect",e); E("gateMsg").textContent="Sign-in error: "+(e.message||e)+" — will retry on its own."; }
   account=(resp&&resp.account)||pickAccount();
   if(account){ try{ msalApp.setActiveAccount(account); }catch(e){} remember(account); }

@@ -148,7 +148,7 @@ var LIST={jobTasks:"192b6fd5-5a12-47c1-9d1b-ba4b51e13371",jobs:"836523ba-cd20-47
 var GRAPH="https://graph.microsoft.com/v1.0/sites/"+SITE_ID+"/lists/";
 var GBATCH="https://graph.microsoft.com/v1.0/$batch";
 var SCOPE="https://graph.microsoft.com/Sites.ReadWrite.All";
-var MSAL_CONFIG={auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+window.location.pathname)},cache:{cacheLocation:"localStorage"}};
+var MSAL_CONFIG={auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+"/auth.html")},cache:{cacheLocation:"localStorage"}};
 // Standard phase codes applied to Q / S / T jobs (no line codes). Editable in SharePoint per job.
 var GENERIC_PHASES=["1110","1115","1151","1211","1210","1310","1335","1600","1620","1670","1710","1720","1735","1740","1745","1770","1790","1800"];
 

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#7f1d1d">
+<title>Vision Mechanical — Signing in</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#c0392b,#7f1d1d);color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;text-align:center;padding:24px}
+.b{max-width:340px}.s{width:34px;height:34px;border:4px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;margin:0 auto 14px;animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}a{color:#fff;font-weight:700}#m{font-size:14px;opacity:.9}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+</head>
+<body>
+<div class="b"><div class="s"></div><div id="m">Signing you in…</div></div>
+<script>
+/* The one sign-in return page for the whole portal. Every page signs in with redirectUri = /auth.html,
+   so Azure needs only this one address. MSAL finishes the sign-in here, then sends the person back
+   to the page they started on. Opened directly (no sign-in in progress) it goes to the portal. */
+var app=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:location.origin+"/auth.html",navigateToLoginRequestUrl:true},cache:{cacheLocation:"localStorage"}});
+/* MSAL can load this page in a hidden frame to renew a sign-in: leave that to MSAL and do nothing here */
+if(window!==window.top){ document.body.innerHTML=""; throw new Error("frame"); }
+var hadHash=/code=|error=|state=/.test(location.hash+location.search);
+app.handleRedirectPromise().then(function(resp){
+  if(resp&&resp.account) app.setActiveAccount(resp.account);
+  /* MSAL normally navigates back on its own; if it hasn't within a moment, go to the portal */
+  setTimeout(function(){ location.replace("/portal.html"); }, hadHash?2500:300);
+}).catch(function(e){
+  document.getElementById("m").innerHTML="Sign-in didn't finish ("+String(e&&e.errorCode||e&&e.message||e).replace(/[<>&]/g,"")+").<br><br><a href=\"/portal.html\">Back to the portal</a>";
+  document.querySelector(".s").style.display="none";
+});
+</script>
+</body>
+</html>

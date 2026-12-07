@@ -171,7 +171,7 @@ var JOBS_URL=SITEURL+"/lists/192b6fd5-5a12-47c1-9d1b-ba4b51e13371/items?$expand=
 var EMP_URL=SITEURL+"/lists/537b8d9b-e666-43d1-9441-efc2bed48d73/items?$expand=fields($select=EmployeeName,Active)&$top=999";
 var PHOTO_ROOT="Service Report Photos", DRAFT_KEY="vm_service_draft_v2";
 var REFRIGERANTS=["R-410A","R-454B","R-32","R-22","R-407C","R-134a","R-404A","R-448A","Other"];
-var MSAL_CONFIG={auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+window.location.pathname)},cache:{cacheLocation:"localStorage"}};
+var MSAL_CONFIG={auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+"/auth.html")},cache:{cacheLocation:"localStorage"}};
 var msal_i=new msal.PublicClientApplication(MSAL_CONFIG);
 var loginEmail="", RTOKEN=null, LIST_COLS=null;
 var LAB=[], MAT=[], REF=[], FLT=[], DP=null, PHOTOS=[], PHOTO_FOLDER=null, PHOTO_FOLDER_URL=null;

@@ -188,7 +188,7 @@ var TALKS=[
  ["Stop work authority",["Anyone can stop work that looks unsafe — no retaliation.","Stop, tell the foreman, fix it, then restart.","Changing conditions mean re-planning the task.","Better to lose ten minutes than a finger."]],
  ["Near-miss reporting",["A near miss is a free lesson — report it.","Use the Close Call form on the portal.","Focus on fixing the cause, not blame.","Share lessons at the next toolbox talk."]]
 ];
-var MSAL_CONFIG={auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+window.location.pathname)},cache:{cacheLocation:"localStorage"}};
+var MSAL_CONFIG={auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+"/auth.html")},cache:{cacheLocation:"localStorage"}};
 var msalApp=new msal.PublicClientApplication(MSAL_CONFIG);
 var account=null, loginEmail="", LIST_ID=null, LIST_COLS=null, EMPS=[];
 var ST={haz:{},ctrl:{},ppe:{},permit:{},crew:{},xhaz:[],xppe:[],xpermit:[]};

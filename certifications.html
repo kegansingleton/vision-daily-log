@@ -120,7 +120,7 @@ var TYPES=[["OSHA 10",0],["OSHA 30",0],["EPA 608 — Universal",0],["EPA 608 —
  ["Brazing qualification",0.5],["Med gas installer (ASSE 6010)",3],["Med gas verifier / inspector (ASSE 6020/6030)",3],["Aerial / scissor lift (MEWP)",3],["Forklift / telehandler",3],
  ["First aid / CPR / AED",2],["Fall protection — competent person",0],["Confined space",1],["Rigger / signal person",5],["Backflow tester",1],["Welding certification",0.5],
  ["Journeyman license",1],["Master / contractor license",1],["NFPA 70E / electrical safety",3],["DOT medical card",2],["CDL",4],["Other",0]];
-var msalApp=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+window.location.pathname)},cache:{cacheLocation:"localStorage"}});
+var msalApp=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+"/auth.html")},cache:{cacheLocation:"localStorage"}});
 var account=null, loginEmail="", IS_ADMIN=false, MY_NAME="", LIST_ID=null, LIST_COLS=null, ROWS=[], EMPS=[], EDIT=null, PHOTO=null, TILE="";
 
 function E(id){return document.getElementById(id);}

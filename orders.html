@@ -203,7 +203,7 @@ var EMP="537b8d9b-e666-43d1-9441-efc2bed48d73", JOBTASKS="192b6fd5-5a12-47c1-9d1
 var L_LOG="Order Log", L_COST="Order Costs";
 var SUPER=VMR.owners.slice();
 var SETUP_USERS=SUPER.concat(["ssnow@visionmech.net"]);   /* who gets the Setup tab */
-var msalApp=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(location.origin+location.pathname)},cache:{cacheLocation:"localStorage"}});
+var msalApp=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+"/auth.html")},cache:{cacheLocation:"localStorage"}});
 var account=null, me="", MY_NAME="", IS_ADMIN=false, COSTS=false, LOG_ID=null, COST_ID=null, LINES=[], COST={}, JOBS=[], TAB="open";
 var OF={chip:"open"}, HSORT={k:"date",d:-1};
 

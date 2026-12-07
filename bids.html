@@ -173,7 +173,7 @@ var LIST="Bid Log";
 var OWNERS=VMR.owners.slice();
 var BID_VIEWERS=["pguest@visionmech.net"];   /* read-only guest login (peer group): can open Bid Tracking, saves are blocked */
 var G="https://graph.microsoft.com/v1.0/sites/"+SITE+"/lists/"+encodeURIComponent(LIST);
-var msalApp=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+window.location.pathname)},cache:{cacheLocation:"localStorage"}});
+var msalApp=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+"/auth.html")},cache:{cacheLocation:"localStorage"}});
 var account=null, ROWS=[], EDIT=null, F={q:"",year:"",gc:"",scope:"",est:"",st:""}, SORT={k:"date",dir:-1};
 
 function E(id){return document.getElementById(id);}

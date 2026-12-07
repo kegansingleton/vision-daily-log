@@ -178,7 +178,7 @@ var ACTIONS="25279cba-004d-4b8c-8356-4b32f24d9cc8", PRESSURE_ID="4a73433e-57e4-4
 var L_CO="Job Closeout", L_SU="Start-Up Reports", L_RENT="Equipment Rentals", L_TM="T&M Tickets";
 var VM_SUPER=VMR.owners.slice();
 var VM_PMS=VMR.pms.slice();
-var msalApp=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+window.location.pathname)},cache:{cacheLocation:"localStorage"}});
+var msalApp=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+"/auth.html")},cache:{cacheLocation:"localStorage"}});
 var account=null, loginEmail="", MY_NAME="", IS_ADMIN=false, IS_PM=false, LIST_ID=null, LIST_COLS=null, ALL_LISTS=[];
 var ROWS=[], JOBLIST=[], JOBINFO={}, CUR=null, DIRTY=false, NEWK=0, EV={};
 

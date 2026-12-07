@@ -225,7 +225,7 @@ var SITEURL="https://graph.microsoft.com/v1.0/sites/"+SITE_ID, GRAPH=SITEURL+"/l
 var SCOPE="https://graph.microsoft.com/Sites.ReadWrite.All";
 var EMPL="537b8d9b-e666-43d1-9441-efc2bed48d73", JOBTASKS="192b6fd5-5a12-47c1-9d1b-ba4b51e13371", JOBS="836523ba-cd20-4736-98ce-5716668b8973";
 var BILLOUT_LIST="Shop Bill-Outs", FT_LIST_NAME="Fitting Tickets", FT_LIST=null, FT_COLS={}, FT_ROWS=[], CUR_FT=null;
-var MSAL_CONFIG={auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+window.location.pathname)},cache:{cacheLocation:"localStorage"}};
+var MSAL_CONFIG={auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+"/auth.html")},cache:{cacheLocation:"localStorage"}};
 
 /* galvanized gauges: pounds per sq ft (turns pounds into liner area) */
 var GALV={"26 ga galv":0.906,"24 ga galv":1.156,"22 ga galv":1.406,"20 ga galv":1.656,"18 ga galv":2.156,"16 ga galv":2.656,"14 ga galv":3.281,"12 ga galv":4.531};

@@ -146,7 +146,7 @@ document.addEventListener("keydown",function(e){
 });
 
 (async function(){
-  msalApp=new msal.PublicClientApplication({auth:{clientId:CLIENT,authority:AUTH,redirectUri:location.origin+location.pathname},cache:{cacheLocation:"localStorage"}});
+  msalApp=new msal.PublicClientApplication({auth:{clientId:CLIENT,authority:AUTH,redirectUri:(window.location.origin+"/auth.html")},cache:{cacheLocation:"localStorage"}});
   var resp=null; try{ resp=await msalApp.handleRedirectPromise(); }catch(e){ E("signMsg").textContent="Sign-in error: "+(e.message||e); }
   account=(resp&&resp.account)||msalApp.getActiveAccount()||(msalApp.getAllAccounts()||[])[0]||null;
   E("btnSign").onclick=function(){ signIn(TV_ACCOUNT); };

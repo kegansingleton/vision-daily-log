@@ -27,6 +27,9 @@ header.app .sub{font-size:12px;opacity:.9;margin-top:2px}
 .navbar button.today{background:var(--vm);color:#fff;border-color:var(--vm)}
 .tablewrap{overflow-x:auto}
 .subh{margin:16px 0 6px;font-size:14px;color:var(--vm2)}
+.rpt{background:#fff;border:1px solid var(--line);border-radius:8px;margin:2px 0 8px;padding:12px;font-size:13px;overflow:auto;max-width:100%}
+.rpt img{max-width:100%;height:auto}.rpt table{max-width:100%}
+.rpt.txt{white-space:pre-wrap;font-family:inherit}
 .owed{background:#fff;border:1px solid var(--line);border-left:5px solid var(--vm);border-radius:10px;box-shadow:var(--shadow);padding:12px 14px;margin:0 0 12px}
 .owed.ok{border-left-color:var(--good)}
 .owed h3{margin:0 0 4px;font-size:15px;color:var(--vm2)}.owed.ok h3{color:var(--good)}
@@ -91,6 +94,7 @@ td.oth{background:#eef4ff;color:#1e3a8a;font-weight:700;cursor:help}td.both{back
   <div id="owedBox"></div>
   <div class="tabs">
     <div class="tab on" data-tab="tc">Timecards</div>
+    <div class="tab" data-tab="all">All Reports</div>
     <div class="tab" data-tab="logs">Daily Logs</div>
     <div class="tab" data-tab="look">Look-Aheads</div>
     <div class="tab" data-tab="svc">Service Reports</div>
@@ -111,6 +115,13 @@ td.oth{background:#eef4ff;color:#1e3a8a;font-weight:700;cursor:help}td.both{back
       <div class="tablewrap" id="editList"><div class="empty">Loading…</div></div>
       <div class="editnote">You can fix hours / pay type or delete your own entries for the <b>current pay week (Wed–Tue)</b>. Once payroll runs Wednesday, past weeks lock — ask the office for any changes after that. Wrong job or phase? Delete the entry and re-enter it on the Timecard form.</div>
     </div>
+  </div>
+
+  <div class="panel" id="panel-all" style="display:none">
+    <div class="scope" style="margin-bottom:8px"><select id="allType" style="font-size:14px;padding:7px;border:1px solid var(--line);border-radius:8px"><option value="">Every form</option></select>
+      <select id="allDays" style="font-size:14px;padding:7px;border:1px solid var(--line);border-radius:8px"><option value="90">Last 90 days</option><option value="180">Last 6 months</option><option value="365">Last 12 months</option></select></div>
+    <div class="tablewrap" id="allTbl"><div class="empty">Loading…</div></div>
+    <div class="legend">Everything you've turned in, newest first. Tap View to see the report as it was sent.</div>
   </div>
 
   <div class="panel" id="panel-logs" style="display:none">
@@ -153,7 +164,7 @@ var SCOPE="https://graph.microsoft.com/Sites.ReadWrite.All";
 var TC="91c4a3db-97f6-4b52-a855-516d5c414124";
 var LOGS="bccd1165-a999-41b4-9cae-394d0766fb4a";
 var LOOK="3c787f11-c841-4fc9-a4c1-d04e11b6cd2c";
-var MSAL_CONFIG={auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+window.location.pathname)},cache:{cacheLocation:"localStorage"}};
+var MSAL_CONFIG={auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+"/auth.html")},cache:{cacheLocation:"localStorage"}};
 
 /* ===== Auth ===== */
 var msalApp=new msal.PublicClientApplication(MSAL_CONFIG);
@@ -179,6 +190,7 @@ document.querySelectorAll(".tab").forEach(function(t){
     var id=t.getAttribute("data-tab");
     E("panel-tc").style.display=id==="tc"?"block":"none";
     E("panel-logs").style.display=id==="logs"?"block":"none";
+    E("panel-all").style.display=id==="all"?"block":"none"; if(id==="all"&&!ALL_LOADED) loadAll();
     E("panel-look").style.display=id==="look"?"block":"none";
     E("panel-svc").style.display=id==="svc"?"block":"none";
     if(E("panel-ft")) E("panel-ft").style.display=id==="ft"?"block":"none";
@@ -422,6 +434,78 @@ async function delEntry(i){
 }
 
 /* ===== Daily Logs (list + expand) ===== */
+/* ===== All Reports: every form I've turned in, one list, newest first. The full report loads on View. =====
+   [label, list id, date field, who field (my email), body field(s) in order of preference] */
+var ALL_FORMS=[
+  ["Daily field log","bccd1165-a999-41b4-9cae-394d0766fb4a","LogDate","LoginEmail","LogText"],
+  ["2-week look-ahead","3c787f11-c841-4fc9-a4c1-d04e11b6cd2c","WeekOf","LoginEmail","LogText"],
+  ["Service report","1aec5cfa-db5b-47f2-adba-6b23a42e02af","WorkDate","SubmittedBy","ReportText"],
+  ["Start-up report","46727363-c4b8-4a1c-9d6c-e32a446f8619","ServiceDate","LoginEmail","ReportHTML"],
+  ["PM visit","61dd692d-0cac-47d5-a892-eb47532a9319","VisitDate","LoginEmail","ReportHTML"],
+  ["T&M ticket","4f38b2b4-0fdc-4d4a-84c5-fcbf2ac8b156","WorkDate","LoginEmail","ReportHTML"],
+  ["Pre-task plan","cca90b93","PlanDate","LoginEmail","ReportHTML"],
+  ["Bechtel daily","d0440f94-6e0e-4941-b34f-2037116ffc4f","ReportDate","LoginEmail","ReportHTML"],
+  ["Absence request","be65e5a7-28b0-4b9b-a9b5-c8f4387f71e4","DateFrom","SubmittedBy","ReportText"],
+  ["Expense","706e5ee9-648a-4ee0-abe9-187cf44df9cc","FormDate","SubmittedBy","ReportText"],
+  ["Close call","9e3404f0-5749-4c17-a93a-81130123b70a","CloseCallDate","SubmittedBy","ReportText"],
+  ["Incident report","6d4791ba-4433-4130-ab8b-1418f568f4a4","IncidentDate","LoginEmail","ReportHTML"],
+  ["Toolbox talk","b0dc2937","TalkDate","LoginEmail","ReportHTML"],
+  ["Training","5e520b8b","TrainingDate","SubmittedBy","ReportText"],
+  ["Pressure test","4a73433e","TestDate","LoginEmail","ReportHTML,ReportText"],
+  ["Transmittal","285967c3","TransmittalDate","SubmittedBy","ReportText"],
+  ["Fitting ticket","76bfe9bc-eb8e-4015-acea-524eb5c81738","SubmittedDate","LoginEmail","ReportHTML"],
+  ["Shop daily log","39418653-a050-4717-b0fe-41b434c0c7bc","LogDate","LoginEmail","ReportHTML"],
+  ["Shop bill-out","32cc012f","RunDate","LoginEmail","ReportHTML"],
+  ["Vehicle fuel","6ab3bde6-b062-4ab2-9c3c-90a490eb56ea","FillDate","LoginEmail","ReportHTML"]
+];
+var ALL_ROWS=[], ALL_LOADED=false, LIST_IDS=null;
+/* a few lists are only known by the start of their id here, so resolve every id against the site's lists once */
+async function resolveIds(){ if(LIST_IDS) return LIST_IDS; var token=await getToken(); var j=await fetch("https://graph.microsoft.com/v1.0/sites/"+SITE_ID+"/lists?$select=id&$top=999",{headers:{Authorization:"Bearer "+token}}).then(function(r){return r.json();});
+  LIST_IDS=(j.value||[]).map(function(l){return l.id;}); return LIST_IDS; }
+async function loadAll(){
+  ALL_LOADED=true; E("allTbl").innerHTML='<div class="empty">Loading your reports…</div>';
+  try{
+    var ids=await resolveIds(), token=await getToken(), days=+E("allDays").value||90, from=iso(addDays(new Date(),-days)), rows=[];
+    await Promise.all(ALL_FORMS.map(async function(F){
+      var id=ids.filter(function(x){ return x.indexOf(F[1])===0; })[0]; if(!id) return;
+      var base=GRAPH+id+"/items?$expand=fields($select=Title,"+F[2]+","+F[3]+")&$top=500", out=[];
+      async function page(url,hdr){ while(url){ var j=await fetch(url,{headers:hdr}).then(function(r){return r.json();}); if(j.error) throw new Error(j.error.message); (j.value||[]).forEach(function(it){ if(it.fields) out.push({id:it.id,f:it.fields}); }); url=j["@odata.nextLink"]||null; } }
+      try{ await page(base+"&$filter=fields/"+F[3]+" eq '"+loginEmail.replace(/'/g,"''")+"' and fields/"+F[2]+" ge '"+from+"T00:00:00Z'",{Authorization:"Bearer "+token,Prefer:"HonorNonIndexedQueriesWarningMayFailRandomly"}); }
+      catch(e){ out.length=0; try{ await page(base,{Authorization:"Bearer "+token}); }catch(e2){ return; } }
+      out.forEach(function(r){ if(String(r.f[F[3]]||"").toLowerCase()!==loginEmail) return; var d=dkey(r.f[F[2]]); if(d&&d<from) return; rows.push({form:F,listId:id,id:r.id,date:d,title:r.f.Title||""}); });
+    }));
+    rows.sort(function(a,b){ return String(b.date).localeCompare(String(a.date)); });
+    ALL_ROWS=rows;
+    var types={}; rows.forEach(function(r){ types[r.form[0]]=(types[r.form[0]]||0)+1; });
+    var cur=E("allType").value; E("allType").innerHTML='<option value="">Every form ('+rows.length+')</option>'+Object.keys(types).sort().map(function(t){ return '<option value="'+esc(t)+'"'+(t===cur?' selected':'')+'>'+esc(t)+' ('+types[t]+')</option>'; }).join("");
+    renderAllRows();
+  }catch(e){ E("allTbl").innerHTML='<div class="empty">Could not load: '+esc(e.message||e)+'</div>'; }
+}
+function renderAllRows(){
+  var t=E("allType").value, rows=ALL_ROWS.filter(function(r){ return !t||r.form[0]===t; });
+  if(!rows.length){ E("allTbl").innerHTML='<div class="empty">Nothing turned in for this window.</div>'; return; }
+  var h='<table><thead><tr><th>Date</th><th>Form</th><th>Report</th><th></th></tr></thead><tbody>';
+  rows.forEach(function(r,i){ var ttl=String(r.title||"").split(" | ").filter(function(x){ return !/^\d{1,4}[\/-]/.test(x); }).join(" · ");
+    h+='<tr><td>'+esc(r.date?shortD(r.date):"")+'</td><td>'+esc(r.form[0])+'</td><td>'+esc(ttl)+'</td><td><button class="viewbtn" data-i="'+i+'">View</button></td></tr>'+
+       '<tr id="all-d'+i+'" style="display:none"><td colspan="4"><div class="rpt" id="all-t'+i+'">Loading…</div></td></tr>'; });
+  E("allTbl").innerHTML=h+'</tbody></table>';
+  E("allTbl").querySelectorAll(".viewbtn").forEach(function(b){ b.onclick=async function(){
+    var i=+b.getAttribute("data-i"), r=rows[i], dr=E("all-d"+i), box=E("all-t"+i), show=dr.style.display==="none";
+    dr.style.display=show?"table-row":"none"; b.textContent=show?"Hide":"View"; if(!show||box.getAttribute("data-loaded")) return;
+    try{ var token=await getToken(), flds=r.form[4];
+      var j=await fetch(GRAPH+r.listId+"/items/"+r.id+"?$expand=fields($select="+flds+")",{headers:{Authorization:"Bearer "+token}}).then(function(x){return x.json();});
+      if(j.error) throw new Error(j.error.message);
+      var body=""; flds.split(",").some(function(k){ body=(j.fields&&j.fields[k])||""; return !!body; });
+      if(!body){ box.textContent="(no report saved with this one)"; }
+      else if(/<[a-z][^>]*>/i.test(body)){ box.className="rpt"; box.innerHTML=body; }
+      else { box.className="rpt txt"; box.textContent=body; }
+      box.setAttribute("data-loaded","1");
+    }catch(e){ box.textContent="Could not load this one ("+(e.message||e)+"). Tap Hide, then View to retry."; }
+  }; });
+}
+E("allType").onchange=renderAllRows;
+E("allDays").onchange=function(){ loadAll(); };
+
 /* ===== What I still owe: daily logs (foremen) and shop logs (shop leads), last 30 days, today not counted =====
    Same rules as the Compliance page: a daily log is owed for each weekday + job where I turned in my crew's time;
    a shop log for each day I turned in time if I have Shop access. */

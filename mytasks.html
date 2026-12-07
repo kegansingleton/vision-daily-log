@@ -114,7 +114,7 @@ var LIST="25279cba-004d-4b8c-8356-4b32f24d9cc8";   /* Action Items */
 var DONE_DAYS=14;                                  /* how far back "Done recently" looks */
 
 /* ===== MSAL ===== */
-var MSAL_CONFIG={auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+window.location.pathname)},cache:{cacheLocation:"localStorage"}};
+var MSAL_CONFIG={auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+"/auth.html")},cache:{cacheLocation:"localStorage"}};
 var msal_i=new msal.PublicClientApplication(MSAL_CONFIG);
 var RTOKEN=null, loginEmail="", myName="", MINE=[], OPEN_IDS={}, SHOW_DONE=false, FOCUS_ID=null;
 

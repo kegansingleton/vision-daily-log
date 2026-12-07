@@ -174,7 +174,7 @@ var LIST_NAME="T&M Tickets", PHOTO_ROOT="T&M Ticket Photos", DRAFT_KEY="vm_tm_dr
 var JOBTASKS="192b6fd5-5a12-47c1-9d1b-ba4b51e13371", EMP="537b8d9b-e666-43d1-9441-efc2bed48d73", JOBS="836523ba-cd20-4736-98ce-5716668b8973";
 var DEFAULT_TO="reports@visionmech.net", PM_BY_JOB={}, EMAIL_BY_NAME={};
 var CLASSES=["Foreman","Journeyman","Apprentice","Helper/Laborer","Service Tech","Welder"];
-var MSAL_CONFIG={auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+window.location.pathname)},cache:{cacheLocation:"localStorage"}};
+var MSAL_CONFIG={auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+"/auth.html")},cache:{cacheLocation:"localStorage"}};
 var msalApp=new msal.PublicClientApplication(MSAL_CONFIG);
 var account=null, loginEmail="", LIST_ID=null, LIST_COLS=null;
 var LAB=[], MAT=[], EQ=[], PHOTOS=[], SIGMODE="sign", SIGNED=false, SIG_AT="", TICKET_NO="", FOLDER=null, FOLDER_URL=null;

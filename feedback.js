@@ -24,7 +24,7 @@
     return _fetch(input,init); };
   ready(function(){ if(!isViewer()) return; var b=el("div","position:fixed;right:10px;bottom:88px;z-index:9990;background:#1d4ed8;color:#fff;border-radius:18px;padding:6px 12px;font:700 12px -apple-system,Segoe UI,Roboto,Arial,sans-serif;opacity:.9","&#128065; Viewing as guest — read only"); b.setAttribute("data-html2canvas-ignore","1"); document.body.appendChild(b); });
   function msalApp(){ if(app) return app; if(!window.msal) return null;
-    app=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(location.origin+location.pathname)},cache:{cacheLocation:"localStorage"}}); return app; }
+    app=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+"/auth.html")},cache:{cacheLocation:"localStorage"}}); return app; }
   function account(){ var a=msalApp(); if(!a) return null; var all=a.getAllAccounts(); return a.getActiveAccount()||all.filter(function(x){return /@visionmech\.net$/i.test(x.username||"");})[0]||all[0]||null; }
   async function token(){ var a=msalApp(), ac=account(); if(!a||!ac) throw new Error("not signed in"); return (await a.acquireTokenSilent({scopes:[SCOPE],account:ac})).accessToken; }
   function loadH2C(){ return new Promise(function(res){ if(window.html2canvas){ res(window.html2canvas); return; } var s=document.createElement("script"); s.src=H2C; s.onload=function(){ res(window.html2canvas||null); }; s.onerror=function(){ res(null); }; document.head.appendChild(s); }); }

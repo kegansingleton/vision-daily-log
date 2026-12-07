@@ -97,7 +97,7 @@ var LOGS="bccd1165-a999-41b4-9cae-394d0766fb4a", LOOK="3c787f11-c841-4fc9-a4c1-d
 var SUPERADMIN=VMR.owners.slice(), NAMED_PM=VMR.pms.slice();
 var SECTIONS=[["summary","Summary",1],["manpower","Manpower",1],["work","Work completed",1],["deliveries","Deliveries & material",1],["quality","Inspections & quality",1],
   ["safety","Safety",1],["issues","Delays, issues & extra work",1],["look","Two-week look-ahead",1],["photos","Photos",1],["actions","Open action items (internal)",0]];
-var msalApp=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+window.location.pathname)},cache:{cacheLocation:"localStorage"}});
+var msalApp=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+"/auth.html")},cache:{cacheLocation:"localStorage"}});
 var account=null, loginEmail="", myName="", LAST=null;
 
 function E(id){return document.getElementById(id);}

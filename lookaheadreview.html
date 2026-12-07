@@ -121,7 +121,7 @@ var JOBS="836523ba-cd20-4736-98ce-5716668b8973";      /* Jobs — archive flag *
 var EMP="537b8d9b-e666-43d1-9441-efc2bed48d73";       /* Employee Master */
 var SUPERADMIN=VMR.owners.slice();
 var NAMED_PM=VMR.pms.slice();
-var MSAL_CONFIG={auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+window.location.pathname)},cache:{cacheLocation:"localStorage"}};
+var MSAL_CONFIG={auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+"/auth.html")},cache:{cacheLocation:"localStorage"}};
 var msalApp=new msal.PublicClientApplication(MSAL_CONFIG);
 var account=null, loginEmail="", WEEK=null, ROWS=[], MISSING=[], ALL_OPEN=true, LOAD_SEQ=0;
 

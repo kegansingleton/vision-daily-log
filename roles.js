@@ -28,7 +28,7 @@
     if(!window.msal||!window.fetch) return;
     if(c&&c.t&&Date.now()-c.t<15*60*1000) return;   /* fresh enough */
     try{
-      var app=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:location.origin+location.pathname},cache:{cacheLocation:"localStorage"}});
+      var app=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+"/auth.html")},cache:{cacheLocation:"localStorage"}});
       var all=app.getAllAccounts()||[], acct=all.filter(function(a){return /@visionmech\.net$/i.test(a.username||"");})[0]||all[0]; if(!acct) return;
       var tok=(await app.acquireTokenSilent({scopes:["https://graph.microsoft.com/Sites.ReadWrite.All"],account:acct})).accessToken;
       var url="https://graph.microsoft.com/v1.0/sites/visionmech.sharepoint.com,ccfe4256-b2bf-4a3b-8e37-50f8021bb3b2,acce7714-1643-4364-86e0-8641745e0281/lists/537b8d9b-e666-43d1-9441-efc2bed48d73/items?$expand=fields($select=EmployeeName,LoginEmail,Owner,PM,ServiceTech,Active)&$top=999", rows=[];
