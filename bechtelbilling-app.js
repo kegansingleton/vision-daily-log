@@ -299,6 +299,13 @@ function printDoc(title,body,landscape,size){
   w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>@page{size:'+(size||"letter")+(landscape?" landscape":"")+';margin:'+(landscape?"0.3in":"0.45in")+'}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:Arial,Helvetica,sans-serif;color:#000}.pg{page-break-after:always}.pg:last-child{page-break-after:auto}</style></head><body>'+body+
     '<script>window.onload=function(){setTimeout(function(){window.print();},350);};<\/script></body></html>');
   w.document.close(); }
+/* the real Excel workbook, filled in */
+E("bXlsx").onclick=async function(){ if(!INV) return; var b=E("bXlsx"), was=b.innerHTML; b.disabled=true; b.textContent="Building…";
+  try{ var P=clone(INV); sortWas(P); var r=await VMXLSX.build(P,{rates:rates,calc:calc,days:DAYS});
+    var a=document.createElement("a"); a.href=URL.createObjectURL(r.blob); a.download="Inv. "+String(INV.no||"draft").replace(/[\\/:*?"<>|]/g,"-")+" Bechtel Billing Workbook.xlsx"; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },4000);
+    if(r.warn.length) alert("Workbook downloaded. Check these:\n\n• "+r.warn.join("\n• ")); }
+  catch(e){ alert("Couldn't build the workbook: "+e.message); }
+  b.disabled=false; b.innerHTML=was; };
 /* Bechtel daily reports for the invoice period, one per page, oldest first, then by WO — save as PDF */
 E("bPrintDR").onclick=async function(){ if(!INV) return;
   var w=window.open("","_blank"); if(!w){ alert("Allow pop-ups for this page to print."); return; }
