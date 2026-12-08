@@ -35,10 +35,10 @@ function renderEdit(){
   var I=INV, H=I.hdr, ds=dates(), fin=I.status==="Final";
   var h='<div class="note" id="eNote" style="display:none"></div>';
   h+='<div class="card"><h2>Invoice '+esc(I.no||"")+' <span class="pill '+(fin?"f":"d")+'">'+esc(I.status||"Draft")+'</span><span class="r">'+
-     '<button class="btn" id="eFillTc">&#8635; Fill from timecards</button><button class="btn" id="eFill">&#8635; Fill from daily reports</button><button class="btn g2" id="eSaveF">'+(fin?"Re-save Final":"Mark Final (sent)")+'</button>'+(fin?'<button class="btn g2" id="eReopen">Back to Draft</button>':'')+'</span></h2>'+
+     '<button class="btn" id="eFillTc">&#8635; Fill from timecards ('+esc(S.tcJob)+')</button>'+(S.key==="bechtel"?'<button class="btn" id="eFill">&#8635; Fill from daily reports</button>':'')+'<button class="btn g2" id="eSaveF">'+(fin?"Re-save Final":"Mark Final (sent)")+'</button>'+(fin?'<button class="btn g2" id="eReopen">Back to Draft</button>':'')+'</span></h2>'+
      '<div class="g g6">'+
      fld("Invoice #","no",I.no)+fld("Invoice date","date",I.date,"date")+fld("Pay application #","payApp",I.payApp)+fld("Pay period start","start",I.start,"date")+
-     '<div><label>Pay period end</label><input value="'+mdy(addDays(I.start,DAYS-1))+'" disabled></div>'+fld("Bechtel job #","h.jobNo",H.jobNo)+'</div>'+
+     '<div><label>Pay period end</label><input value="'+mdy(addDays(I.start,DAYS-1))+'" disabled></div>'+fld("Job # on invoice","h.jobNo",H.jobNo)+'</div>'+
      '<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:800;color:#7f1d1d;font-size:13px">Customer / header lines (kept from the last invoice)</summary><div class="g g4" style="margin-top:6px">'+
      fld("Name","h.name",H.name)+fld("Name (2)","h.name2",H.name2)+fld("Address","h.addr",H.addr)+fld("City","h.city",H.city)+fld("State","h.state",H.state)+fld("Zip","h.zip",H.zip)+fld("Phone line (Attn)","h.attn",H.attn)+
      fld("PO #","h.po",H.po)+fld("Job name","h.jobName",H.jobName)+fld("Line 1","h.l1",H.l1)+fld("Line 2","h.l2",H.l2)+fld("Line 3","h.l3",H.l3)+'</div></details></div>';
@@ -92,7 +92,7 @@ function wireEdit(){ var V=E("vEdit"), I=INV;
   E("eAddWa").onclick=function(){ I.was=I.was||[]; I.was.push({wa:"",ref:"",rows:[],mats:[],subs:[]}); OPENWA[I.was.length-1]=true; changed(); renderEdit(); };
   E("eExpand").onclick=function(){ (I.was||[]).forEach(function(w,i){ OPENWA[i]=true; }); renderEdit(); };
   E("eCollapse").onclick=function(){ OPENWA={}; renderEdit(); };
-  E("eFill").onclick=fillFromDaily; E("eFillTc").onclick=fillFromTimecards;
+  if(E("eFill")) E("eFill").onclick=fillFromDaily; E("eFillTc").onclick=fillFromTimecards;
   E("eSaveF").onclick=function(){ if(!confirm("Mark invoice "+(I.no||"")+" Final? This locks in today's rates for this invoice.")) return; I.frozen={classes:clone(S.classes),rentals:clone(S.rentals),pct:clone(S.pct),acctGroups:clone(S.acctGroups),co:clone(S.co)}; saveInvoice(true).then(renderEdit); };
   if(E("eReopen")) E("eReopen").onclick=function(){ if(!confirm("Put this invoice back to Draft? It will use the current rates again.")) return; I.status="Draft"; delete I.frozen; changed(); renderEdit(); };
   V.querySelectorAll("[data-tog]").forEach(function(b){ b.onclick=function(){ var i=+b.getAttribute("data-tog"); OPENWA[i]=!OPENWA[i]; renderEdit(); }; });
@@ -153,9 +153,10 @@ async function fillFromTimecards(){ return fillHours("tc"); }
 async function fillHours(src){
   var hasHrs=(INV.was||[]).some(function(w){ return (w.rows||[]).some(function(r){ return (r.h||[]).some(function(x){return num(x);}); }); });
   if(hasHrs&&!confirm("Replace the hours already on this invoice with the hours from the "+(src==="tc"?"timecards":"daily reports")+"?\n\nWA numbers, references, material POs, subs and monthly rentals are kept.")) return;
-  flash("Reading "+(src==="tc"?"timecards for job "+S.tcJob+" and ":"")+"the Bechtel daily reports for "+mdy(INV.start)+" – "+mdy(addDays(INV.start,DAYS-1))+"…","");
+  flash("Reading "+(src==="tc"?"timecards for job "+S.tcJob+(S.key==="bechtel"?" and ":" "):"")+(S.key==="bechtel"?"the Bechtel daily reports ":"")+"for "+mdy(INV.start)+" – "+mdy(addDays(INV.start,DAYS-1))+"…","");
   var reps=[], tcs=[];
-  try{ reps=await dailyReports(); }catch(e){ if(src==="daily"){ flash("Couldn't read the daily reports: "+e.message,"crit"); return; } }
+  var bech=S.key==="bechtel";
+  if(bech){ try{ reps=await dailyReports(); }catch(e){ if(src==="daily"){ flash("Couldn't read the daily reports: "+e.message,"crit"); return; } } }
   if(src==="tc"){ try{ tcs=await tcRows(); }catch(e){ flash("Couldn't read the timecards: "+e.message,"crit"); return; } if(!tcs.length){ flash("No timecard hours on job "+S.tcJob+" for this pay period.","warn"); return; } }
   else if(!reps.length){ flash("No Bechtel daily reports were turned in for this pay period.","warn"); return; }
   /* WO split per person per day, from the daily reports */
@@ -169,12 +170,12 @@ async function fillHours(src){
     var o=pdays[k]||(pdays[k]={n:n,d:d10(t.WorkDate),st:0,ot:0}); if(yes(t.Overtime)) o.ot+=num(t.Hours); else o.st+=num(t.Hours); });
   else Object.keys(split).forEach(function(k){ var p=k.split("|"); var o=pdays[k]={n:p[0],d:p[1],st:0,ot:0}; split[k].forEach(function(a){ o.st+=num(a.st); o.ot+=num(a.ot); }); if(!person(p[0])) unknown[p[0]]=1; });
   var map={}, order=[], unassigned=0, splitDays=0;
-  function cell(wa,emp,clsName){ var k=String(wa||"UNASSIGNED").trim()||"UNASSIGNED"; if(!map[k]){ map[k]={}; order.push(k); } var kk=emp+"|"+clsName; if(!map[k][kk]) map[k][kk]={emp:emp,cls:clsName,h:zeros()}; return map[k][kk]; }
+  function cell(wa,emp,clsName){ if(!bech&&!wa) wa=((INV.was||[])[0]&&INV.was[0].wa)||"1"; var k=String(wa||"UNASSIGNED").trim()||"UNASSIGNED"; if(!map[k]){ map[k]={}; order.push(k); } var kk=emp+"|"+clsName; if(!map[k][kk]) map[k][kk]={emp:emp,cls:clsName,h:zeros()}; return map[k][kk]; }
   Object.keys(pdays).forEach(function(k){ var o=pdays[k], di=Math.round((pd(o.d)-pd(INV.start))/864e5); if(di<0||di>=DAYS) return;
     var pp=person(o.n), al=(split[k]||[]).filter(function(a){ return num(a.st)||num(a.ot); });
     var put=function(kind,hrsTotal){ if(!hrsTotal) return; var clsName=pp?(kind==="ot"?pp.ot:pp.st):"";
       var base=al.map(function(a){ return {wo:a.wo,w:num(kind==="ot"?a.ot:a.st)}; }), tot=base.reduce(function(s,x){return s+x.w;},0);
-      if(!base.length||(!tot&&base.length>1)){ if(!base.length||!base[0].wo) unassigned+=hrsTotal; cell(base.length?base[0].wo:"",o.n,clsName).h[di]+=hrsTotal; return; }
+      if(!base.length||(!tot&&base.length>1)){ if(bech&&(!base.length||!base[0].wo)) unassigned+=hrsTotal; cell(base.length?base[0].wo:"",o.n,clsName).h[di]+=hrsTotal; return; }
       if(!tot){ cell(base[0].wo,o.n,clsName).h[di]+=hrsTotal; if(!base[0].wo) unassigned+=hrsTotal; return; }
       if(base.length>1) splitDays++;
       var left=hrsTotal; base.forEach(function(x,i){ var hh=i===base.length-1?left:r2(Math.round(hrsTotal*x.w/tot*4)/4); left=r2(left-hh); if(!x.wo) unassigned+=hh; cell(x.wo,o.n,clsName).h[di]+=hh; }); };
@@ -183,7 +184,7 @@ async function fillHours(src){
   var dayUse={}; reps.forEach(function(r){ var used=r.rent||legacyRent(r.used); used.forEach(function(u){ var base=String(u).split(":")[0].trim(); dayUse[base]=dayUse[base]||{}; dayUse[base][r.date]=1; }); });
   INV.was=INV.was||[]; INV.was.forEach(function(w){ w.rows=[]; });
   order.forEach(function(k){ var w=INV.was.filter(function(x){ return String(x.wa||"").trim().toUpperCase()===k.toUpperCase()||String(x.ref||"").trim().toUpperCase()===k.toUpperCase()||(k==="UNASSIGNED"&&/^UNASSIGNED/.test(x.ref||"")); })[0];
-    if(!w){ w={wa:k==="UNASSIGNED"?"":k,ref:k==="UNASSIGNED"?"UNASSIGNED — pick the WA":"",rows:[],mats:[],subs:[]}; INV.was.push(w); }
+    if(!w){ w={wa:k==="UNASSIGNED"?"":k,ref:k==="UNASSIGNED"?"UNASSIGNED — pick the WA":(bech?"":(INV.hdr.jobName||S.tcJob||"")),rows:[],mats:[],subs:[]}; INV.was.push(w); }
     Object.keys(map[k]).forEach(function(kk){ var c=map[k][kk]; c.h=c.h.map(r2); if(c.h.some(function(x){return x;})) w.rows.push(c); });
     w.rows.sort(function(a,b){ var ia=S.people.findIndex(function(p){return p.n===a.emp;}), ib=S.people.findIndex(function(p){return p.n===b.emp;}); return (ia<0?99:ia)-(ib<0?99:ib)||String(a.cls).localeCompare(String(b.cls)); }); });
   INV.was=INV.was.filter(function(w){ return (w.rows||[]).length||(w.mats||[]).length||(w.subs||[]).length||String(w.wa||"").trim(); });
@@ -202,7 +203,8 @@ async function renderCheck(){
   var V=E("vCheck"); V.innerHTML='<div class="card"><h2>Double-check</h2><p>Reading daily reports and timecards…</p></div>';
   var a=INV.start, b=addDays(INV.start,DAYS-1), ds=dates();
   var reps=[], tcs=[];
-  try{ reps=await dailyReports(); }catch(e){}
+  var bech=S.key==="bechtel";
+  if(bech){ try{ reps=await dailyReports(); }catch(e){} }
   try{ tcs=await pull(TC,"WorkDate,JobNo,EmployeeName,Hours,PayType,Overtime","fields/WorkDate ge '"+a+"T00:00:00Z' and fields/WorkDate le '"+b+"T23:59:59Z'"); }catch(e){ tcs=[]; }
   var job=norm(S.tcJob).replace(/ /g,"");
   tcs=tcs.filter(function(t){ return norm(t.JobNo).replace(/ /g,"")===job; });
@@ -213,16 +215,17 @@ async function renderCheck(){
   var unk={};
   reps.forEach(function(r){ var i=Math.round((pd(r.date)-pd(a))/864e5); (r.crew||[]).forEach(function(p){ var h=num(p.std)+num(p.ot); if(!h) return; var pp=matchPerson(p.name,"dr"), n=pp?pp.n:p.name; if(!pp) unk[p.name]="daily report"; P_(n).dr[i]+=h; P_(n).drOT[i]+=num(p.ot); }); });
   tcs.forEach(function(t){ var i=Math.round((pd(d10(t.WorkDate))-pd(a))/864e5); if(i<0||i>=DAYS) return; var pp=matchPerson(t.EmployeeName,"tc"), n=pp?pp.n:t.EmployeeName; if(!pp) unk[t.EmployeeName]="timecard"; var h=num(t.Hours); P_(n).tc[i]+=h; if(yes(t.Overtime)) P_(n).tcOT[i]+=h; });
+  if(!bech) Object.keys(P).forEach(function(n){ P[n].dr=P[n].inv.slice(); P[n].drOT=P[n].invOT.slice(); });   /* T&M jobs: no daily report to compare */
   var names=Object.keys(P).sort(function(x,y){ var ix=S.people.findIndex(function(p){return p.n===x;}), iy=S.people.findIndex(function(p){return p.n===y;}); return (ix<0?99:ix)-(iy<0?99:iy)||x.localeCompare(y); });
   var bad=[]; names.forEach(function(n){ var p=P[n]; for(var i=0;i<DAYS;i++){ var A=r2(p.inv[i]),B=r2(p.dr[i]),C=r2(p.tc[i]); if(A!==B||A!==C) bad.push({n:n,d:ds[i],A:A,B:B,C:C,ao:r2(p.invOT[i]),bo:r2(p.drOT[i]),co:r2(p.tcOT[i])}); else if(r2(p.invOT[i])!==r2(p.drOT[i])) bad.push({n:n,d:ds[i],A:A,B:B,C:C,ao:r2(p.invOT[i]),bo:r2(p.drOT[i]),co:r2(p.tcOT[i]),otOnly:true}); } });
   var sum=function(a){return a.reduce(function(x,y){return x+y;},0);};
   /* WA check against the WO hours on the daily reports */
   var woD={}; reps.forEach(function(r){ (r.wo||[]).forEach(function(e){ (e.alloc||[]).forEach(function(x){ var k=String(x.wo||"(none)").trim().toUpperCase(); woD[k]=(woD[k]||0)+num(x.st)+num(x.ot); }); }); });
   var t=calc(INV);
-  var days=reps.map(function(r){return r.date;}), missing=ds.filter(function(d){ var wd=pd(d).getDay(); var anyTc=names.some(function(n){ return P[n].tc[ds.indexOf(d)]>0; }); return anyTc&&days.indexOf(d)<0; });
+  var days=reps.map(function(r){return r.date;}), missing=!bech?[]:ds.filter(function(d){ var wd=pd(d).getDay(); var anyTc=names.some(function(n){ return P[n].tc[ds.indexOf(d)]>0; }); return anyTc&&days.indexOf(d)<0; });
   var h='<div class="card"><h2>Double-check — '+mdy(a)+' to '+mdy(b)+'<span class="r"><button class="btn sm g2" id="cRe">&#8635; Re-check</button></span></h2>';
-  h+='<div class="note">Compares, person by person and day by day: hours on this invoice, hours on the Bechtel daily reports ('+reps.length+' reports), and hours on timecards for job <b>'+esc(S.tcJob)+'</b> ('+tcs.length+' timecard lines).</div>';
-  h+=bad.length?'<div class="note crit"><b>'+bad.length+' day'+(bad.length===1?"":"s")+' don\'t match.</b> Fix the invoice, or check the daily report / timecard.</div>':'<div class="note ok"><b>Everything matches.</b> Invoice hours = daily reports = timecards for every person, every day.</div>';
+  h+='<div class="note">Compares, person by person and day by day: hours on this invoice'+(bech?', hours on the Bechtel daily reports ('+reps.length+' reports),':'')+' and hours on timecards for job <b>'+esc(S.tcJob)+'</b> ('+tcs.length+' timecard lines).'+(bech?'':' (Daily report columns repeat the invoice — there is no daily report for T&amp;M jobs.)')+'</div>';
+  h+=bad.length?'<div class="note crit"><b>'+bad.length+' day'+(bad.length===1?"":"s")+' don\'t match.</b> Fix the invoice, or check the daily report / timecard.</div>':'<div class="note ok"><b>Everything matches.</b> Invoice hours = '+(bech?'daily reports = ':'')+'timecards for every person, every day.</div>';
   if(missing.length) h+='<div class="note warn">Timecards show Bechtel time but there is no daily report for: '+missing.map(mdy).join(", ")+'</div>';
   if(Object.keys(unk).length) h+='<div class="note warn">Names not matched to a billing person: '+Object.keys(unk).map(function(k){return esc(k)+" ("+unk[k]+")";}).join(", ")+'. Add them (or their name as it appears there) under Rates &amp; setup → People.</div>';
   h+='<h3 style="font-size:14px;margin:12px 0 6px">Totals by person</h3><div class="scroll"><table class="chk"><tr><th>Person</th><th>Invoice hrs</th><th>Daily report hrs</th><th>Timecard hrs</th><th>Invoice OT/DT</th><th>Daily OT</th><th>Timecard OT</th></tr>'+
@@ -238,6 +241,7 @@ async function renderCheck(){
 /* ---------- setup ---------- */
 function renderSetup(){
   var h='<div class="note" id="sNote" style="display:none"></div>';
+  if(S.key!=="bechtel") h+='<div class="card"><h2>This T&amp;M job</h2><div class="g g4"><div><label>Name</label><input id="sPName" value="'+esc(S.name||"")+'"></div><div><label>Billing period (days)</label><input id="sPDays" inputmode="numeric" value="'+(+S.periodDays||28)+'"></div><div><label>Customer (bill to)</label><input id="sPCust" value="'+esc(S.hdr.name||"")+'"></div><div><label>Job name</label><input id="sPJob" value="'+esc(S.hdr.jobName||"")+'"></div></div></div>';
   h+='<div class="card"><h2>Bill rates by classification<span class="r"><button class="btn sm g2" id="sAddC">+ Classification</button></span></h2><div class="note">These print on the invoice in this order. "Acct col" is the column it fills on the Bechtel Accounting sheet (0–22). Draft invoices use these rates; Final invoices keep the rates they were sent with.</div>'+
    '<table class="list"><tr><th>Classification (as printed)</th><th class="n">Rate</th><th>Type</th><th>On invoice</th><th>Acct col</th><th></th></tr>'+
    S.classes.map(function(c,i){ return '<tr><td><input data-c="'+i+'" data-cf="n" value="'+esc(c.n)+'"></td><td style="width:110px"><input data-c="'+i+'" data-cf="rate" value="'+c.rate+'" style="text-align:right"></td><td style="width:90px"><select data-c="'+i+'" data-cf="kind">'+["ST","OT","DT"].map(function(k){return '<option'+(c.kind===k?" selected":"")+'>'+k+'</option>';}).join("")+'</select></td><td style="width:90px;text-align:center"><input type="checkbox" data-c="'+i+'" data-cf="inv"'+(c.inv?" checked":"")+' style="width:auto"></td><td style="width:80px"><input data-c="'+i+'" data-cf="slot" value="'+(c.slot>=0?c.slot:"")+'"></td><td style="width:40px"><button class="btn x sm" data-cdel="'+i+'">&times;</button></td></tr>'; }).join("")+'</table></div>';
@@ -249,7 +253,7 @@ function renderSetup(){
    S.rentals.map(function(r,i){ return '<tr><td><input data-rr="'+i+'" data-rf="n" value="'+esc(r.n)+'"></td><td style="width:120px"><input data-rr="'+i+'" data-rf="cost" value="'+r.cost+'" style="text-align:right"></td><td style="width:120px"><select data-rr="'+i+'" data-rf="unit">'+["Daily","Weekly","Monthly"].map(function(u){return '<option'+(r.unit===u?" selected":"")+'>'+u+'</option>';}).join("")+'</select></td><td><select data-rr="'+i+'" data-rf="from"><option value="">— (typed on invoice)</option>'+["Pump Trailer","Sewer Camera","Power Snake","Stake Bed","Pressure Washer"].map(function(u){return '<option'+(r.from===u?" selected":"")+'>'+u+'</option>';}).join("")+'</select></td><td><button class="btn x sm" data-rrdel="'+i+'">&times;</button></td></tr>'; }).join("")+'</table></div>';
   h+='<div class="card"><h2>Mark-ups, tax &amp; timecard job</h2><div class="g g4">'+
    '<div><label>Material mark-up %</label><input data-pct="mat" value="'+num(S.pct.mat)+'"></div><div><label>Tax %</label><input data-pct="tax" value="'+num(S.pct.tax)+'"></div><div><label>Subcontract (lower tier) mark-up %</label><input data-pct="sub" value="'+num(S.pct.sub)+'"></div>'+
-   '<div><label>Timecard job # for Bechtel time</label><input id="sTc" value="'+esc(S.tcJob)+'"></div></div>'+
+   '<div><label>Timecard job # (hours pull from this)</label><input id="sTc" value="'+esc(S.tcJob)+'"></div></div>'+
    '<div class="g g4" style="margin-top:6px"><div><label>Last invoice #</label><input id="sLno" value="'+esc(S.last.no||"")+'"></div><div><label>Last pay app #</label><input id="sLpa" value="'+esc(S.last.payApp||"")+'"></div><div><label>Last pay period ended</label><input type="date" id="sLend" value="'+esc(S.last.end||"")+'"></div></div></div>';
   h+='<div class="card"><button class="btn" id="sSave">Save setup</button> <span class="msg" id="sMsg"></span></div>';
   E("vSetup").innerHTML=h;
@@ -266,7 +270,8 @@ function renderSetup(){
   E("sAddC").onclick=function(){ S.classes.push({n:"",rate:0,kind:"ST",slot:-1,inv:true}); renderSetup(); };
   E("sAddP").onclick=function(){ S.people.push({n:"",st:"",ot:"",dt:"",dr:"",tc:""}); renderSetup(); };
   E("sAddR").onclick=function(){ S.rentals.push({n:"",cost:0,unit:"Monthly",from:""}); renderSetup(); };
-  E("sSave").onclick=async function(){ S.tcJob=E("sTc").value.trim(); S.last={no:E("sLno").value.trim(),payApp:+E("sLpa").value||0,end:E("sLend").value};
+  E("sSave").onclick=async function(){ S.tcJob=E("sTc").value.trim();
+    if(E("sPName")){ S.name=E("sPName").value.trim()||S.name; S.periodDays=Math.max(1,Math.min(31,parseInt(E("sPDays").value,10)||28)); S.hdr.name=E("sPCust").value.trim(); S.hdr.jobName=E("sPJob").value.trim(); if(!INV) DAYS=S.periodDays; useProfile({id:S_ID,d:S}); drawProfSel(); } S.last={no:E("sLno").value.trim(),payApp:+E("sLpa").value||0,end:E("sLend").value};
     E("sMsg").textContent="Saving…"; try{ await saveSettings(); E("sMsg").textContent="Saved."; if(INV) drawSum(); }catch(e){ E("sMsg").textContent="Didn't save: "+e.message; } };
 }
 
@@ -284,8 +289,8 @@ E("bPrintAll").onclick=function(){ if(!INV) return;
     'body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:Arial,Helvetica,sans-serif;color:#000}'+
     '.pinv{page:inv;break-after:page}.pacc{page:acc;break-after:page}.pg{page:ws;break-after:page}.pg:last-child{break-after:auto}'+
     '@media screen{.pinv,.pacc,.pg{border-bottom:3px dashed #bbb;padding:20px 0;margin-bottom:20px}}';
-  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Inv. '+esc(INV.no||"")+' Bechtel Invoice Package</title><style>'+css+'</style></head><body>'+
-    '<div class="pinv">'+invoiceHTML(INV)+'</div><div class="pacc">'+accountingHTML(INV)+'</div>'+worksheetHTML(INV)+
+  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Inv. '+esc(INV.no||"")+' '+esc(S.key==="bechtel"?"Bechtel":S.name)+' Invoice Package</title><style>'+css+'</style></head><body>'+
+    '<div class="pinv">'+invoiceHTML(INV)+'</div>'+((S.includeAcct&&(rates(INV).acctGroups||S.acctGroups||[]).length)?'<div class="pacc">'+accountingHTML(INV)+'</div>':'')+worksheetHTML(INV)+
     '<script>window.onload=function(){setTimeout(function(){window.print();},400);};<\/script></body></html>');
   w.document.close(); };
 

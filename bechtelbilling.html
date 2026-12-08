@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#7f1d1d">
-<title>Vision Mechanical — Bechtel Billing</title>
+<title>Vision Mechanical — Bechtel / T&amp;M Billing</title>
 <style>
 :root{--vm:#c0392b;--vm2:#7f1d1d;--ink:#1f2937;--mut:#6b7280;--line:#e5e7eb;--bg:#f4f5f7;--ok:#15803d;--okbg:#dcfce7;--red:#b91c1c;--redbg:#fde8e8;--amb:#b45309;--ambbg:#fef3c7;--blu:#1d4ed8;--blubg:#eff6ff}
 *{box-sizing:border-box}
@@ -86,10 +86,11 @@ table.chk td.okc{color:var(--ok)}
 <link rel="icon" type="image/png" href="/favicon-32.png">
 </head>
 <body>
-<div id="gate" class="gate"><div class="box"><h1>Bechtel Billing</h1><p>4-week Bechtel invoice, accounting sheet and Vision worksheet. Admins only.</p><button id="signin">Sign in with Microsoft</button><div id="gateMsg" style="margin-top:14px;font-size:13px"></div></div></div>
+<div id="gate" class="gate"><div class="box"><h1>Bechtel Billing</h1><p>Bechtel and large T&amp;M job billing: invoice, accounting sheet and Vision worksheet. Admins only.</p><button id="signin">Sign in with Microsoft</button><div id="gateMsg" style="margin-top:14px;font-size:13px"></div></div></div>
 
 <header class="top"><div class="row">
-  <div><h1>Bechtel Billing</h1><div class="sub" id="who"></div></div>
+  <div><h1 id="appTitle">Bechtel Billing</h1><div class="sub" id="who"></div></div>
+  <select id="profSel" class="hide" style="width:auto;min-width:200px;font-weight:800;border-radius:8px;padding:6px 8px"></select>
   <span class="dirty" id="dirty"></span>
   <div class="sp"></div>
   <button id="bSave" class="pri hide">Save draft</button>
@@ -206,27 +207,59 @@ async function start(a){
 }
 
 /* ---------- settings ---------- */
-async function loadSettings(){
-  var rows=await pull(BB,"Kind,Data,EditedAt","fields/Kind eq 'Settings'").catch(function(){ return []; });
-  var it=rows.filter(function(r){ return r.Kind==="Settings"; })[0];
-  if(it){ S_ID=it._id; try{ S=JSON.parse(it.Data||"{}"); }catch(e){ S=null; } }
-  var seed=clone(SEED); S=S||{}; Object.keys(seed).forEach(function(k){ if(S[k]==null) S[k]=seed[k]; });
-  Object.keys(seed.hdr).forEach(function(k){ if(S.hdr[k]==null) S.hdr[k]=seed.hdr[k]; });
-}
+/* Profiles: "Bechtel" (the Settings item titled "Settings") plus any number of other T&M jobs, each its own Settings item */
+var PROFILES=[], ALLSET=[];
+function blankProfile(name,opts){ opts=opts||{}; var b=clone(SEED);
+  return {key:"tm"+Date.now(),name:name,isBechtel:false,periodDays:+opts.days||28,includeAcct:false,
+    classes:opts.copy?clone(S&&S.key==="bechtel"?S.classes:SEED.classes):[],people:[],rentals:[],pct:{sub:0,mat:0,tax:0},
+    hdr:{name:opts.customer||"",name2:"",addr:"",city:"",state:"",zip:"",attn:"",jobNo:opts.invJob||"",po:"",jobName:opts.jobName||"",l1:opts.customer||"",l2:opts.jobName||"",l3:""},
+    tcJob:opts.tcJob||"",last:{no:"",payApp:0,end:""},co:clone(b.co),acctGroups:[]}; }
+async function loadSettings(wantKey){
+  var rows=await pull(BB,"Title,Kind,Data,EditedAt","fields/Kind eq 'Settings'").catch(function(){ return []; });
+  ALLSET=rows.filter(function(r){ return r.Kind==="Settings"; }).map(function(r){ var d=null; try{ d=JSON.parse(r.Data||"{}"); }catch(e){} d=d||{}; if(!d.key) d.key=(r.Title==="Settings"?"bechtel":"tm"+r._id); if(d.key==="bechtel"){ d.isBechtel=true; d.name=d.name||"Bechtel"; } return {id:r._id,d:d}; });
+  if(!ALLSET.some(function(x){ return x.d.key==="bechtel"; })) ALLSET.unshift({id:null,d:{key:"bechtel",name:"Bechtel",isBechtel:true}});
+  ALLSET.forEach(function(x){ if(x.d.key==="bechtel"){ var seed=clone(SEED); Object.keys(seed).forEach(function(k){ if(x.d[k]==null) x.d[k]=seed[k]; }); Object.keys(seed.hdr).forEach(function(k){ if(x.d.hdr[k]==null) x.d.hdr[k]=seed.hdr[k]; }); x.d.periodDays=x.d.periodDays||28; x.d.includeAcct=true; } });
+  ALLSET.sort(function(a,b){ return (a.d.key==="bechtel"?0:1)-(b.d.key==="bechtel"?0:1)||String(a.d.name).localeCompare(String(b.d.name)); });
+  var pick=ALLSET.filter(function(x){ return x.d.key===(wantKey||localStorage.getItem("vm_bb_profile")||"bechtel"); })[0]||ALLSET[0];
+  useProfile(pick); drawProfSel(); }
+function useProfile(x){ S=x.d; S_ID=x.id; DAYS=+S.periodDays||28; try{ localStorage.setItem("vm_bb_profile",S.key); }catch(e){}
+  E("appTitle").textContent=(S.key==="bechtel"?"Bechtel Billing":(S.name||"T&M")+" — T&M Billing"); document.title="Vision Mechanical — "+E("appTitle").textContent; }
+function drawProfSel(){ var sel=E("profSel"); sel.classList.remove("hide");
+  sel.innerHTML=ALLSET.map(function(x){ return '<option value="'+esc(x.d.key)+'"'+(x.d.key===S.key?" selected":"")+'>'+esc(x.d.key==="bechtel"?"Bechtel":(x.d.name||"T&M job")+" (T&M)")+'</option>'; }).join("")+'<option value="__new">+ New T&amp;M job (blank workbook)…</option>';
+  sel.onchange=async function(){ var v=sel.value;
+    if(DIRTY&&!confirm("You have unsaved changes on the open invoice. Switch anyway?")){ sel.value=S.key; return; }
+    if(v==="__new"){ sel.value=S.key; newProfileDialog(); return; }
+    var x=ALLSET.filter(function(y){ return y.d.key===v; })[0]; if(!x) return; useProfile(x); INV=null; INV_ID=null; setDirty(false); await loadList(); showTab("list"); }; }
+function newProfileDialog(){
+  INV=null; INV_ID=null; setDirty(false); showTab("list");
+  E("vList").innerHTML='<div class="card"><h2>New T&amp;M job — blank workbook</h2><div class="note">Starts empty: add the bill rates, people and any rentals under <b>Rates &amp; setup</b>. Timecard hours are pulled for the job # you enter here.</div>'+
+   '<div class="g g4"><div><label>Name (shows in the switcher)</label><input id="npName" placeholder="e.g. Leadville WTP T&M"></div><div><label>Timecard job # (hours pull from this)</label><input id="npTc" placeholder="e.g. A25101"></div>'+
+   '<div><label>Job # printed on the invoice</label><input id="npInv" placeholder="usually the same"></div><div><label>Billing period (days)</label><select id="npDays"><option value="7">Weekly (7)</option><option value="14">Every 2 weeks (14)</option><option value="28" selected>Every 4 weeks (28)</option><option value="31">Monthly (up to 31)</option></select></div>'+
+   '<div><label>Customer (bill to)</label><input id="npCust"></div><div><label>Job name</label><input id="npJobName"></div><div style="grid-column:span 2"><label>&nbsp;</label><label style="display:flex;gap:8px;align-items:center;font-size:13px;color:#1f2937"><input type="checkbox" id="npCopy" style="width:auto"> Start with Bechtel\'s classifications &amp; rates (you can change them)</label></div></div>'+
+   '<div style="margin-top:10px"><button class="btn" id="npGo">Create</button> <button class="btn g2" id="npX">Cancel</button> <span class="msg" id="npMsg"></span></div></div>';
+  E("npX").onclick=function(){ renderList(); };
+  E("npInv").onfocus=function(){ if(!E("npInv").value) E("npInv").value=E("npTc").value; };
+  E("npGo").onclick=async function(){ var n=E("npName").value.trim(), tc=E("npTc").value.trim(); if(!n||!tc){ E("npMsg").textContent="Enter a name and the timecard job #."; return; }
+    var bech=ALLSET.filter(function(x){return x.d.key==="bechtel";})[0];
+    var d=blankProfile(n,{tcJob:tc,invJob:E("npInv").value.trim()||tc,days:E("npDays").value,customer:E("npCust").value.trim(),jobName:E("npJobName").value.trim(),copy:E("npCopy").checked});
+    if(E("npCopy").checked&&bech) d.classes=clone(bech.d.classes).map(function(c){ c.slot=-1; return c; });
+    var x={id:null,d:d}; ALLSET.push(x); useProfile(x); E("npMsg").textContent="Creating…";
+    try{ await saveSettings(); x.id=S_ID; }catch(e){ E("npMsg").textContent="Couldn't save: "+e.message; return; }
+    drawProfSel(); await loadList(); showTab("setup"); flash("Created "+n+". Add its bill rates and people here, then start an invoice.","ok"); }; }
 async function saveSettings(){
-  var f={Title:"Settings",Kind:"Settings",Data:JSON.stringify(S),EditedBy:myName,EditedAt:new Date().toISOString()};
-  if(S_ID) await gx("PATCH",G+BB+"/items/"+S_ID+"/fields",f); else { var j=await gx("POST",G+BB+"/items",{fields:f}); S_ID=j.id; }
+  var f={Title:S.key==="bechtel"?"Settings":"Settings — "+S.name,Kind:"Settings",Data:JSON.stringify(S),EditedBy:myName,EditedAt:new Date().toISOString()};
+  if(S_ID) await gx("PATCH",G+BB+"/items/"+S_ID+"/fields",f); else { var j=await gx("POST",G+BB+"/items",{fields:f}); S_ID=j.id; var me2=ALLSET.filter(function(x){return x.d===S;})[0]; if(me2) me2.id=S_ID; }
 }
 function cls(name){ return S.classes.filter(function(c){ return c.n===name; })[0]||null; }
 function person(name){ return S.people.filter(function(p){ return p.n===name; })[0]||null; }
 
 /* ---------- invoice list ---------- */
 async function loadList(){
-  LIST=(await pull(BB,"Title,Kind,InvoiceNo,PayApp,PeriodStart,InvoiceDate,Status,InvoiceTotal,EditedBy,EditedAt","fields/Kind eq 'Invoice'").catch(function(){ return []; })).filter(function(r){ return r.Kind==="Invoice"; });
+  LIST=(await pull(BB,"Title,Kind,Profile,InvoiceNo,PayApp,PeriodStart,InvoiceDate,Status,InvoiceTotal,EditedBy,EditedAt","fields/Kind eq 'Invoice'").catch(function(){ return []; })).filter(function(r){ return r.Kind==="Invoice"&&(r.Profile||"bechtel")===S.key; });
   LIST.sort(function(a,b){ return String(b.PeriodStart||"").localeCompare(String(a.PeriodStart||""))||String(b.InvoiceNo||"").localeCompare(String(a.InvoiceNo||"")); });
 }
 function renderList(){
-  var h='<div class="card"><h2>Bechtel invoices<span class="r"><button class="btn" id="lNew">+ New 4-week invoice</button></span></h2>';
+  var h='<div class="card"><h2>'+esc(S.key==="bechtel"?"Bechtel":S.name)+' invoices<span class="r"><button class="btn" id="lNew">+ New invoice</button></span></h2>';
   h+='<div class="note">Drafts are shared: Kelly, Bill, Nicky or Kegan can open one, keep filling it in and save. Mark it <b>Final</b> once it is sent to Bechtel.</div>';
   if(!LIST.length) h+='<p style="color:#6b7280">No invoices yet. Start a new one.</p>';
   else h+='<table class="list"><tr><th>Invoice</th><th>Pay app</th><th>Pay period</th><th>Invoice date</th><th>Status</th><th class="n">Total</th><th>Last edit</th></tr>'+
@@ -240,7 +273,8 @@ async function newInvoice(){
   var prev=null; if(LIST[0]){ try{ var pj=await gx("GET",G+BB+"/items/"+LIST[0]._id+"?$expand=fields($select=Data)"); prev=JSON.parse((pj.fields||{}).Data||"null"); }catch(e){} }
   var start=S.last&&S.last.end?addDays(S.last.end,1):iso(new Date());
   var no=S.last&&S.last.no?String((parseInt(S.last.no,10)||0)+1):"";
-  INV={no:no,date:addDays(start,DAYS-1+6),payApp:String((S.last&&S.last.payApp?+S.last.payApp:0)+1),start:start,hdr:clone(S.hdr),status:"Draft",
+  DAYS=+S.periodDays||28;
+  INV={days:DAYS,profile:S.key,no:no,date:addDays(start,DAYS-1+6),payApp:String((S.last&&S.last.payApp?+S.last.payApp:0)+1),start:start,hdr:clone(S.hdr),status:"Draft",
        was:[],rent:{},notes:""};
   S.rentals.forEach(function(r){ INV.rent[r.n]=(!r.from&&prev&&prev.rent&&prev.rent[r.n])?prev.rent[r.n]:0; });   /* monthly items carry over from the last invoice */
   INV_ID=null; INV_AT=""; setDirty(true); showTab("edit");
@@ -250,7 +284,7 @@ async function openInvoice(id){
   if(DIRTY&&!confirm("You have unsaved changes. Open another invoice and lose them?")) return;
   var j=await gx("GET",G+BB+"/items/"+id+"?$expand=fields");
   var f=j.fields||{}; try{ INV=JSON.parse(f.Data||"{}"); }catch(e){ alert("This invoice's data is damaged."); return; }
-  INV_ID=id; INV_AT=f.EditedAt||""; setDirty(false); showTab("edit");
+  DAYS=+INV.days||+S.periodDays||28; INV_ID=id; INV_AT=f.EditedAt||""; setDirty(false); showTab("edit");
 }
 async function saveInvoice(final){
   if(!INV) return; var btn=E("bSave"); btn.disabled=true; btn.textContent="Saving…";
@@ -259,7 +293,7 @@ async function saveInvoice(final){
       if(INV_AT&&at&&at!==INV_AT&&!confirm((cur.fields.EditedBy||"Someone")+" saved this invoice at "+new Date(at).toLocaleString()+" after you opened it.\n\nOK = save yours over theirs.  Cancel = keep theirs (reopen it to see their changes).")) { btn.disabled=false; btn.textContent="Save draft"; return; } }
     if(final) INV.status="Final";
     var t=calc(INV), now=new Date().toISOString();
-    var f={Title:"Invoice "+(INV.no||"")+" | Pay app "+(INV.payApp||""),Kind:"Invoice",InvoiceNo:INV.no||"",PayApp:String(INV.payApp||""),PeriodStart:INV.start?INV.start+"T12:00:00Z":null,
+    var f={Title:"Invoice "+(INV.no||"")+" | Pay app "+(INV.payApp||""),Kind:"Invoice",Profile:S.key,InvoiceNo:INV.no||"",PayApp:String(INV.payApp||""),PeriodStart:INV.start?INV.start+"T12:00:00Z":null,
       InvoiceDate:INV.date?INV.date+"T12:00:00Z":null,Status:INV.status||"Draft",InvoiceTotal:r2(t.total),Data:JSON.stringify(INV),EditedBy:myName,EditedAt:now};
     if(INV_ID) await gx("PATCH",G+BB+"/items/"+INV_ID+"/fields",f); else { var j=await gx("POST",G+BB+"/items",{fields:f}); INV_ID=j.id; }
     INV_AT=now;
