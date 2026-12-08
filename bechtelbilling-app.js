@@ -69,7 +69,7 @@ function renderEdit(){
   /* rentals */
   h+='<div class="card"><h2>Rentals (one "Monthly Rental" line on the invoice)</h2><table class="list" style="max-width:640px"><tr><th>Item</th><th class="n">Cost each</th><th class="n" style="width:110px">Qty</th><th class="n">Total</th></tr>'+
      rates(I).rentals.map(function(r){ var q=num((I.rent||{})[r.n]); return '<tr><td>'+esc(r.n)+(r.from?' <span style="color:#6b7280;font-size:11.5px">(days from daily reports)</span>':'')+'</td><td class="n">'+money(r.cost)+'</td><td class="n"><input inputmode="decimal" data-rent="'+esc(r.n)+'" value="'+(q?hrs(q):"")+'" style="text-align:right"></td><td class="n" data-rentt="'+esc(r.n)+'">'+money(q*r.cost)+'</td></tr>'; }).join("")+
-     '</table></div>';
+     '</table><div id="rAddBox" style="margin-top:8px"><button class="btn sm g2" id="rAddOpen">+ Add rental item</button></div></div>';
   /* summary */
   h+='<div class="card"><h2>Invoice summary</h2><div id="eSum"></div></div>';
   h+='<div class="card"><h2>Notes (not printed)</h2><textarea id="eNotes" rows="3" placeholder="Anything the next person should know about this draft">'+esc(I.notes||"")+'</textarea></div>';
@@ -113,6 +113,16 @@ function wireEdit(){ var V=E("vEdit"), I=INV;
   V.querySelectorAll("[data-sdel]").forEach(function(b){ b.onclick=function(){ var p=b.getAttribute("data-sdel").split("."); I.was[+p[0]].subs.splice(+p[1],1); changed(); renderEdit(); }; });
   V.querySelectorAll("[data-sadd]").forEach(function(b){ b.onclick=function(){ var w=I.was[+b.getAttribute("data-sadd")]; w.subs=w.subs||[]; w.subs.push({po:"",vendor:"",amt:""}); changed(); renderEdit(); }; });
   V.querySelectorAll("[data-rent]").forEach(function(el){ el.oninput=function(){ var n=el.getAttribute("data-rent"); I.rent=I.rent||{}; I.rent[n]=num(el.value); var r=rates(I).rentals.filter(function(x){return x.n===n;})[0], c=V.querySelector('[data-rentt="'+n.replace(/"/g,'\\"')+'"]'); if(c&&r) c.textContent=money(I.rent[n]*r.cost); changed(); }; });
+  E("rAddOpen").onclick=function(){ E("rAddBox").innerHTML='<div class="g g4" style="max-width:760px;align-items:end"><div><label>Item (as it should print)</label><input id="raN" placeholder="e.g. Generator Daily"></div><div><label>Cost each</label><input id="raC" inputmode="decimal" placeholder="$"></div><div><label>Unit</label><select id="raU"><option>Daily</option><option>Weekly</option><option selected>Monthly</option></select></div><div><label>Qty on this invoice</label><input id="raQ" inputmode="decimal" value="1"></div></div>'+
+      '<div style="margin-top:6px"><button class="btn sm" id="raGo">Add to the list</button> <button class="btn sm g2" id="raX">Cancel</button> <span class="msg" id="raMsg"></span></div>';
+    E("raN").focus(); E("raX").onclick=function(){ renderEdit(); };
+    E("raGo").onclick=async function(){ var n=E("raN").value.trim(), c=num(E("raC").value), u=E("raU").value, q=num(E("raQ").value);
+      if(!n||!c){ E("raMsg").textContent="Enter the item and its cost."; return; }
+      if(S.rentals.some(function(r){ return r.n.toLowerCase()===n.toLowerCase(); })){ E("raMsg").textContent="That item is already on the list."; return; }
+      var it={n:n,cost:c,unit:u,from:""}; S.rentals.push(it); if(I.frozen&&I.frozen.rentals) I.frozen.rentals.push(clone(it));
+      I.rent=I.rent||{}; I.rent[n]=q; E("raMsg").textContent="Saving…";
+      try{ await saveSettings(); }catch(e){ E("raMsg").textContent="Added to this invoice, but couldn't save it to the list for next time ("+e.message+")."; changed(); return; }
+      changed(); renderEdit(); }; };
   var st=V.querySelector('[data-k="start"]'); if(st) st.onchange=function(){ INV.start=st.value; renderEdit(); };
 }
 function zeros(){ var a=[]; for(var i=0;i<DAYS;i++) a.push(0); return a; }
