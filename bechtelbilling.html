@@ -93,9 +93,7 @@ table.chk td.okc{color:var(--ok)}
   <span class="dirty" id="dirty"></span>
   <div class="sp"></div>
   <button id="bSave" class="pri hide">Save draft</button>
-  <button id="bPrintInv" class="hide">&#128424; Invoice</button>
-  <button id="bPrintAcc" class="hide">&#128424; Bechtel Accounting</button>
-  <button id="bPrintWs" class="hide">&#128424; Vision Worksheet</button>
+  <button id="bPrintAll" class="hide">&#128424; Print invoice package</button>
   <a class="b" href="/portal.html">Portal</a>
 </div></header>
 
@@ -267,7 +265,7 @@ async function saveInvoice(final){
     INV_AT=now;
     /* remember the header + numbers for next time */
     S.hdr=clone(INV.hdr); var end=addDays(INV.start,DAYS-1);
-    if(!S.last||!S.last.end||end>=S.last.end) S.last={no:INV.no,payApp:+INV.payApp||0,end:end};
+    if(/^\d+$/.test(String(INV.no||""))&&(!S.last||!S.last.end||end>=S.last.end)) S.last={no:INV.no,payApp:+INV.payApp||0,end:end};   /* a TEST invoice never moves the numbering */
     await saveSettings(); setDirty(false); await loadList();
     flash("Saved"+(final?" and marked Final":"")+".","ok");
   }catch(e){ flash("Didn't save: "+e.message,"crit"); }
@@ -281,7 +279,7 @@ var TAB="list";
 function showTab(t){ TAB=t;
   E("tabs").querySelectorAll(".tab").forEach(function(x){ x.classList.toggle("on",x.getAttribute("data-t")===t); });
   ["list","edit","check","setup"].forEach(function(k){ E("v"+k.charAt(0).toUpperCase()+k.slice(1)).classList.toggle("hide",k!==t); });
-  var has=!!INV; ["bSave","bPrintInv","bPrintAcc","bPrintWs"].forEach(function(id){ E(id).classList.toggle("hide",!has); });
+  var has=!!INV; ["bSave","bPrintAll"].forEach(function(id){ E(id).classList.toggle("hide",!has); });
   if(t==="list") renderList(); if(t==="edit") renderEdit(); if(t==="check") renderCheck(); if(t==="setup") renderSetup(); }
 E("tabs").querySelectorAll(".tab").forEach(function(x){ x.onclick=function(){ var t=x.getAttribute("data-t"); if((t==="edit"||t==="check")&&!INV){ alert("Open or start an invoice first."); return; } showTab(t); }; });
 E("bSave").onclick=function(){ saveInvoice(false); };
