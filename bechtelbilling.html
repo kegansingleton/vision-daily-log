@@ -109,6 +109,7 @@ table.chk td.okc{color:var(--ok)}
   <div id="vEdit" class="hide"></div>
   <div id="vCheck" class="hide"></div>
   <div id="vSetup" class="hide"></div>
+  <datalist id="empList"></datalist>
 </div>
 
 <script>
@@ -203,6 +204,7 @@ async function start(a){
   catch(e){ E("gate").innerHTML='<div class="box"><h1>Not authorized</h1><p>Bechtel Billing is for portal admins (the Portal Admins group). Signed in as <b>'+esc(me)+'</b>.</p><p><a style="color:#fff" href="/portal.html">Back to the portal</a></p></div>'; return; }
   E("gate").style.display="none"; E("app").style.display="block"; E("who").textContent=myName;
   await loadSettings(); await loadList(); showTab("list");
+  loadEmployees();
   window.addEventListener("beforeunload",function(e){ if(DIRTY){ e.preventDefault(); e.returnValue=""; } });
 }
 
@@ -250,6 +252,11 @@ async function saveSettings(){
   var f={Title:S.key==="bechtel"?"Settings":"Settings — "+S.name,Kind:"Settings",Data:JSON.stringify(S),EditedBy:myName,EditedAt:new Date().toISOString()};
   if(S_ID) await gx("PATCH",G+BB+"/items/"+S_ID+"/fields",f); else { var j=await gx("POST",G+BB+"/items",{fields:f}); S_ID=j.id; var me2=ALLSET.filter(function(x){return x.d===S;})[0]; if(me2) me2.id=S_ID; }
 }
+/* company employee list (Employee Master) for the people pickers — type to filter */
+var EMPS=[];
+async function loadEmployees(){ try{ var rows=await pull("537b8d9b-e666-43d1-9441-efc2bed48d73","EmployeeName,Active,OfficeStaff");
+  EMPS=rows.filter(function(f){ return (f.Active||"Yes")!=="No"&&f.EmployeeName; }).map(function(f){ return String(f.EmployeeName).trim(); }).sort(function(a,b){ return a.localeCompare(b); });
+  E("empList").innerHTML=EMPS.map(function(n){ return '<option value="'+esc(n)+'">'; }).join(""); }catch(e){} }
 function cls(name){ return S.classes.filter(function(c){ return c.n===name; })[0]||null; }
 function person(name){ return S.people.filter(function(p){ return p.n===name; })[0]||null; }
 
