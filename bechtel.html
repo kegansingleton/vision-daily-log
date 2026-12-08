@@ -30,6 +30,9 @@ textarea{min-height:70px;resize:vertical}
 .person .top{display:grid;grid-template-columns:1fr 1.3fr auto;gap:6px;align-items:center}
 .person .hrs{display:grid;grid-template-columns:80px 80px 1fr;gap:6px;margin-top:6px}
 .person .hrs input{padding:9px}
+.person .hrs.wi{grid-template-columns:80px 80px 80px 1fr}
+.person .ini input{text-transform:uppercase;text-align:center;font-weight:700}
+.person .ini.need input{border-color:#dc2626;background:#fef2f2}
 .person small{display:block;font-size:10.5px;color:var(--mut);font-weight:700;text-transform:uppercase;margin-bottom:2px}
 .x{border:none;background:#fee2e2;color:#b91c1c;border-radius:8px;width:34px;height:38px;font-size:18px;cursor:pointer}
 .addb{border:1.5px dashed #cbd5e1;background:#fff;color:var(--vm2);border-radius:10px;padding:10px;width:100%;font-weight:700;font-size:14px;cursor:pointer;margin-top:4px}
@@ -48,7 +51,7 @@ textarea{min-height:70px;resize:vertical}
 .wo{display:grid;grid-template-columns:64px 130px 1fr auto;gap:6px;margin:6px 0;align-items:start}
 .wo textarea{min-height:42px;padding:9px}
 .wo input{padding:9px}
-@media (max-width:520px){ .wo{grid-template-columns:56px 1fr auto} .wo textarea{grid-column:1 / span 3;grid-row:2} .wo .x{grid-column:3;grid-row:1} .person .top{grid-template-columns:1fr auto} .person .top [data-f=name]{grid-column:1;grid-row:1} .person .top .x{grid-column:2;grid-row:1} .person .top [data-f=cls]{grid-column:1 / span 2;grid-row:2} .person .hrs{grid-template-columns:1fr 1fr} .person .hrs .asg{grid-column:1 / span 2} }
+@media (max-width:520px){ .wo{grid-template-columns:56px 1fr auto} .wo textarea{grid-column:1 / span 3;grid-row:2} .wo .x{grid-column:3;grid-row:1} .person .top{grid-template-columns:1fr auto} .person .top [data-f=name]{grid-column:1;grid-row:1} .person .top .x{grid-column:2;grid-row:1} .person .top [data-f=cls]{grid-column:1 / span 2;grid-row:2} .person .hrs{grid-template-columns:1fr 1fr} .person .hrs .asg{grid-column:1 / span 2} .person .hrs.wi{grid-template-columns:1fr 1fr 1fr} .person .hrs.wi .asg{grid-column:1 / span 3} }
 .sigwrap{border:1.5px dashed #cbd5e1;border-radius:10px;background:#fff;position:relative;height:120px}
 .sigwrap canvas{width:100%;height:100%;display:block;touch-action:none}
 .sigclr{position:absolute;right:6px;top:6px;border:none;background:#f3f4f6;border-radius:7px;padding:5px 9px;font-size:12px;cursor:pointer}
@@ -110,15 +113,24 @@ textarea{min-height:70px;resize:vertical}
   </div>
 
   <div class="card">
-    <h2><span class="n">3</span> Subcontract forces</h2>
-    <div class="hint" style="margin-top:0">Tap classification or name to pick from the list, or type anything (subs too). Enter each person's standard and OT hours. People with no hours still print on the form. Once the WO lines (section 5) are filled in, pick which WO each person's hours go to — it's for billing and doesn't print.</div>
+    <h2><span class="n">3</span> Work orders</h2>
+    <div class="hint" style="margin-top:0">Add today's WOs first — then you can pick which WO each person's hours go to below.</div>
+    <div class="wo" style="margin:0 0 -2px;font-size:11px;font-weight:800;color:var(--mut);text-transform:uppercase"><div>MP</div><div>WO</div><div>Description</div><div></div></div>
+    <div id="work"></div>
+    <button type="button" class="addb" id="addWo">+ Add WO line</button>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">4</span> Subcontract forces</h2>
+    <div class="hint" style="margin-top:0">Tap classification or name to pick from the list, or type anything (subs too). Enter each person's standard and OT hours. People with no hours still print on the form. With the WOs above filled in, pick which WO each person's hours go to — it's for billing and doesn't print.</div>
+    <label class="inireq" style="display:flex;align-items:center;gap:8px;margin:6px 0 2px;font-weight:700;font-size:14px"><input type="checkbox" id="iniReq" style="width:20px;height:20px"> Crew initials required — each person initials next to their time</label>
     <div id="crew"></div><datalist id="clsList"></datalist><datalist id="nameList"></datalist>
     <button type="button" class="addb" id="addPerson">+ Add person</button>
     <div class="tot" id="tot"></div>
   </div>
 
   <div class="card">
-    <h2><span class="n">4</span> Used today</h2>
+    <h2><span class="n">5</span> Used today</h2>
     <div class="used">
       <label><input type="checkbox" id="uPump"> Pump Trailer / Cart</label>
       <label><input type="checkbox" id="uCamera"> Sewer Camera</label>
@@ -128,13 +140,6 @@ textarea{min-height:70px;resize:vertical}
       <label><input type="checkbox" id="uOther"> Other</label>
     </div>
     <input type="text" id="uOtherText" placeholder="Other — what was used" style="margin-top:8px">
-  </div>
-
-  <div class="card">
-    <h2><span class="n">5</span> Work orders</h2>
-    <div class="wo" style="margin:0 0 -2px;font-size:11px;font-weight:800;color:var(--mut);text-transform:uppercase"><div>MP</div><div>WO</div><div>Description</div><div></div></div>
-    <div id="work"></div>
-    <button type="button" class="addb" id="addWo">+ Add WO line</button>
   </div>
 
   <div class="card">
@@ -188,15 +193,19 @@ function nameOpts(cur){ var list=NAMES.slice(); if(cur&&list.indexOf(cur)<0) lis
   return '<option value="">— Name —</option>'+list.map(function(n){return '<option'+(n===cur?' selected':'')+'>'+esc(n)+'</option>';}).join("")+'<option value="__other">Other (type a name)…</option>'; }
 function clsOpts(cur){ var list=CLASSES.slice(); if(cur&&list.indexOf(cur)<0) list.push(cur);
   return list.map(function(c){return '<option'+(c===cur?' selected':'')+'>'+esc(c)+'</option>';}).join("")+'<option value="__other">Other…</option>'; }
+var K_INI="vm_bechtel_inireq_v1";
+function iniOn(){ return !!(E("iniReq")&&E("iniReq").checked); }
+function inits(n){ n=String(n||"").trim(); if(!n) return "ABC"; if(n.indexOf(",")>-1){ var q=n.split(","); n=q[1]+" "+q[0]; } return n.split(/\s+/).filter(Boolean).map(function(w){ return w[0].toUpperCase(); }).join("").slice(0,3); }
 function renderCrew(){
   E("crew").innerHTML=CREW.map(function(p,i){ return '<div class="person" data-i="'+i+'"><div class="top">'+
       '<input type="text" data-f="cls" list="clsList" value="'+esc(p.cls)+'" placeholder="Classification"><input type="text" data-f="name" list="nameList" value="'+esc(p.name)+'" placeholder="Name — pick or type"><button type="button" class="x" data-del="'+i+'" title="Remove">&times;</button></div>'+
-      '<div class="hrs"><div><small>Std hrs</small><input type="number" inputmode="decimal" step="0.25" min="0" data-f="std" value="'+esc(p.std)+'"></div>'+
+      '<div class="hrs'+(iniOn()?' wi':'')+'"><div><small>Std hrs</small><input type="number" inputmode="decimal" step="0.25" min="0" data-f="std" value="'+esc(p.std)+'"></div>'+
       '<div><small>OT hrs</small><input type="number" inputmode="decimal" step="0.25" min="0" data-f="ot" value="'+esc(p.ot)+'"></div>'+
+      (iniOn()?'<div class="ini'+((num(p.std)>0||num(p.ot)>0)&&!String(p.ini||"").trim()?' need':'')+'"><small>Initials</small><input type="text" data-f="ini" maxlength="4" autocomplete="off" autocapitalize="characters" value="'+esc(p.ini)+'" placeholder="—"></div>':'')+
       '<div class="asg"><small>Assignment</small><input type="text" data-f="asg" value="'+esc(p.asg)+'" placeholder="Optional"></div></div>'+woHtml(p,i)+'</div>'; }).join("");
   E("crew").querySelectorAll(".person").forEach(function(row){ var i=+row.getAttribute("data-i");
     row.querySelectorAll("[data-f]").forEach(function(el){ var f=el.getAttribute("data-f");
-      el.addEventListener("input",function(){ CREW[i][f]=el.value; totals(); var m=E("alsum"+i); if(m) m.textContent=splitMsg(CREW[i]); });
+      el.addEventListener("input",function(){ CREW[i][f]=f==="ini"?el.value.toUpperCase():el.value; if(f==="ini"||f==="std"||f==="ot"){ var bx=row.querySelector(".ini"); if(bx) bx.classList.toggle("need",(num(CREW[i].std)>0||num(CREW[i].ot)>0)&&!String(CREW[i].ini||"").trim()); } totals(); var m=E("alsum"+i); if(m) m.textContent=splitMsg(CREW[i]); });
       if(f==="cls"||f==="name") el.addEventListener("focus",function(){ if(el.value){ el.setAttribute("data-was",el.value); el.value=""; } });   /* show the full list on tap */
       if(f==="cls"||f==="name") el.addEventListener("blur",function(){ if(!el.value&&el.getAttribute("data-was")){ el.value=el.getAttribute("data-was"); CREW[i][f]=el.value; } el.removeAttribute("data-was"); }); }); });
   E("crew").querySelectorAll("[data-del]").forEach(function(b){ b.onclick=function(){ CREW.splice(+b.getAttribute("data-del"),1); renderCrew(); if(window.VMDraft) VMDraft.touch(); }; });
@@ -230,6 +239,8 @@ function rentalsUsed(){ var r=[]; [["uPump","Pump Trailer"],["uCamera","Sewer Ca
   var o=E("uOtherText").value.trim(); if(E("uOther").checked||o) r.push("Other"+(o?": "+o:"")); return r; }
 function totals(){ var s=0,o=0,ns=0,no=0; CREW.forEach(function(p){ var a=num(p.std), b=num(p.ot); s+=a; o+=b; if(a>0) ns++; if(b>0) no++; });
   E("tot").innerHTML='<span>Standard: <b>'+ns+'</b> people · <b>'+r2(s)+'</b> MHrs</span><span>OT: <b>'+no+'</b> people · <b>'+r2(o)+'</b> MHrs</span>'; }
+E("iniReq").checked=!!lsGet(K_INI);
+E("iniReq").addEventListener("change",function(){ lsSet(K_INI,E("iniReq").checked); renderCrew(); if(window.VMDraft) VMDraft.touch(); });
 E("addPerson").onclick=function(){ CREW.push({cls:"Journeyman",name:"",std:"",ot:"",asg:""}); renderCrew(); if(window.VMDraft) VMDraft.touch(); };
 
 /* ===== work orders ===== */
@@ -254,7 +265,7 @@ var SIG=(function(){ var c=E("sig"), g=c.getContext("2d"), on=false, used=false;
 /* ===== the form, laid out like Bechtel's paper Subcontractor Daily Report ===== */
 function formData(){ var h=getHdr();
   return {date:E("rDate").value, reportNo:E("reportNo").value.trim(), weather:E("weather").value, hdr:h,
-    crew:CREW.filter(function(p){return p.name||p.cls;}).map(function(p){ return {cls:p.cls||"",name:p.name||"",std:r2(num(p.std)),ot:r2(num(p.ot)),asg:(p.asg||"").trim()}; }),
+    crew:CREW.filter(function(p){return p.name||p.cls;}).map(function(p){ return {cls:p.cls||"",name:p.name||"",std:r2(num(p.std)),ot:r2(num(p.ot)),asg:(p.asg||"").trim(),ini:iniOn()?String(p.ini||"").trim().toUpperCase():""}; }), iniReq:iniOn(),
     work:WORK.filter(function(w){return (w.mp||w.wo||w.desc||"").trim();}).map(function(w){ return {mp:(w.mp||"").trim(),wo:(w.wo||"").trim(),desc:(w.desc||"").trim()}; }),
     used:(function(){ var ex=[E("uStake").checked?"Stake Bed":"",E("uWasher").checked?"Pressure Washer":""].filter(Boolean), ot=E("uOtherText").value.trim(); if(ot) ex.push(ot);
       return {pump:E("uPump").checked,snake:E("uSnake").checked,camera:E("uCamera").checked,other:E("uOther").checked||ex.length>0,otherText:ex.join(", ")}; })(),
@@ -263,7 +274,7 @@ function formHTML(a){
   var B="border:1px solid #444;", TAN="background:#f3d3a4;", ORG="background:#eea36a;", BLU="background:#a9d6f5;", GLD="background:#f5d77a;",
       td="padding:3px 6px;font-size:11.5px;"+B, lab="padding:3px 6px;font-size:11.5px;font-weight:700;color:#3b2a14;"+B+TAN;
   var box=function(on){ return '<span style="display:inline-block;width:11px;height:11px;border:1.4px solid #111;vertical-align:-1px;text-align:center;line-height:10px;font-size:10px;font-weight:800;background:#fff">'+(on?'&#10003;':'')+'</span>'; };
-  var h=a.hdr, s=0,o=0,ns=0,no=0; a.crew.forEach(function(p){ s+=p.std; o+=p.ot; if(p.std>0) ns++; if(p.ot>0) no++; });
+  var IN=!!a.iniReq, h=a.hdr, s=0,o=0,ns=0,no=0; a.crew.forEach(function(p){ s+=p.std; o+=p.ot; if(p.std>0) ns++; if(p.ot>0) no++; });
   var H='<div style="font-family:Calibri,Arial,Helvetica,sans-serif;color:#111;width:100%">';
   H+='<div style="text-align:right;font-size:11px;margin-bottom:3px">Pg <u>&nbsp;1&nbsp;</u> of <u>&nbsp;1&nbsp;</u></div>';
   H+='<table style="border-collapse:collapse;width:100%;table-layout:fixed">'+
@@ -277,15 +288,15 @@ function formHTML(a){
      '<tr><td style="'+lab+'">Subcontractor:</td><td style="'+td+'">'+esc(h.subcontractor)+'</td><td style="'+lab+'">STR(s):</td><td style="'+td+'">'+esc(h.str1)+'</td><td style="'+lab+'text-align:center">Weather:</td></tr>'+
      '<tr><td style="'+lab+'">Subcontract No.:</td><td style="'+td+'">'+esc(h.subNo)+'</td><td style="'+lab+'"></td><td style="'+td+'">'+esc(h.str2)+'</td><td style="'+td+'text-align:center">'+esc(a.weather)+'</td></tr></table>';
   H+='<table style="border-collapse:collapse;width:100%;table-layout:fixed;margin-top:6px">'+
-     '<colgroup><col style="width:17%"><col style="width:18%"><col style="width:7%"><col style="width:8%"><col style="width:7%"><col style="width:8%"><col style="width:35%"></colgroup>'+
-     '<tr><td colspan="2" rowspan="2" style="'+td+ORG+'font-weight:700;vertical-align:top">Subcontract Forces</td><td colspan="2" style="'+td+ORG+'font-weight:700;text-align:center">Standard</td><td colspan="2" style="'+td+ORG+'font-weight:700;text-align:center">OT</td><td rowspan="2" style="'+td+ORG+'font-weight:700;text-align:center;vertical-align:middle">Assignment</td></tr>'+
+     '<colgroup><col style="width:17%"><col style="width:18%"><col style="width:7%"><col style="width:8%"><col style="width:7%"><col style="width:8%"><col style="width:'+(IN?'27':'35')+'%">'+(IN?'<col style="width:8%">':'')+'</colgroup>'+
+     '<tr><td colspan="2" rowspan="2" style="'+td+ORG+'font-weight:700;vertical-align:top">Subcontract Forces</td><td colspan="2" style="'+td+ORG+'font-weight:700;text-align:center">Standard</td><td colspan="2" style="'+td+ORG+'font-weight:700;text-align:center">OT</td><td rowspan="2" style="'+td+ORG+'font-weight:700;text-align:center;vertical-align:middle">Assignment</td>'+(IN?'<td rowspan="2" style="'+td+ORG+'font-weight:700;text-align:center;vertical-align:middle">Initials</td>':'')+'</tr>'+
      '<tr><td style="'+td+ORG+'font-weight:700;text-align:center">No.</td><td style="'+td+ORG+'font-weight:700;text-align:center">MHrs.</td><td style="'+td+ORG+'font-weight:700;text-align:center">No.</td><td style="'+td+ORG+'font-weight:700;text-align:center">MHrs.</td></tr>';
   var rows=a.crew.slice(); while(rows.length<12) rows.push(null);
   rows.forEach(function(p){ var c='text-align:center;';
     H+='<tr><td style="'+td+'height:17px'+(p&&p.cls==="Superintendent"?';font-weight:700':'')+'">'+(p?esc(p.cls):'')+'</td><td style="'+td+(p&&p.cls==="Superintendent"?'font-weight:700':'')+'">'+(p?esc(p.name):'')+'</td>'+
-       '<td style="'+td+c+'">'+(p&&p.std>0?'1':'')+'</td><td style="'+td+c+'">'+(p&&p.std>0?p.std:'')+'</td><td style="'+td+c+'">'+(p&&p.ot>0?'1':'')+'</td><td style="'+td+c+'">'+(p&&p.ot>0?p.ot:'')+'</td><td style="'+td+'">'+(p?esc(p.asg):'')+'</td></tr>'; });
-  H+='<tr><td colspan="2" style="'+td+'text-align:right;font-weight:700">Total</td><td style="'+td+'text-align:center;font-weight:700">'+(ns||'')+'</td><td style="'+td+'text-align:center;font-weight:700">'+(s?r2(s):'')+'</td><td style="'+td+'text-align:center;font-weight:700">'+(no||'')+'</td><td style="'+td+'text-align:center;font-weight:700">'+(o?r2(o):'')+'</td><td style="'+td+'"></td></tr>';
-  H+='<tr><td style="'+td+BLU+'font-weight:700">Used Today:</td><td style="'+td+BLU+'">Pump Cart &nbsp;'+box(a.used.pump)+'</td><td colspan="2" style="'+td+BLU+'">Snake &nbsp;'+box(a.used.snake)+'</td><td colspan="2" style="'+td+BLU+'">Camera &nbsp;'+box(a.used.camera)+'</td><td style="'+td+BLU+'">Other: '+esc(a.used.otherText)+' <span style="float:right">'+box(a.used.other)+'</span></td></tr></table>';
+       '<td style="'+td+c+'">'+(p&&p.std>0?'1':'')+'</td><td style="'+td+c+'">'+(p&&p.std>0?p.std:'')+'</td><td style="'+td+c+'">'+(p&&p.ot>0?'1':'')+'</td><td style="'+td+c+'">'+(p&&p.ot>0?p.ot:'')+'</td><td style="'+td+'">'+(p?esc(p.asg):'')+'</td>'+(IN?'<td style="'+td+'text-align:center;font-weight:700;font-family:\'Segoe Script\',\'Brush Script MT\',cursive">'+(p?esc(p.ini):'')+'</td>':'')+'</tr>'; });
+  H+='<tr><td colspan="2" style="'+td+'text-align:right;font-weight:700">Total</td><td style="'+td+'text-align:center;font-weight:700">'+(ns||'')+'</td><td style="'+td+'text-align:center;font-weight:700">'+(s?r2(s):'')+'</td><td style="'+td+'text-align:center;font-weight:700">'+(no||'')+'</td><td style="'+td+'text-align:center;font-weight:700">'+(o?r2(o):'')+'</td><td'+(IN?' colspan="2"':'')+' style="'+td+'"></td></tr>';
+  H+='<tr><td style="'+td+BLU+'font-weight:700">Used Today:</td><td style="'+td+BLU+'">Pump Cart &nbsp;'+box(a.used.pump)+'</td><td colspan="2" style="'+td+BLU+'">Snake &nbsp;'+box(a.used.snake)+'</td><td colspan="2" style="'+td+BLU+'">Camera &nbsp;'+box(a.used.camera)+'</td><td'+(IN?' colspan="2"':'')+' style="'+td+BLU+'">Other: '+esc(a.used.otherText)+' <span style="float:right">'+box(a.used.other)+'</span></td></tr></table>';
   H+='<table style="border-collapse:collapse;width:100%;table-layout:fixed;border-left:1px solid #444;border-right:1px solid #444"><colgroup><col style="width:8%"><col style="width:16%"><col style="width:76%"></colgroup>'+
      '<tr><td style="padding:3px 6px;font-size:11px;border-right:1px solid #444">MP</td><td style="padding:3px 6px;font-size:11px">WO</td><td style="padding:3px 6px;font-size:11px">Description</td></tr>';
   var wl=a.work.slice(); while(wl.length<14) wl.push(null);
@@ -306,6 +317,7 @@ function submitReport(){
   var msg=E("msg"), btn=E("submitBtn"), a=formData();
   var miss=[]; if(!a.date) miss.push("date"); if(!a.crew.some(function(p){return p.std>0||p.ot>0;})) miss.push("hours for at least one person"); if(!a.reportedBy) miss.push("reported by");
   CREW.forEach(function(p){ if(p.alloc&&p.alloc.length&&(num(p.std)>0||num(p.ot)>0)){ var st=0,ot=0; p.alloc.forEach(function(x){ st+=num(x.st); ot+=num(x.ot); }); if(r2(st)!==r2(num(p.std))||r2(ot)!==r2(num(p.ot))) miss.push((p.name||"someone")+"'s WO split to match their hours"); } });
+  if(iniOn()){ var noIni=CREW.filter(function(p){ return (p.name||"").trim()&&(num(p.std)>0||num(p.ot)>0)&&!String(p.ini||"").trim(); }).map(function(p){ return p.name; }); if(noIni.length) miss.push("initials from "+noIni.join(", ")); }
   if(woList().length>1) CREW.forEach(function(p){ if((p.name||"").trim()&&(num(p.std)>0||num(p.ot)>0)&&!(p.alloc&&p.alloc.length)&&!p.wo) miss.push("the WO for "+p.name+"'s hours"); });
   if(miss.length){ msg.className="msg err"; msg.textContent="Still needed: "+miss.join(", ")+"."; return; }
   var s=0,o=0,n=0; a.crew.forEach(function(p){ s+=p.std; o+=p.ot; if(p.std>0||p.ot>0) n++; });
@@ -358,7 +370,7 @@ window.addEventListener("resize",function(){ clearTimeout(window._sz); window._s
 /* running draft — saved on this device until Submit */
 (function(){ var started=false; function go(){ if(started||!window.VMDraft) return; started=true;
     VMDraft.form({key:"vm_bechtel_draft_v1",root:"#app",label:function(){ return E("reportNo").value||E("rDate").value; },
-      extra:{get:function(){ return {crew:CREW,work:WORK}; }, set:function(x){ if(!x) return; if(x.crew&&x.crew.length){ CREW=x.crew; renderCrew(); } if(x.work&&x.work.length){ WORK=x.work; renderWork(); } }}}); }
+      extra:{get:function(){ return {crew:CREW,work:WORK,ini:iniOn()}; }, set:function(x){ if(!x) return; if(typeof x.ini==="boolean") E("iniReq").checked=x.ini; if(x.crew&&x.crew.length){ CREW=x.crew; renderCrew(); } if(x.work&&x.work.length){ WORK=x.work; renderWork(); } }}}); }
   var _o=window.showApp; window.showApp=function(){ var r=_o.apply(this,arguments); Promise.resolve(r).then(function(){ if(E("app").style.display!=="none") setTimeout(go,300); }); return r; };
 })();
 </script>

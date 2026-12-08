@@ -95,6 +95,7 @@ table.chk td.okc{color:var(--ok)}
   <div class="sp"></div>
   <button id="bSave" class="pri hide">Save draft</button>
   <button id="bPrintAll" class="hide">&#128424; Print invoice package</button>
+  <button id="bPrintDR" class="hide" title="Every Bechtel daily report in this invoice period, oldest first — save as PDF">&#128196; Daily reports PDF</button>
   <a class="b" href="/portal.html">Portal</a>
 </div></header>
 
@@ -323,7 +324,7 @@ var TAB="list";
 function showTab(t){ TAB=t;
   E("tabs").querySelectorAll(".tab").forEach(function(x){ x.classList.toggle("on",x.getAttribute("data-t")===t); });
   ["list","edit","check","setup"].forEach(function(k){ E("v"+k.charAt(0).toUpperCase()+k.slice(1)).classList.toggle("hide",k!==t); });
-  var has=!!INV; ["bSave","bPrintAll"].forEach(function(id){ E(id).classList.toggle("hide",!has); });
+  var has=!!INV; ["bSave","bPrintAll"].forEach(function(id){ E(id).classList.toggle("hide",!has); }); E("bPrintDR").classList.toggle("hide",!has||!S||S.key!=="bechtel");
   if(t==="list") renderList(); if(t==="edit") renderEdit(); if(t==="check") renderCheck(); if(t==="setup") renderSetup(); }
 E("tabs").querySelectorAll(".tab").forEach(function(x){ x.onclick=function(){ var t=x.getAttribute("data-t"); if((t==="edit"||t==="check")&&!INV){ alert("Open or start an invoice first."); return; } showTab(t); }; });
 E("bSave").onclick=function(){ saveInvoice(false); };
