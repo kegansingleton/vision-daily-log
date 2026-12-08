@@ -40,7 +40,7 @@ function renderEdit(){
   var I=INV, H=I.hdr, ds=dates(), fin=I.status==="Final";
   var h='<div class="note" id="eNote" style="display:none"></div>';
   h+='<div class="card"><h2>Invoice '+esc(I.no||"")+' <span class="pill '+(fin?"f":"d")+'">'+esc(I.status||"Draft")+'</span><span class="r">'+
-     '<button class="btn" id="eFillTc">&#8635; Fill from timecards ('+esc(S.tcJob)+')</button>'+(S.key==="bechtel"?'<button class="btn" id="eFill">&#8635; Fill from daily reports</button>':'')+'<button class="btn g2" id="eSaveF">'+(fin?"Re-save Final":"Mark Final (sent)")+'</button>'+(fin?'<button class="btn g2" id="eReopen">Back to Draft</button>':'')+'</span></h2>'+
+     (S.key==="bechtel"?'<button class="btn" id="eFill">&#8635; Fill from daily reports</button>':'<button class="btn" id="eFillTc">&#8635; Fill from timecards ('+esc(S.tcJob)+')</button>')+'<button class="btn g2" id="eSaveF">'+(fin?"Re-save Final":"Mark Final (sent)")+'</button>'+(fin?'<button class="btn g2" id="eReopen">Back to Draft</button>':'')+'</span></h2>'+
      '<div class="g g6">'+
      fld("Invoice #","no",I.no)+fld("Invoice date","date",I.date,"date")+fld("Pay application #","payApp",I.payApp)+fld("Pay period start","start",I.start,"date")+
      '<div><label>Pay period end</label><input value="'+mdy(addDays(I.start,DAYS-1))+'" disabled></div>'+fld("Job # on invoice","h.jobNo",H.jobNo)+'</div>'+
@@ -49,7 +49,7 @@ function renderEdit(){
      fld("PO #","h.po",H.po)+fld("Job name","h.jobName",H.jobName)+fld("Line 1","h.l1",H.l1)+fld("Line 2","h.l2",H.l2)+fld("Line 3","h.l3",H.l3)+'</div></details></div>';
   /* WAs */
   h+='<div class="card"><h2>Work authorizations (WA)<span class="r"><button class="btn sm" id="eAddWa">+ Add WA</button><button class="btn sm g2" id="eExpand">Open all</button><button class="btn sm g2" id="eCollapse">Close all</button></span></h2>';
-  if(!(I.was||[]).length) h+='<p style="color:#6b7280">No WAs yet. Tap <b>Fill from daily reports</b> or <b>+ Add WA</b>.</p>';
+  if(!(I.was||[]).length) h+='<p style="color:#6b7280">No WAs yet. Tap <b>'+(S.key==="bechtel"?'Fill from daily reports':'Fill from timecards')+'</b> or <b>+ Add WA</b>.</p>';
   var t=calc(I);
   (I.was||[]).forEach(function(w,wi){ var o=t.was[wi], open=!!OPENWA[wi];
     h+='<div class="wa '+(open?"open":"closed")+'" data-wa="'+wi+'"><div class="wh"><button class="btn sm g2" data-tog="'+wi+'">'+(open?"&#9660;":"&#9654;")+'</button><b>WA</b><input data-w="'+wi+'" data-wf="wa" value="'+esc(w.wa)+'" placeholder="WA #"><input class="ref" data-w="'+wi+'" data-wf="ref" value="'+esc(w.ref)+'" placeholder="WO # or See Attached">'+
@@ -97,7 +97,7 @@ function wireEdit(){ var V=E("vEdit"), I=INV;
   E("eAddWa").onclick=function(){ I.was=I.was||[]; I.was.push({wa:"",ref:"",rows:[],mats:[],subs:[]}); OPENWA[I.was.length-1]=true; changed(); renderEdit(); };
   E("eExpand").onclick=function(){ (I.was||[]).forEach(function(w,i){ OPENWA[i]=true; }); renderEdit(); };
   E("eCollapse").onclick=function(){ OPENWA={}; renderEdit(); };
-  if(E("eFill")) E("eFill").onclick=fillFromDaily; E("eFillTc").onclick=fillFromTimecards;
+  if(E("eFill")) E("eFill").onclick=fillFromDaily; if(E("eFillTc")) E("eFillTc").onclick=fillFromTimecards;
   E("eSaveF").onclick=function(){ if(!confirm("Mark invoice "+(I.no||"")+" Final? This locks in today's rates for this invoice.")) return; I.frozen={classes:clone(S.classes),rentals:clone(S.rentals),pct:clone(S.pct),acctGroups:clone(S.acctGroups),co:clone(S.co)}; saveInvoice(true).then(renderEdit); };
   if(E("eReopen")) E("eReopen").onclick=function(){ if(!confirm("Put this invoice back to Draft? It will use the current rates again.")) return; I.status="Draft"; delete I.frozen; changed(); renderEdit(); };
   V.querySelectorAll("[data-tog]").forEach(function(b){ b.onclick=function(){ var i=+b.getAttribute("data-tog"); OPENWA[i]=!OPENWA[i]; renderEdit(); }; });
