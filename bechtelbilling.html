@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#7f1d1d">
+<title>Vision Mechanical — Bechtel Billing</title>
+<style>
+:root{--vm:#c0392b;--vm2:#7f1d1d;--ink:#1f2937;--mut:#6b7280;--line:#e5e7eb;--bg:#f4f5f7;--ok:#15803d;--okbg:#dcfce7;--red:#b91c1c;--redbg:#fde8e8;--amb:#b45309;--ambbg:#fef3c7;--blu:#1d4ed8;--blubg:#eff6ff}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header.top{background:linear-gradient(135deg,var(--vm),var(--vm2));color:#fff;padding:10px 14px;position:sticky;top:0;z-index:50;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+header.top .row{display:flex;align-items:center;gap:10px;max-width:1500px;margin:0 auto;flex-wrap:wrap}
+header.top h1{margin:0;font-size:18px}header.top .sub{font-size:12px;opacity:.9}
+header.top .sp{flex:1}
+header.top button,header.top a.b{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:8px;padding:7px 11px;font-weight:700;font-size:13px;cursor:pointer;text-decoration:none}
+header.top button.pri{background:#fff;color:var(--vm2)}
+.wrap{max-width:1500px;margin:0 auto;padding:12px}
+.tabs{display:flex;gap:6px;margin:4px 0 10px;flex-wrap:wrap}
+.tab{padding:9px 14px;border:1.5px solid var(--line);border-radius:10px;background:#eef0f2;color:var(--mut);font-weight:800;cursor:pointer;font-size:14px}
+.tab.on{background:var(--vm2);border-color:var(--vm2);color:#fff}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.card h2{margin:0 0 8px;font-size:16px;color:var(--vm2);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.card h2 .r{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+label{display:block;font-size:11.5px;font-weight:700;color:var(--mut);margin:6px 0 3px}
+input,select,textarea{font:inherit;font-size:14px;padding:7px 8px;border:1.5px solid #c4c9d0;border-radius:7px;background:#fff;color:var(--ink);width:100%}
+input:focus,select:focus{outline:none;border-color:var(--vm);box-shadow:0 0 0 2px rgba(192,57,43,.15)}
+.g{display:grid;gap:8px}.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g6{grid-template-columns:repeat(6,1fr)}
+@media(max-width:900px){.g4,.g6{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:1fr}}
+.btn{border:none;border-radius:8px;padding:8px 12px;font-weight:800;font-size:13px;cursor:pointer;background:var(--vm);color:#fff;white-space:nowrap}
+.btn.g2{background:#fff;color:var(--vm2);border:1.5px solid var(--vm2)}
+.btn.sm{padding:5px 9px;font-size:12px}
+.btn.x{background:#fee2e2;color:var(--red);padding:4px 8px}
+.btn:disabled{opacity:.5}
+table.grid{border-collapse:collapse;font-size:12.5px;width:max-content;min-width:100%}
+table.grid th,table.grid td{border:1px solid #e2e5e9;padding:0;text-align:center}
+table.grid th{background:#f1f3f5;font-size:10.5px;color:#374151;padding:4px 2px;font-weight:800;position:sticky;top:0}
+table.grid td input,table.grid td select{border:none;border-radius:0;padding:5px 3px;font-size:12.5px;text-align:center;background:transparent}
+table.grid td input:focus,table.grid td select:focus{background:#fff7ed;box-shadow:none}
+table.grid td.nm{min-width:170px}table.grid td.cl{min-width:170px}
+table.grid td.nm select,table.grid td.cl select{text-align:left}
+table.grid td.day{width:38px}table.grid td.day input{width:38px}
+table.grid td.tot{font-weight:800;padding:0 6px;background:#fafafa;min-width:48px}
+table.grid tr.we td.day{background:#f8fafc}
+th.we{background:#e8edf3!important}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+.wa{border:2px solid #e5e7eb;border-radius:12px;padding:10px;margin:12px 0;background:#fff}
+.wa.open{border-color:#fca5a5}
+.wa .wh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.wa .wh input{width:120px}
+.wa .wh .ref{width:180px}
+.wa .wh .sum{margin-left:auto;font-weight:800;color:var(--vm2);font-size:14px}
+.wa .body{margin-top:8px}
+.wa.closed .body{display:none}
+.mrow{display:grid;grid-template-columns:120px 1fr 110px 120px 110px 36px;gap:6px;margin:4px 0;align-items:center}
+.srow{display:grid;grid-template-columns:120px 1fr 120px 36px;gap:6px;margin:4px 0;align-items:center}
+.mh{font-size:10.5px;font-weight:800;color:var(--mut);text-transform:uppercase}
+.note{background:var(--blubg);border:1px solid #bfdbfe;color:#1e3a8a;border-radius:10px;padding:8px 11px;margin:8px 0;font-size:13px;line-height:1.45}
+.note.warn{background:var(--ambbg);border-color:#fcd34d;color:#78350f}
+.note.crit{background:var(--redbg);border-color:#fca5a5;color:var(--red)}
+.note.ok{background:var(--okbg);border-color:#86efac;color:var(--ok)}
+.msg{font-size:13px;font-weight:700;padding:6px 0}
+.pill{display:inline-block;border-radius:10px;padding:2px 9px;font-size:11.5px;font-weight:800}
+.pill.d{background:var(--ambbg);color:var(--amb)}.pill.f{background:var(--okbg);color:var(--ok)}
+table.list{border-collapse:collapse;width:100%;font-size:13.5px}
+table.list th,table.list td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left}
+table.list th{font-size:11px;color:var(--mut);text-transform:uppercase}
+table.list td.n,table.list th.n{text-align:right}
+table.list tr.click{cursor:pointer}table.list tr.click:hover{background:#fafafa}
+table.chk{border-collapse:collapse;font-size:12.5px}
+table.chk th,table.chk td{border:1px solid var(--line);padding:4px 7px;text-align:right}
+table.chk th{background:#f1f3f5;font-size:11px}
+table.chk td:first-child,table.chk th:first-child{text-align:left}
+table.chk td.bad{background:#fde8e8;color:var(--red);font-weight:800}
+table.chk td.okc{color:var(--ok)}
+.sumbox{display:grid;grid-template-columns:1fr auto;gap:2px 16px;font-size:13.5px;max-width:420px}
+.sumbox b{text-align:right}
+.sumbox .t{font-size:16px;color:var(--vm2);border-top:2px solid var(--vm2);padding-top:4px}
+.gate{position:fixed;inset:0;background:linear-gradient(135deg,var(--vm),var(--vm2));display:flex;align-items:center;justify-content:center;z-index:100;color:#fff;text-align:center;padding:24px}
+.gate .box{max-width:360px}.gate button{background:#fff;color:var(--vm2);border:none;border-radius:10px;padding:13px 22px;font-size:15px;font-weight:700;cursor:pointer}
+.hide{display:none!important}
+.dirty{color:#fde68a;font-size:12px;font-weight:800}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/favicon-32.png">
+</head>
+<body>
+<div id="gate" class="gate"><div class="box"><h1>Bechtel Billing</h1><p>4-week Bechtel invoice, accounting sheet and Vision worksheet. Admins only.</p><button id="signin">Sign in with Microsoft</button><div id="gateMsg" style="margin-top:14px;font-size:13px"></div></div></div>
+
+<header class="top"><div class="row">
+  <div><h1>Bechtel Billing</h1><div class="sub" id="who"></div></div>
+  <span class="dirty" id="dirty"></span>
+  <div class="sp"></div>
+  <button id="bSave" class="pri hide">Save draft</button>
+  <button id="bPrintInv" class="hide">&#128424; Invoice</button>
+  <button id="bPrintAcc" class="hide">&#128424; Bechtel Accounting</button>
+  <button id="bPrintWs" class="hide">&#128424; Vision Worksheet</button>
+  <a class="b" href="/portal.html">Portal</a>
+</div></header>
+
+<div class="wrap" id="app" style="display:none">
+  <div class="tabs" id="tabs">
+    <div class="tab on" data-t="list">Invoices</div>
+    <div class="tab" data-t="edit">Invoice</div>
+    <div class="tab" data-t="check">Double-check</div>
+    <div class="tab" data-t="setup">Rates &amp; setup</div>
+  </div>
+  <div id="vList"></div>
+  <div id="vEdit" class="hide"></div>
+  <div id="vCheck" class="hide"></div>
+  <div id="vSetup" class="hide"></div>
+</div>
+
+<script>
+/* ======================================================================================
+   Bechtel Billing — admins only.
+   Everything lives in the "Bechtel Billing" SharePoint list (locked to Owners + Portal Admins):
+   one Settings item (rates, people, rentals, mark-ups, customer header) and one item per invoice
+   (draft or final). Any admin can open a draft and keep going. Hours can be filled from the
+   Bechtel daily reports (hours by WO) and every number stays editable. The three printouts copy
+   the Excel workbook's Invoice, Bechtel Accounting and Vision Worksheet sheets.
+   ====================================================================================== */
+var SCOPE="https://graph.microsoft.com/Sites.ReadWrite.All";
+var SITE="visionmech.sharepoint.com,ccfe4256-b2bf-4a3b-8e37-50f8021bb3b2,acce7714-1643-4364-86e0-8641745e0281";
+var G="https://graph.microsoft.com/v1.0/sites/"+SITE+"/lists/";
+var BB="f746dd7d-4e1b-4329-bc7b-d27dbf45e7e0", DAILY="d0440f94-6e0e-4941-b34f-2037116ffc4f", TC="91c4a3db-97f6-4b52-a855-516d5c414124";
+var DAYS=28;
+var msalApp=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+"/auth.html")},cache:{cacheLocation:"localStorage"}});
+var account=null, me="", myName="";
+var S=null, S_ID=null;            /* settings + its list item id */
+var INV=null, INV_ID=null, INV_AT="", DIRTY=false;   /* the open invoice */
+var LIST=[];                      /* invoice list items (fields) */
+
+/* ---------- seed settings (from the Excel template, invoice 11568) ---------- */
+var SEED={
+  classes:[
+    ["1. SM Super / GF",169.92,"ST",0],["OT SM Super / GF OT",211.78,"OT",1],["DT SM Super / GF DT",253.65,"DT",2],
+    ["SM Foreman",156.24,"ST",3],["SM Foreman OT",194.62,"OT",4],["SM Foreman DT",233.00,"DT",5],
+    ["SM JOURNEYMEN",142.54,"ST",6],["SM JOURNEY OT",177.43,"OT",7],["SM JOURNEY DT",212.32,"DT",8],
+    ["Journeyman 4TH YR",116.71,"ST",9],["Journeyman 4th OT",144.62,"OT",10],["Journeyman 4th DT",172.52,"DT",11],
+    ["Journeyman 3RD YR",103.85,"ST",12],["Journeyman 3rd OT",128.27,"OT",13],["Journeyman 3rd DT",152.69,"DT",14],
+    ["Journeyman 2ND YR",95.80,"ST",15],["Journeyman 2ND OT",118.48,"OT",16],["Journeyman 2ND DT",141.16,"DT",17],
+    ["Journeyman 1st Year",82.93,"ST",18],["Journeyman 1 YR OT",102.12,"OT",19],["Journeyman 1 YR DT",121.31,"DT",20],
+    ["Delivery Driver",75.41,"ST",21],["SM JOURNEY - Stuart Snow",142.54,"ST",22],
+    ["Plumber",133.62,"ST",-1],["Plumb OT",166.08,"OT",-1],["PLumb DT",198.55,"DT",-1]
+  ].map(function(c){ return {n:c[0],rate:c[1],kind:c[2],slot:c[3],inv:c[3]>=0}; }),
+  people:[
+    ["Ron Mriglot",0,1,2,"Ron Mriglot"],["Pernell Haselrig",6,7,8,"Pernell Haselrig"],["Greg Harp",6,7,8,"Greg Harp"],
+    ["Emma Vaughan",18,19,20,"Emma Vaughan"],["James Loville",18,19,20,"James Loville"],["Alesia Sierra",6,7,8,"Alesia Sierra"],
+    ["Jesse Clark",6,7,8,"Jesse Clark"],["Tom Casias",0,1,2,"Tom Casias"],["Michael Loia",18,19,20,"Mike Loia"],
+    ["Andres Apodaca",15,16,17,"Andres Apadoca"],["Stuart Snow",22,22,22,"Stuart Snow"],["Delivery Driver",21,21,21,""]
+  ].map(function(p){ return {n:p[0],st:SEED_C(p[1]),ot:SEED_C(p[2]),dt:SEED_C(p[3]),dr:p[4],tc:""}; }),
+  rentals:[["Connex Monthly",50,"Monthly",""],["Van Monthly",520.96,"Monthly",""],["Pump Trailer Daily",50,"Daily","Pump Trailer"],["Off Connex Monthly",500,"Monthly",""],
+    ["Sewer Camera Daily",250,"Daily","Sewer Camera"],["Power Snake Daily",100,"Daily","Power Snake"],["Stake Bed Daily",170,"Daily","Stake Bed"],["UTV Monthly",302.72,"Monthly",""],
+    ["Pressure Washer Daily",250,"Daily","Pressure Washer"],["Pressure Washer Weekly",625,"Weekly",""],["Pressure Washer Monthly",1825,"Monthly",""]
+  ].map(function(r){ return {n:r[0],cost:r[1],unit:r[2],from:r[3]}; }),
+  pct:{sub:0,mat:0,tax:0},
+  hdr:{name:"Bechtel National, Inc.",name2:"Accounts Payable",addr:"45825 Highway 96 East",city:"Pueblo",state:"CO",zip:"81006",attn:"Attn: Michael Lowe",
+       jobNo:"14S-179",po:"24852-FC5-MAAG-00001",jobName:"HVAC Service",l1:"Bechtel / PSB / Pueblo Chemical Depot",l2:"HVAC Troubleshooting & Repair @ PCAPP",l3:"Subcontract # 24852-FC5-MAAG-00001"},
+  tcJob:"26S-501", last:{no:"11568",payApp:231,end:"2026-11-24"},
+  co:{n:"Vision Mechanical",a1:"5 William White Blvd.",a2:"Pueblo, Colorado  81001",ph:"719-547-0218",legal:"Vision Air HVAC Inc.",email:"bsingleton@visionmech.net"},
+  acctGroups:[["SUPERVISOR",[0,1,2]],["FOREMAN",[3,4,5]],["JOURNEYMAN",[6,7,8]],["4TH YR APP",[9,10,11]],["3RD YR APP",[12,13,14]],["2ND YR APP",[15,16,17]],["Rental",[18,19,20]],["Drive Super",[21]],["DRIVER",[22]]]
+};
+function SEED_C(i){ return ["1. SM Super / GF","OT SM Super / GF OT","DT SM Super / GF DT","SM Foreman","SM Foreman OT","SM Foreman DT","SM JOURNEYMEN","SM JOURNEY OT","SM JOURNEY DT","Journeyman 4TH YR","Journeyman 4th OT","Journeyman 4th DT","Journeyman 3RD YR","Journeyman 3rd OT","Journeyman 3rd DT","Journeyman 2ND YR","Journeyman 2ND OT","Journeyman 2ND DT","Journeyman 1st Year","Journeyman 1 YR OT","Journeyman 1 YR DT","Delivery Driver","SM JOURNEY - Stuart Snow"][i]; }
+
+/* ---------- helpers ---------- */
+function E(id){return document.getElementById(id);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function pad(n){return (n<10?"0":"")+n;}
+function iso(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
+function pd(s){var p=String(s||"").slice(0,10).split("-");return new Date(+p[0],+p[1]-1,+p[2]);}
+function addDays(s,n){var d=pd(s);d.setDate(d.getDate()+n);return iso(d);}
+function d10(v){return String(v||"").slice(0,10);}
+function mdy(s){s=d10(s);if(!s)return "";var p=s.split("-");return (+p[1])+"/"+(+p[2])+"/"+p[0];}
+function mdyy(s){s=d10(s);if(!s)return "";var p=s.split("-");return (+p[1])+"/"+(+p[2])+"/"+p[0].slice(2);}
+function dmon(s){var d=pd(s);return d.getDate()+"-"+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()];}
+function num(v){var n=parseFloat(String(v==null?"":v).replace(/[$,\s]/g,""));return isFinite(n)?n:0;}
+function r2(n){return Math.round((n+Number.EPSILON)*100)/100;}
+function money(n){n=r2(n||0);return "$"+n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});}
+function acct(n){n=r2(n||0);return n?n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}):"-";}  /* Excel accounting style */
+function hrs(n){n=r2(n||0);return String(n);}
+function norm(s){return String(s||"").toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();}
+function clone(o){return JSON.parse(JSON.stringify(o));}
+function yes(v){return v===true||v==="Yes"||v==="true";}
+
+/* ---------- Graph ---------- */
+async function token(){ try{ return (await msalApp.acquireTokenSilent({scopes:[SCOPE],account:account})).accessToken; }catch(e){ msalApp.acquireTokenRedirect({scopes:[SCOPE]}); throw e; } }
+async function gx(method,url,body){ var t=await token(), o={method:method,headers:{Authorization:"Bearer "+t,Prefer:"HonorNonIndexedQueriesWarningMayFailRandomly"}};
+  if(body){ o.headers["Content-Type"]="application/json"; o.body=JSON.stringify(body); }
+  var r=await fetch(url,o); if(!r.ok){ var tx=""; try{tx=await r.text();}catch(e){} var er=new Error("HTTP "+r.status+" "+tx.slice(0,180)); er.status=r.status; throw er; }
+  return r.status===204?null:r.json(); }
+async function pull(list,sel,filter){ var url=G+list+"/items?$expand=fields($select="+sel+")&$top=999"+(filter?"&$filter="+encodeURIComponent(filter):""), out=[];
+  while(url){ var j=await gx("GET",url); (j.value||[]).forEach(function(it){ if(it.fields){ it.fields._id=it.id; out.push(it.fields); } }); url=j["@odata.nextLink"]||null; } return out; }
+
+/* ---------- sign in & access ---------- */
+E("signin").onclick=function(){ msalApp.loginRedirect({scopes:[SCOPE]}); };
+msalApp.handleRedirectPromise().then(function(r){ var all=msalApp.getAllAccounts(); var a=r&&r.account?r.account:(all.filter(function(x){return /@visionmech\.net$/i.test(x.username||"");})[0]||all[0]||null); if(a) start(a); })
+  .catch(function(e){ E("gateMsg").textContent="Sign-in error: "+e.message; });
+async function start(a){
+  account=a; msalApp.setActiveAccount(a); me=(a.username||"").toLowerCase(); myName=a.name||me;
+  E("gateMsg").textContent="Checking access…";
+  try{ await gx("GET",G+BB+"?$select=id"); }
+  catch(e){ E("gate").innerHTML='<div class="box"><h1>Not authorized</h1><p>Bechtel Billing is for portal admins (the Portal Admins group). Signed in as <b>'+esc(me)+'</b>.</p><p><a style="color:#fff" href="/portal.html">Back to the portal</a></p></div>'; return; }
+  E("gate").style.display="none"; E("app").style.display="block"; E("who").textContent=myName;
+  await loadSettings(); await loadList(); showTab("list");
+  window.addEventListener("beforeunload",function(e){ if(DIRTY){ e.preventDefault(); e.returnValue=""; } });
+}
+
+/* ---------- settings ---------- */
+async function loadSettings(){
+  var rows=await pull(BB,"Kind,Data,EditedAt","fields/Kind eq 'Settings'").catch(function(){ return []; });
+  var it=rows.filter(function(r){ return r.Kind==="Settings"; })[0];
+  if(it){ S_ID=it._id; try{ S=JSON.parse(it.Data||"{}"); }catch(e){ S=null; } }
+  var seed=clone(SEED); S=S||{}; Object.keys(seed).forEach(function(k){ if(S[k]==null) S[k]=seed[k]; });
+  Object.keys(seed.hdr).forEach(function(k){ if(S.hdr[k]==null) S.hdr[k]=seed.hdr[k]; });
+}
+async function saveSettings(){
+  var f={Title:"Settings",Kind:"Settings",Data:JSON.stringify(S),EditedBy:myName,EditedAt:new Date().toISOString()};
+  if(S_ID) await gx("PATCH",G+BB+"/items/"+S_ID+"/fields",f); else { var j=await gx("POST",G+BB+"/items",{fields:f}); S_ID=j.id; }
+}
+function cls(name){ return S.classes.filter(function(c){ return c.n===name; })[0]||null; }
+function person(name){ return S.people.filter(function(p){ return p.n===name; })[0]||null; }
+
+/* ---------- invoice list ---------- */
+async function loadList(){
+  LIST=(await pull(BB,"Title,Kind,InvoiceNo,PayApp,PeriodStart,InvoiceDate,Status,InvoiceTotal,EditedBy,EditedAt","fields/Kind eq 'Invoice'").catch(function(){ return []; })).filter(function(r){ return r.Kind==="Invoice"; });
+  LIST.sort(function(a,b){ return String(b.PeriodStart||"").localeCompare(String(a.PeriodStart||""))||String(b.InvoiceNo||"").localeCompare(String(a.InvoiceNo||"")); });
+}
+function renderList(){
+  var h='<div class="card"><h2>Bechtel invoices<span class="r"><button class="btn" id="lNew">+ New 4-week invoice</button></span></h2>';
+  h+='<div class="note">Drafts are shared: Kelly, Bill, Nicky or Kegan can open one, keep filling it in and save. Mark it <b>Final</b> once it is sent to Bechtel.</div>';
+  if(!LIST.length) h+='<p style="color:#6b7280">No invoices yet. Start a new one.</p>';
+  else h+='<table class="list"><tr><th>Invoice</th><th>Pay app</th><th>Pay period</th><th>Invoice date</th><th>Status</th><th class="n">Total</th><th>Last edit</th></tr>'+
+    LIST.map(function(r){ return '<tr class="click" data-open="'+r._id+'"><td><b>'+esc(r.InvoiceNo||"(no #)")+'</b></td><td>'+esc(r.PayApp||"")+'</td><td>'+mdy(r.PeriodStart)+' – '+mdy(addDays(d10(r.PeriodStart)||"2000-01-01",DAYS-1))+'</td><td>'+mdy(r.InvoiceDate)+'</td><td><span class="pill '+(r.Status==="Final"?"f":"d")+'">'+esc(r.Status||"Draft")+'</span></td><td class="n">'+money(r.InvoiceTotal)+'</td><td style="font-size:12px;color:#6b7280">'+esc(r.EditedBy||"")+' '+(r.EditedAt?new Date(r.EditedAt).toLocaleString():"")+'</td></tr>'; }).join("")+'</table>';
+  h+='</div>'; E("vList").innerHTML=h;
+  E("lNew").onclick=newInvoice;
+  E("vList").querySelectorAll("[data-open]").forEach(function(tr){ tr.onclick=function(){ openInvoice(tr.getAttribute("data-open")); }; });
+}
+async function newInvoice(){
+  if(DIRTY&&!confirm("You have unsaved changes on the open invoice. Start a new one anyway?")) return;
+  var prev=null; if(LIST[0]){ try{ var pj=await gx("GET",G+BB+"/items/"+LIST[0]._id+"?$expand=fields($select=Data)"); prev=JSON.parse((pj.fields||{}).Data||"null"); }catch(e){} }
+  var start=S.last&&S.last.end?addDays(S.last.end,1):iso(new Date());
+  var no=S.last&&S.last.no?String((parseInt(S.last.no,10)||0)+1):"";
+  INV={no:no,date:addDays(start,DAYS-1+6),payApp:String((S.last&&S.last.payApp?+S.last.payApp:0)+1),start:start,hdr:clone(S.hdr),status:"Draft",
+       was:[],rent:{},notes:""};
+  S.rentals.forEach(function(r){ INV.rent[r.n]=(!r.from&&prev&&prev.rent&&prev.rent[r.n])?prev.rent[r.n]:0; });   /* monthly items carry over from the last invoice */
+  INV_ID=null; INV_AT=""; setDirty(true); showTab("edit");
+  var n=E("eNote"); if(n){ n.className="note warn"; n.innerHTML="New invoice. Check the invoice #, pay app # and dates, then tap <b>Fill from daily reports</b>."; }
+}
+async function openInvoice(id){
+  if(DIRTY&&!confirm("You have unsaved changes. Open another invoice and lose them?")) return;
+  var j=await gx("GET",G+BB+"/items/"+id+"?$expand=fields");
+  var f=j.fields||{}; try{ INV=JSON.parse(f.Data||"{}"); }catch(e){ alert("This invoice's data is damaged."); return; }
+  INV_ID=id; INV_AT=f.EditedAt||""; setDirty(false); showTab("edit");
+}
+async function saveInvoice(final){
+  if(!INV) return; var btn=E("bSave"); btn.disabled=true; btn.textContent="Saving…";
+  try{
+    if(INV_ID){ var cur=await gx("GET",G+BB+"/items/"+INV_ID+"?$expand=fields($select=EditedAt,EditedBy)"); var at=(cur.fields||{}).EditedAt||"";
+      if(INV_AT&&at&&at!==INV_AT&&!confirm((cur.fields.EditedBy||"Someone")+" saved this invoice at "+new Date(at).toLocaleString()+" after you opened it.\n\nOK = save yours over theirs.  Cancel = keep theirs (reopen it to see their changes).")) { btn.disabled=false; btn.textContent="Save draft"; return; } }
+    if(final) INV.status="Final";
+    var t=calc(INV), now=new Date().toISOString();
+    var f={Title:"Invoice "+(INV.no||"")+" | Pay app "+(INV.payApp||""),Kind:"Invoice",InvoiceNo:INV.no||"",PayApp:String(INV.payApp||""),PeriodStart:INV.start?INV.start+"T12:00:00Z":null,
+      InvoiceDate:INV.date?INV.date+"T12:00:00Z":null,Status:INV.status||"Draft",InvoiceTotal:r2(t.total),Data:JSON.stringify(INV),EditedBy:myName,EditedAt:now};
+    if(INV_ID) await gx("PATCH",G+BB+"/items/"+INV_ID+"/fields",f); else { var j=await gx("POST",G+BB+"/items",{fields:f}); INV_ID=j.id; }
+    INV_AT=now;
+    /* remember the header + numbers for next time */
+    S.hdr=clone(INV.hdr); var end=addDays(INV.start,DAYS-1);
+    if(!S.last||!S.last.end||end>=S.last.end) S.last={no:INV.no,payApp:+INV.payApp||0,end:end};
+    await saveSettings(); setDirty(false); await loadList();
+    flash("Saved"+(final?" and marked Final":"")+".","ok");
+  }catch(e){ flash("Didn't save: "+e.message,"crit"); }
+  btn.disabled=false; btn.textContent="Save draft";
+}
+function setDirty(v){ DIRTY=v; E("dirty").textContent=v?"● unsaved changes":""; }
+function flash(t,k){ var n=E("eNote")||E("sNote"); if(n){ n.className="note "+(k||""); n.innerHTML=esc(t); n.scrollIntoView({block:"nearest"}); } else alert(t); }
+
+/* ---------- tabs ---------- */
+var TAB="list";
+function showTab(t){ TAB=t;
+  E("tabs").querySelectorAll(".tab").forEach(function(x){ x.classList.toggle("on",x.getAttribute("data-t")===t); });
+  ["list","edit","check","setup"].forEach(function(k){ E("v"+k.charAt(0).toUpperCase()+k.slice(1)).classList.toggle("hide",k!==t); });
+  var has=!!INV; ["bSave","bPrintInv","bPrintAcc","bPrintWs"].forEach(function(id){ E(id).classList.toggle("hide",!has); });
+  if(t==="list") renderList(); if(t==="edit") renderEdit(); if(t==="check") renderCheck(); if(t==="setup") renderSetup(); }
+E("tabs").querySelectorAll(".tab").forEach(function(x){ x.onclick=function(){ var t=x.getAttribute("data-t"); if((t==="edit"||t==="check")&&!INV){ alert("Open or start an invoice first."); return; } showTab(t); }; });
+E("bSave").onclick=function(){ saveInvoice(false); };
+</script>
+<script src="/bechtelbilling-app.js"></script>
+<script src="/feedback.js" defer></script>
+</body>
+</html>

@@ -38,6 +38,13 @@ textarea{min-height:70px;resize:vertical}
 .used{display:flex;flex-wrap:wrap;gap:8px;background:var(--blu);padding:10px;border-radius:10px}
 .used label{margin:0;display:flex;align-items:center;gap:6px;background:#fff;border-radius:8px;padding:8px 12px;font-size:14px;color:var(--ink);cursor:pointer}
 .used input[type=checkbox]{width:20px;height:20px}
+.wosel{display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px}
+.wosel select{padding:8px;font-size:14px}
+.split{border-left:3px solid #fbbf24;padding:4px 0 2px 8px;margin-top:6px}
+.split .sr{display:grid;grid-template-columns:1fr 70px 70px 34px;gap:6px;margin:4px 0;align-items:center}
+.split .sr input,.split .sr select{padding:7px;font-size:14px}
+.split .sum{font-size:12px;color:#b45309;font-weight:700}
+.split a{font-size:13px;font-weight:700;color:var(--vm2)}
 .wo{display:grid;grid-template-columns:64px 130px 1fr auto;gap:6px;margin:6px 0;align-items:start}
 .wo textarea{min-height:42px;padding:9px}
 .wo input{padding:9px}
@@ -104,7 +111,7 @@ textarea{min-height:70px;resize:vertical}
 
   <div class="card">
     <h2><span class="n">3</span> Subcontract forces</h2>
-    <div class="hint" style="margin-top:0">Tap classification or name to pick from the list, or type anything (subs too). Enter each person's standard and OT hours. People with no hours still print on the form.</div>
+    <div class="hint" style="margin-top:0">Tap classification or name to pick from the list, or type anything (subs too). Enter each person's standard and OT hours. People with no hours still print on the form. Once the WO lines (section 5) are filled in, pick which WO each person's hours go to — it's for billing and doesn't print.</div>
     <div id="crew"></div><datalist id="clsList"></datalist><datalist id="nameList"></datalist>
     <button type="button" class="addb" id="addPerson">+ Add person</button>
     <div class="tot" id="tot"></div>
@@ -113,9 +120,11 @@ textarea{min-height:70px;resize:vertical}
   <div class="card">
     <h2><span class="n">4</span> Used today</h2>
     <div class="used">
-      <label><input type="checkbox" id="uPump"> Pump Cart</label>
-      <label><input type="checkbox" id="uSnake"> Snake</label>
-      <label><input type="checkbox" id="uCamera"> Camera</label>
+      <label><input type="checkbox" id="uPump"> Pump Trailer / Cart</label>
+      <label><input type="checkbox" id="uCamera"> Sewer Camera</label>
+      <label><input type="checkbox" id="uSnake"> Power Snake</label>
+      <label><input type="checkbox" id="uStake"> Stake Bed</label>
+      <label><input type="checkbox" id="uWasher"> Pressure Washer</label>
       <label><input type="checkbox" id="uOther"> Other</label>
     </div>
     <input type="text" id="uOtherText" placeholder="Other — what was used" style="margin-top:8px">
@@ -184,14 +193,41 @@ function renderCrew(){
       '<input type="text" data-f="cls" list="clsList" value="'+esc(p.cls)+'" placeholder="Classification"><input type="text" data-f="name" list="nameList" value="'+esc(p.name)+'" placeholder="Name — pick or type"><button type="button" class="x" data-del="'+i+'" title="Remove">&times;</button></div>'+
       '<div class="hrs"><div><small>Std hrs</small><input type="number" inputmode="decimal" step="0.25" min="0" data-f="std" value="'+esc(p.std)+'"></div>'+
       '<div><small>OT hrs</small><input type="number" inputmode="decimal" step="0.25" min="0" data-f="ot" value="'+esc(p.ot)+'"></div>'+
-      '<div class="asg"><small>Assignment</small><input type="text" data-f="asg" value="'+esc(p.asg)+'" placeholder="Optional"></div></div></div>'; }).join("");
+      '<div class="asg"><small>Assignment</small><input type="text" data-f="asg" value="'+esc(p.asg)+'" placeholder="Optional"></div></div>'+woHtml(p,i)+'</div>'; }).join("");
   E("crew").querySelectorAll(".person").forEach(function(row){ var i=+row.getAttribute("data-i");
     row.querySelectorAll("[data-f]").forEach(function(el){ var f=el.getAttribute("data-f");
-      el.addEventListener("input",function(){ CREW[i][f]=el.value; totals(); });
+      el.addEventListener("input",function(){ CREW[i][f]=el.value; totals(); var m=E("alsum"+i); if(m) m.textContent=splitMsg(CREW[i]); });
       if(f==="cls"||f==="name") el.addEventListener("focus",function(){ if(el.value){ el.setAttribute("data-was",el.value); el.value=""; } });   /* show the full list on tap */
       if(f==="cls"||f==="name") el.addEventListener("blur",function(){ if(!el.value&&el.getAttribute("data-was")){ el.value=el.getAttribute("data-was"); CREW[i][f]=el.value; } el.removeAttribute("data-was"); }); }); });
   E("crew").querySelectorAll("[data-del]").forEach(function(b){ b.onclick=function(){ CREW.splice(+b.getAttribute("data-del"),1); renderCrew(); if(window.VMDraft) VMDraft.touch(); }; });
-  totals(); }
+  wireWo(); totals(); }
+/* ===== which WO each person's hours go to (for billing — the printed form is unchanged) ===== */
+function woList(){ var seen={}, out=[]; WORK.forEach(function(w){ var v=String(w.wo||"").trim(); if(v&&!seen[v.toUpperCase()]){ seen[v.toUpperCase()]=1; out.push(v); } }); return out; }
+function woOpts(cur,list){ var h='<option value="">— WO for these hours —</option>'; list.forEach(function(w){ h+='<option'+(w===cur?' selected':'')+'>'+esc(w)+'</option>'; }); if(cur&&list.indexOf(cur)<0) h+='<option selected>'+esc(cur)+'</option>'; return h; }
+function splitMsg(p){ var st=0,ot=0; (p.alloc||[]).forEach(function(a){ st+=num(a.st); ot+=num(a.ot); }); return (r2(st)!==r2(num(p.std))||r2(ot)!==r2(num(p.ot)))?'Split adds to '+r2(st)+' std / '+r2(ot)+' OT — should match '+r2(num(p.std))+' / '+r2(num(p.ot))+'.':''; }
+function woHtml(p,i){ var list=woList(); if(!list.length) return "";
+  if(p.alloc&&p.alloc.length){ var st=0,ot=0; p.alloc.forEach(function(a){ st+=num(a.st); ot+=num(a.ot); });
+    var off=(r2(st)!==r2(num(p.std))||r2(ot)!==r2(num(p.ot)));
+    return '<div class="split"><small>Hours by WO</small>'+p.alloc.map(function(a,k){ return '<div class="sr"><select data-al="'+i+'" data-k="'+k+'" data-af="wo">'+woOpts(a.wo,list)+'</select><input type="number" inputmode="decimal" step="0.25" min="0" placeholder="Std" data-al="'+i+'" data-k="'+k+'" data-af="st" value="'+esc(a.st)+'"><input type="number" inputmode="decimal" step="0.25" min="0" placeholder="OT" data-al="'+i+'" data-k="'+k+'" data-af="ot" value="'+esc(a.ot)+'"><button type="button" class="x" data-alx="'+i+'" data-k="'+k+'">&times;</button></div>'; }).join("")+
+      '<a href="#" data-aladd="'+i+'">+ another WO</a> &nbsp; <a href="#" data-alone="'+i+'">One WO only</a><div class="sum" id="alsum'+i+'">'+splitMsg(p)+'</div></div>'; }
+  var cur=p.wo||(list.length===1?list[0]:"");
+  return '<div class="wosel"><select data-wo="'+i+'">'+woOpts(cur,list)+'<option value="__split">Split between WOs…</option></select></div>'; }
+function wireWo(){ var box=E("crew");
+  box.querySelectorAll("[data-wo]").forEach(function(sel){ sel.onchange=function(){ var i=+sel.getAttribute("data-wo"), p=CREW[i];
+    if(sel.value==="__split"){ var list=woList(); p.alloc=[{wo:p.wo||list[0]||"",st:p.std||"",ot:p.ot||""},{wo:list[1]||"",st:"",ot:""}]; renderCrew(); }
+    else { p.wo=sel.value; } if(window.VMDraft) VMDraft.touch(); }; });
+  box.querySelectorAll("[data-al]").forEach(function(el){ var i=+el.getAttribute("data-al"), upd=function(){ var p=CREW[i]; p.alloc[+el.getAttribute("data-k")][el.getAttribute("data-af")]=el.value; var m=E("alsum"+i); if(m) m.textContent=splitMsg(p); if(window.VMDraft) VMDraft.touch(); };
+    el.addEventListener("input",upd); el.addEventListener("change",upd); });
+  box.querySelectorAll("[data-alx]").forEach(function(b){ b.onclick=function(){ var p=CREW[+b.getAttribute("data-alx")]; p.alloc.splice(+b.getAttribute("data-k"),1); if(p.alloc.length<2){ p.wo=(p.alloc[0]&&p.alloc[0].wo)||p.wo||""; p.alloc=null; } renderCrew(); }; });
+  box.querySelectorAll("[data-aladd]").forEach(function(a){ a.onclick=function(e){ e.preventDefault(); CREW[+a.getAttribute("data-aladd")].alloc.push({wo:"",st:"",ot:""}); renderCrew(); }; });
+  box.querySelectorAll("[data-alone]").forEach(function(a){ a.onclick=function(e){ e.preventDefault(); var p=CREW[+a.getAttribute("data-alone")]; p.wo=(p.alloc[0]&&p.alloc[0].wo)||""; p.alloc=null; renderCrew(); }; }); }
+function woHours(){ var list=woList();
+  return CREW.filter(function(p){ return (p.name||"").trim()&&(num(p.std)>0||num(p.ot)>0); }).map(function(p){
+    var al=(p.alloc&&p.alloc.length)?p.alloc.map(function(a){ return {wo:String(a.wo||"").trim(),st:r2(num(a.st)),ot:r2(num(a.ot))}; }).filter(function(a){ return a.st>0||a.ot>0; })
+      :[{wo:String(p.wo||(list.length===1?list[0]:"")).trim(),st:r2(num(p.std)),ot:r2(num(p.ot))}];
+    return {name:p.name.trim(),cls:p.cls||"",alloc:al}; }); }
+function rentalsUsed(){ var r=[]; [["uPump","Pump Trailer"],["uCamera","Sewer Camera"],["uSnake","Power Snake"],["uStake","Stake Bed"],["uWasher","Pressure Washer"]].forEach(function(x){ if(E(x[0])&&E(x[0]).checked) r.push(x[1]); });
+  var o=E("uOtherText").value.trim(); if(E("uOther").checked||o) r.push("Other"+(o?": "+o:"")); return r; }
 function totals(){ var s=0,o=0,ns=0,no=0; CREW.forEach(function(p){ var a=num(p.std), b=num(p.ot); s+=a; o+=b; if(a>0) ns++; if(b>0) no++; });
   E("tot").innerHTML='<span>Standard: <b>'+ns+'</b> people · <b>'+r2(s)+'</b> MHrs</span><span>OT: <b>'+no+'</b> people · <b>'+r2(o)+'</b> MHrs</span>'; }
 E("addPerson").onclick=function(){ CREW.push({cls:"Journeyman",name:"",std:"",ot:"",asg:""}); renderCrew(); if(window.VMDraft) VMDraft.touch(); };
@@ -199,8 +235,8 @@ E("addPerson").onclick=function(){ CREW.push({cls:"Journeyman",name:"",std:"",ot
 /* ===== work orders ===== */
 function renderWork(){
   E("work").innerHTML=WORK.map(function(w,i){ return '<div class="wo" data-i="'+i+'"><input type="text" data-f="mp" value="'+esc(w.mp)+'" placeholder="MP"><input type="text" data-f="wo" value="'+esc(w.wo)+'" placeholder="WO #" autocapitalize="characters"><textarea data-f="desc" placeholder="Description">'+esc(w.desc)+'</textarea><button type="button" class="x" data-del="'+i+'" title="Remove">&times;</button></div>'; }).join("");
-  E("work").querySelectorAll(".wo").forEach(function(row){ var i=+row.getAttribute("data-i"); row.querySelectorAll("[data-f]").forEach(function(el){ el.addEventListener("input",function(){ WORK[i][el.getAttribute("data-f")]=el.value; }); }); });
-  E("work").querySelectorAll("[data-del]").forEach(function(b){ b.onclick=function(){ WORK.splice(+b.getAttribute("data-del"),1); if(!WORK.length) WORK.push({mp:"",wo:"",desc:""}); renderWork(); if(window.VMDraft) VMDraft.touch(); }; }); }
+  E("work").querySelectorAll(".wo").forEach(function(row){ var i=+row.getAttribute("data-i"); row.querySelectorAll("[data-f]").forEach(function(el){ el.addEventListener("input",function(){ WORK[i][el.getAttribute("data-f")]=el.value; }); if(el.getAttribute("data-f")==="wo") el.addEventListener("change",function(){ renderCrew(); }); }); });
+  E("work").querySelectorAll("[data-del]").forEach(function(b){ b.onclick=function(){ WORK.splice(+b.getAttribute("data-del"),1); if(!WORK.length) WORK.push({mp:"",wo:"",desc:""}); renderWork(); renderCrew(); if(window.VMDraft) VMDraft.touch(); }; }); }
 E("addWo").onclick=function(){ WORK.push({mp:"",wo:"",desc:""}); renderWork(); var t=E("work").querySelectorAll(".wo"); t=t[t.length-1]; if(t) t.querySelector('[data-f="wo"]').focus(); if(window.VMDraft) VMDraft.touch(); };
 
 /* ===== signature ===== */
@@ -220,7 +256,8 @@ function formData(){ var h=getHdr();
   return {date:E("rDate").value, reportNo:E("reportNo").value.trim(), weather:E("weather").value, hdr:h,
     crew:CREW.filter(function(p){return p.name||p.cls;}).map(function(p){ return {cls:p.cls||"",name:p.name||"",std:r2(num(p.std)),ot:r2(num(p.ot)),asg:(p.asg||"").trim()}; }),
     work:WORK.filter(function(w){return (w.mp||w.wo||w.desc||"").trim();}).map(function(w){ return {mp:(w.mp||"").trim(),wo:(w.wo||"").trim(),desc:(w.desc||"").trim()}; }),
-    used:{pump:E("uPump").checked,snake:E("uSnake").checked,camera:E("uCamera").checked,other:E("uOther").checked||!!E("uOtherText").value.trim(),otherText:E("uOtherText").value.trim()},
+    used:(function(){ var ex=[E("uStake").checked?"Stake Bed":"",E("uWasher").checked?"Pressure Washer":""].filter(Boolean), ot=E("uOtherText").value.trim(); if(ot) ex.push(ot);
+      return {pump:E("uPump").checked,snake:E("uSnake").checked,camera:E("uCamera").checked,other:E("uOther").checked||ex.length>0,otherText:ex.join(", ")}; })(),
     comments:E("comments").value.trim(), reportedBy:E("reportedBy").value.trim(), sig:SIG.data(), loginEmail:loginEmail, submittedAt:new Date().toLocaleString()}; }
 function formHTML(a){
   var B="border:1px solid #444;", TAN="background:#f3d3a4;", ORG="background:#eea36a;", BLU="background:#a9d6f5;", GLD="background:#f5d77a;",
@@ -268,6 +305,8 @@ E("printBtn").onclick=function(){ var w=window.open("","_blank"); if(!w){ alert(
 function submitReport(){
   var msg=E("msg"), btn=E("submitBtn"), a=formData();
   var miss=[]; if(!a.date) miss.push("date"); if(!a.crew.some(function(p){return p.std>0||p.ot>0;})) miss.push("hours for at least one person"); if(!a.reportedBy) miss.push("reported by");
+  CREW.forEach(function(p){ if(p.alloc&&p.alloc.length&&(num(p.std)>0||num(p.ot)>0)){ var st=0,ot=0; p.alloc.forEach(function(x){ st+=num(x.st); ot+=num(x.ot); }); if(r2(st)!==r2(num(p.std))||r2(ot)!==r2(num(p.ot))) miss.push((p.name||"someone")+"'s WO split to match their hours"); } });
+  if(woList().length>1) CREW.forEach(function(p){ if((p.name||"").trim()&&(num(p.std)>0||num(p.ot)>0)&&!(p.alloc&&p.alloc.length)&&!p.wo) miss.push("the WO for "+p.name+"'s hours"); });
   if(miss.length){ msg.className="msg err"; msg.textContent="Still needed: "+miss.join(", ")+"."; return; }
   var s=0,o=0,n=0; a.crew.forEach(function(p){ s+=p.std; o+=p.ot; if(p.std>0||p.ot>0) n++; });
   var fname="Bechtel Daily Report - "+a.date+(a.reportNo?" - "+a.reportNo:"");
@@ -275,7 +314,7 @@ function submitReport(){
   var fields={Title:a.date+" | "+(a.reportNo||"no report #")+" | "+a.reportedBy, ReportDate:a.date+"T12:00:00Z", ReportDateText:a.date, ReportNumber:a.reportNo, Weather:a.weather,
     Contractor:a.hdr.contractor, Subcontractor:a.hdr.subcontractor, SubcontractNo:a.hdr.subNo, Project:a.hdr.project, STR1:a.hdr.str1, STR2:a.hdr.str2,
     Crew:JSON.stringify(a.crew), WorkLines:JSON.stringify(a.work), UsedToday:used, SpecialComments:a.comments, ReportedBy:a.reportedBy,
-    StdHours:r2(s), OTHours:r2(o), Headcount:n, SubmittedBy:a.loginEmail, LoginEmail:a.loginEmail, SubmittedAt:a.submittedAt, FileName:fname, ReportHTML:formHTML(a)};
+    StdHours:r2(s), OTHours:r2(o), Headcount:n, SubmittedBy:a.loginEmail, LoginEmail:a.loginEmail, SubmittedAt:a.submittedAt, FileName:fname, ReportHTML:formHTML(a), WOHours:JSON.stringify(woHours()), RentalsUsed:JSON.stringify(rentalsUsed())};
   if(navigator.onLine===false){ msg.className="msg err"; msg.textContent="You’re offline right now — move to better signal and tap Submit again."; return; }
   btn.disabled=true; msg.className="msg ok"; msg.textContent="Submitting…";
   token().catch(function(){ msal_i.acquireTokenRedirect({scopes:[GRAPH_SCOPE]}); return new Promise(function(){}); })
