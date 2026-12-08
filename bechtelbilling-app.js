@@ -320,15 +320,15 @@ E("bPrintDR").onclick=async function(){ if(!INV) return;
 E("bPrintAll").onclick=function(){ if(!INV) return;
   var w=window.open("","_blank"); if(!w){ alert("Allow pop-ups for this page to print."); return; }
   var P=clone(INV); sortWas(P);
-  var css='@page{size:letter;margin:.45in}@page inv{size:letter portrait;margin:.45in}@page acc{size:17in 11in;margin:.35in}@page ws{size:17in 11in;margin:.35in}'+
-    '.pacc,.pg{width:16.3in;box-sizing:border-box}'+
+  var css='@page{size:letter;margin:.45in}@page inv{size:letter portrait;margin:.35in}@page acc{size:17in 11in;margin:.35in}@page ws{size:17in 11in;margin:.35in}'+
+    '.pacc,.pg{width:16.3in;box-sizing:border-box}.pinv{width:7.8in;box-sizing:border-box}'+
     'body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:Arial,Helvetica,sans-serif;color:#000}'+
     '.pinv{page:inv;break-after:page}.pacc{page:acc;break-after:page}.pg{page:ws;break-after:page}.pg:last-child{break-after:auto}'+
     '@media screen{.pinv,.pacc,.pg{border-bottom:3px dashed #bbb;padding:20px 0;margin-bottom:20px}}';
   w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Inv. '+esc(INV.no||"")+' '+esc(S.key==="bechtel"?"Bechtel":S.name)+' Invoice Package</title><style>'+css+'</style></head><body>'+
     '<div class="pinv">'+invoiceHTML(P)+'</div>'+((S.includeAcct&&(rates(P).acctGroups||S.acctGroups||[]).length)?'<div class="pacc">'+accountingHTML(P)+'</div>':'')+worksheetHTML(P)+
     /* shrink any 11x17 page that would spill onto a second sheet, so each page prints whole */
-    '<script>window.onload=function(){ document.querySelectorAll(".pinv,.pacc,.pg").forEach(function(el){ var inv=el.className==="pinv", W=(inv?7.6:16.3)*96, H=(inv?10.05:10.25)*96, k=Math.min(1,W/el.scrollWidth,H/el.scrollHeight); if(k<1) el.style.zoom=(k*0.99).toFixed(3); }); setTimeout(function(){window.print();},400);};<\/script></body></html>');
+    '<script>window.onload=function(){ document.querySelectorAll(".pinv,.pacc,.pg").forEach(function(el){ var inv=el.className==="pinv", W=(inv?7.8:16.3)*96, H=(inv?10.25:10.25)*96, k=Math.min(1,W/el.scrollWidth,H/el.scrollHeight); if(k<1) el.style.zoom=(k*0.99).toFixed(3); }); setTimeout(function(){window.print();},400);};<\/script></body></html>');
   w.document.close(); };
 
 /* Invoice — laid out like the Excel "Invoice" sheet (Inv. 11568) */
