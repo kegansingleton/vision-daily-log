@@ -46,6 +46,13 @@ tr.total td{background:#1f2937;color:#fff;font-weight:800;font-size:13.5px}
 .pbar>div{height:100%;background:var(--vm)}
 .pctin{width:56px;font-size:13px;border:1.5px solid var(--line);border-radius:6px;padding:4px 6px;text-align:right;font-family:inherit}
 .pctin:focus{border-color:var(--vm);outline:none}
+a.actl{color:inherit;text-decoration:none;border-bottom:1.5px dotted var(--vm);cursor:pointer}a.actl:hover{color:var(--vm)}
+.hov{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:flex-start;justify-content:center;z-index:500;padding:30px 12px;overflow:auto}
+.hmod{background:#fff;border-radius:14px;max-width:760px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.3);padding:16px 18px}
+.hmod h3{margin:0 0 2px;font-size:17px}.hmod .x{float:right;border:none;background:#f1f5f9;border-radius:8px;font-size:18px;width:34px;height:34px;cursor:pointer}
+.hmod table{width:100%;min-width:0;border-collapse:collapse;font-size:13px;margin-top:8px}.hmod th{text-align:left;font-size:11px;text-transform:uppercase;color:var(--muted);border-bottom:2px solid var(--line);padding:5px 6px}
+.hmod td{border-bottom:1px solid var(--line);padding:5px 6px}.hmod td.n,.hmod th.n{text-align:right}.hmod tr.d td{background:#f8fafc;font-weight:800}
+.hmod .chips{display:flex;gap:6px;margin:10px 0 0}.hmod .chips button{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:5px 12px;font-weight:700;font-size:12px;cursor:pointer}.hmod .chips button.on{border-color:var(--vm);color:var(--vm);background:#fdf2f2}
 .priorin{width:64px;font-size:13px;border:1.5px solid var(--line);border-radius:6px;padding:4px 6px;text-align:right;font-family:inherit}
 .priorin:focus{border-color:var(--vm);outline:none}
 .tag{font-weight:700;padding:2px 8px;border-radius:6px;font-size:12px}
@@ -94,6 +101,7 @@ tr.total td{background:#1f2937;color:#fff;font-weight:800;font-size:13.5px}
   <div class="note" id="roleNote"></div>
 </div>
 
+<div class="hov" id="hov"><div class="hmod" id="hmod"></div></div>
 <div class="footer">Vision Mechanical &bull; Task Schedule &bull; Budget &amp; % complete from Job Tasks; actual hours live from timecards.</div>
 
 <script>
@@ -173,11 +181,41 @@ async function loadSchedule(jobNo){
     var tasks=await pull(JOBTASKS,"JobNo,JobName,PhaseCode,PhaseDesc,LineNum,LineDesc,BudgetHours,PercentComplete,AdjustHours","fields/JobNo eq '"+esc1(jobNo)+"'");
     tasks=tasks.filter(function(t){return t.JobNo===jobNo;});
     /* actual hours from timecards, keyed phase|line */
-    var tc=await pull(TC,"JobNo,PhaseCode,LineNum,Hours","fields/JobNo eq '"+esc1(jobNo)+"'");
-    var act={}; tc.forEach(function(r){ if(r.JobNo!==jobNo) return; var k=(r.PhaseCode||"")+"|"+(r.LineNum||""); act[k]=(act[k]||0)+(parseFloat(r.Hours)||0); });
+    var tc; try{ tc=await pull(TC,"JobNo,PhaseCode,LineNum,Hours,EmployeeName,WorkDate,Foreman,Overtime","fields/JobNo eq '"+esc1(jobNo)+"'"); }
+      catch(e0){ tc=await pull(TC,"JobNo,PhaseCode,LineNum,Hours,EmployeeName,WorkDate,Foreman","fields/JobNo eq '"+esc1(jobNo)+"'"); }
+    var act={}; TCROWS={}; tc.forEach(function(r){ if(r.JobNo!==jobNo) return; var k=(r.PhaseCode||"")+"|"+(r.LineNum||""), h=parseFloat(r.Hours)||0; act[k]=(act[k]||0)+h;
+      (TCROWS[k]=TCROWS[k]||[]).push({who:String(r.EmployeeName||"").trim()||"(no name)",d:String(r.WorkDate||"").slice(0,10),h:h,ot:r.Overtime===true||/^yes$/i.test(String(r.Overtime||"")),fm:r.Foreman||""}); });
+    TASKS=tasks;
     render(jobNo, tasks, act);
   }catch(e){ E("sched").innerHTML='<div class="empty">Could not load: '+esc(e.message||e)+'</div>'; }
 }
+/* ===== who charged the hours (click an Actual number) ===== */
+var TCROWS={}, TASKS=[], HV={keys:[],title:"",prior:0,by:"date"};
+function showHours(keys,title,prior){ HV={keys:keys,title:title,prior:prior||0,by:(HV&&HV.by)||"date"}; drawHours(); E("hov").style.display="flex"; }
+function fmtD(d){ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||""); if(!m) return d||"—"; var dt=new Date(+m[1],+m[2]-1,+m[3]); return ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][dt.getDay()]+" "+(+m[2])+"/"+(+m[3])+"/"+m[1].slice(2); }
+function drawHours(){
+  var rows=[]; HV.keys.forEach(function(k){ (TCROWS[k]||[]).forEach(function(r){ var lk=k.split("|")[1]; rows.push(Object.assign({line:lk},r)); }); });
+  var multi=HV.keys.length>1, tot=rows.reduce(function(s,r){return s+r.h;},0), ot=rows.reduce(function(s,r){return s+(r.ot?r.h:0);},0);
+  var h='<button class="x" id="hx" title="Close">&times;</button><h3>'+esc(HV.title)+'</h3><div style="color:var(--muted);font-size:13px">'+
+    n1(tot)+' hrs logged'+(ot?' ('+n1(ot)+' OT)':'')+' by '+Object.keys(rows.reduce(function(m,r){m[r.who]=1;return m;},{})).length+' people'+(HV.prior?' &bull; plus '+n1(HV.prior)+' hrs adjustment (not from timecards)':'')+'</div>';
+  h+='<div class="chips"><button data-by="date"'+(HV.by==="date"?' class="on"':'')+'>By date</button><button data-by="who"'+(HV.by==="who"?' class="on"':'')+'>By person</button></div>';
+  if(!rows.length) h+='<p style="color:var(--muted)">No timecard hours charged here yet.</p>';
+  else if(HV.by==="who"){
+    var P={}; rows.forEach(function(r){ var x=P[r.who]=P[r.who]||{h:0,ot:0,days:{},first:r.d,last:r.d}; x.h+=r.h; if(r.ot) x.ot+=r.h; x.days[r.d]=1; if(r.d<x.first) x.first=r.d; if(r.d>x.last) x.last=r.d; });
+    h+='<table><tr><th>Person</th><th class="n">Hours</th><th class="n">OT</th><th class="n">Days</th><th>First</th><th>Last</th></tr>'+Object.keys(P).sort(function(a,b){return P[b].h-P[a].h;}).map(function(w){ var x=P[w];
+      return '<tr><td>'+esc(w)+'</td><td class="n"><b>'+n1(x.h)+'</b></td><td class="n">'+(x.ot?n1(x.ot):'')+'</td><td class="n">'+Object.keys(x.days).length+'</td><td>'+fmtD(x.first)+'</td><td>'+fmtD(x.last)+'</td></tr>'; }).join("")+'</table>';
+  } else {
+    var D={}; rows.forEach(function(r){ (D[r.d]=D[r.d]||[]).push(r); });
+    h+='<table><tr><th>Date / person</th>'+(multi?'<th>Line</th>':'')+'<th class="n">Hours</th><th class="n">OT</th><th>Foreman</th></tr>';
+    Object.keys(D).sort().reverse().forEach(function(d){ var L=D[d], dh=L.reduce(function(s,r){return s+r.h;},0);
+      h+='<tr class="d"><td>'+fmtD(d)+'</td>'+(multi?'<td></td>':'')+'<td class="n">'+n1(dh)+'</td><td></td><td></td></tr>';
+      L.sort(function(a,b){return a.who.localeCompare(b.who);}).forEach(function(r){ h+='<tr><td style="padding-left:18px">'+esc(r.who)+'</td>'+(multi?'<td>'+esc(r.line)+'</td>':'')+'<td class="n">'+n1(r.h)+'</td><td class="n">'+(r.ot?'OT':'')+'</td><td style="color:var(--muted)">'+esc(r.fm)+'</td></tr>'; }); });
+    h+='</table>';
+  }
+  E("hmod").innerHTML=h; E("hx").onclick=function(){ E("hov").style.display="none"; };
+  E("hmod").querySelectorAll("[data-by]").forEach(function(b){ b.onclick=function(){ HV.by=b.getAttribute("data-by"); drawHours(); }; }); }
+document.addEventListener("click",function(e){ if(e.target&&e.target.id==="hov") E("hov").style.display="none"; });
+document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&E("hov")) E("hov").style.display="none"; });
 function pf(earned,actual){ return actual>0 ? earned/actual : null; }
 function forecast(actual,pct){ return pct>0 ? actual/(pct/100) : (actual>0?null:0); }
 function pfTag(v){ if(v==null) return '<span class="tag m">—</span>'; var c=v>=1?"g":(v>=0.9?"w":"b"); return '<span class="tag '+c+'">'+(Math.round(v*100)/100).toFixed(2)+'</span>'; }
@@ -209,12 +247,12 @@ function render(jobNo, tasks, act){
         ? '<input class="priorin" type="number" step="0.5" min="0" value="'+(prior||"")+'" data-id="'+esc(t.__id)+'" title="One-time hours adjustment">'
         : n1(prior);
       h+='<tr><td class="l">'+esc(t.LineNum||"")+'</td><td class="l" style="color:var(--muted)">'+esc(t.LineDesc||g.desc)+'</td>'+
-         '<td class="num">'+n1(b)+'</td><td class="num">'+priorCell+'</td><td class="num"><b>'+n1(a)+'</b></td><td class="num">'+varTag(b-a)+'</td>'+
+         '<td class="num">'+n1(b)+'</td><td class="num">'+priorCell+'</td><td class="num"><a href="#" class="actl" data-k="'+esc((t.PhaseCode||"")+"|"+(t.LineNum||""))+'" data-p="'+prior+'" data-t="'+esc((t.PhaseCode||"")+" / "+(t.LineNum||"")+" — "+(t.LineDesc||g.desc||""))+'" title="Who charged these hours"><b>'+n1(a)+'</b></a></td><td class="num">'+varTag(b-a)+'</td>'+
          '<td class="num">'+pctCell+'</td><td class="num">'+n1(earned)+'</td><td class="num">'+pfTag(vf)+'</td>'+
          '<td class="num">'+(f==null?'<span class="tag m">—</span>':n1(f))+'</td><td class="num">'+varTag(vr)+'</td></tr>';
     });
     var pPct=pB>0?(pE/pB*100):0, pPF=pf(pE,pA);
-    h+='<tr class="sub"><td class="l" colspan="2">'+esc(g.desc||p)+' subtotal</td><td class="num">'+n1(pB)+'</td><td class="num">'+n1(pP)+'</td><td class="num">'+n1(pA)+'</td><td class="num">'+varTag(pB-pA)+'</td><td class="num">'+Math.round(pPct)+'%</td><td class="num">'+n1(pE)+'</td><td class="num">'+pfTag(pPF)+'</td><td></td><td></td></tr>';
+    h+='<tr class="sub"><td class="l" colspan="2">'+esc(g.desc||p)+' subtotal</td><td class="num">'+n1(pB)+'</td><td class="num">'+n1(pP)+'</td><td class="num"><a href="#" class="actl" data-ph="'+esc(p)+'" data-p="'+pP+'" data-t="'+esc(p+" "+(g.desc||"")+" — all lines")+'" title="Who charged these hours">'+n1(pA)+'</a></td><td class="num">'+varTag(pB-pA)+'</td><td class="num">'+Math.round(pPct)+'%</td><td class="num">'+n1(pE)+'</td><td class="num">'+pfTag(pPF)+'</td><td></td><td></td></tr>';
     cLabels.push(p+(g.desc?(" "+g.desc):"")); cBud.push(Math.round(pB*10)/10); cAct.push(Math.round(pA*10)/10); cErn.push(Math.round(pE*10)/10);
   });
   var JPct=JB>0?(EA/JB*100):0, JPF=pf(EA,AC), JForecast=(JPct>0?AC/(JPct/100):null), JVar=(JForecast==null?null:JB-JForecast);
@@ -234,6 +272,8 @@ function render(jobNo, tasks, act){
     kpi((JVar==null?"—":((JVar>=0?"+":"")+n1(JVar))),"Variance @ compl");
 
   /* wire edits */
+  E("sched").querySelectorAll("a.actl").forEach(function(a){ a.onclick=function(e){ e.preventDefault(); var keys=a.hasAttribute("data-ph")?TASKS.filter(function(t){return (t.PhaseCode||"").trim()===a.getAttribute("data-ph");}).map(function(t){return (t.PhaseCode||"")+"|"+(t.LineNum||"");}):[a.getAttribute("data-k")];
+    showHours(keys.filter(function(k,i,arr){return arr.indexOf(k)===i;}),a.getAttribute("data-t"),+a.getAttribute("data-p")||0); }; });
   if(isPM){ E("sched").querySelectorAll(".pctin").forEach(function(inp){ inp.onchange=function(){ savePct(inp); }; }); }
   if(isPM){ E("sched").querySelectorAll(".priorin").forEach(function(inp){ inp.onchange=function(){ savePrior(inp); }; }); }
 }
