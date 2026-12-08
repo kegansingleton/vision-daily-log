@@ -279,7 +279,10 @@ function submitReport(){
   if(navigator.onLine===false){ msg.className="msg err"; msg.textContent="You’re offline right now — move to better signal and tap Submit again."; return; }
   btn.disabled=true; msg.className="msg ok"; msg.textContent="Submitting…";
   token().catch(function(){ msal_i.acquireTokenRedirect({scopes:[GRAPH_SCOPE]}); return new Promise(function(){}); })
-    .then(function(t){ return vmPostRetry(GRAPH+LIST+"/items",t,{fields:fields}); })
+    .then(function(t){ /* only send columns the list actually has, so a missing column never blocks the report (everything is still in ReportHTML) */
+      return fetch(GRAPH+LIST+"/columns?$select=name,readOnly",{headers:{Authorization:"Bearer "+t}}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; })
+        .then(function(c){ if(c&&c.value&&c.value.length){ var ok={}; c.value.forEach(function(x){ if(!x.readOnly) ok[x.name]=1; }); Object.keys(fields).forEach(function(k){ if(k!=="Title"&&!ok[k]) delete fields[k]; }); }
+          return vmPostRetry(GRAPH+LIST+"/items",t,{fields:fields}); }); })
     .then(function(){ if(window.VMDraft) VMDraft.clear("vm_bechtel_draft_v1");
       lsSet(K_HDR,a.hdr); lsSet(K_CREW,a.crew.map(function(p){ return {cls:p.cls,name:p.name,asg:p.asg}; }));
       msg.className="msg ok"; msg.textContent="Submitted. The PDF is on its way to you ("+a.loginEmail+") and reports@visionmech.net — forward or print it for Bechtel."; btn.textContent="Submitted"; })
