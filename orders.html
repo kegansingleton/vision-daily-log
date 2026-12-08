@@ -40,7 +40,7 @@ th.sort{cursor:pointer;user-select:none;white-space:nowrap}th.asc:after{content:
 tr.po td{background:#f3f4f6;font-weight:800;border-top:2px solid #d1d5db}
 tr.clk{cursor:pointer}tr.clk:hover td{background:#fff7f6}
 .pill{display:inline-block;font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap}
-.p-ord{background:var(--infobg);color:var(--info)}.p-part{background:var(--warnbg);color:var(--warn)}.p-bo{background:var(--critbg);color:var(--crit)}.p-rec{background:var(--goodbg);color:var(--good)}
+.p-ord{background:var(--infobg);color:var(--info)}.p-part{background:var(--warnbg);color:var(--warn)}.p-bo{background:var(--critbg);color:var(--crit)}.p-rec{background:var(--goodbg);color:var(--good)}.p-cx{background:#eceff3;color:#55606e;text-decoration:line-through}
 .od{color:var(--crit);font-weight:800}.soon{color:var(--warn);font-weight:700}
 .btn{font:inherit;font-weight:800;border:none;border-radius:9px;padding:8px 12px;cursor:pointer;background:var(--vm);color:#fff}
 .btn.sm{padding:5px 10px;font-size:12.5px}.btn.gh{background:#fff;color:var(--ink);border:1.5px solid var(--line)}.btn.ok{background:var(--good)}
@@ -258,10 +258,11 @@ function cost(l){ var c=COST[l.key]; return c||{tot:null,unit:null}; }
 function lineDate(l){ return l.rec||l.exp||""; }
 
 /* ===== OPEN ===== */
-function isOpen(l){ return l.st!=="Received"; }
+function isOpen(l){ return l.st!=="Received"&&!isCx(l); }
+function isCx(l){ return /^cancel+ed$/i.test(l.st||""); }
 function remaining(l){ return Math.max(0,(l.qo||0)-(l.qr||0)); }
 function dueCls(l){ if(!l.exp) return ""; var t=today(); if(l.exp<t) return "od"; if(l.exp<=addDays(t,3)) return "soon"; return ""; }
-function stPill(l){ var c={Ordered:"p-ord",Partial:"p-part",Backordered:"p-bo",Received:"p-rec"}[l.st]||"p-ord"; return '<span class="pill '+c+'">'+esc(l.st)+'</span>'; }
+function stPill(l){ var c={Ordered:"p-ord",Partial:"p-part",Backordered:"p-bo",Received:"p-rec",Cancelled:"p-cx",Canceled:"p-cx"}[l.st]||"p-ord"; return '<span class="pill '+c+'">'+esc(l.st)+'</span>'; }
 function opts(sel,vals,label){ var cur=sel.value; sel.innerHTML='<option value="">'+label+'</option>'+vals.map(function(v){return '<option'+(v===cur?' selected':'')+'>'+esc(v)+'</option>';}).join(""); }
 function uniq(arr){ var m={}; arr.forEach(function(v){ if(v) m[v]=1; }); return Object.keys(m).sort(); }
 function fillFilters(){
@@ -326,12 +327,21 @@ function openLine(id,focusRcv){
     '<label style="grid-column:1/-1">Why (optional)<input id="eWhy" placeholder="e.g. vendor shipped 6, not 5"></label></div>'+
     '<div class="mrow"><button class="btn" id="eSave">Save changes</button></div></details>':'';
   var undoBox=canUndo?'<div class="card" style="background:#fff7ed;border-color:#fdba74"><b>Received by mistake?</b> <span class="muted">Admins only. Sets the received qty back; the old receipt is kept in the notes.</span><div class="fg" style="margin-top:8px"><label>Qty actually received<input type="number" step="any" min="0" id="uQty" value="0"></label><label style="grid-column:1/-1">Why <span style="color:var(--crit)">*</span><input id="uWhy" placeholder="e.g. clicked the wrong line"></label></div><div class="mrow"><button class="btn gh" id="uGo" style="border-color:#c2410c;color:#c2410c">Undo receiving</button></div></div>':'';
-  if(l.locked||l.st==="Received") act='<div class="lock" style="margin-bottom:10px">&#128274; Received — quantities, dates and prices are locked. Only the shelf / bay can be updated'+(canUndo?', or an admin can edit or undo it below':'')+'. Every change is kept in SharePoint version history.</div>'+locBox+editBox+undoBox;
+  var canCx=!isCx(l)&&l.st!=="Received"&&(isAdm||(l.ent&&(l.ent===MY_NAME||l.ent.toLowerCase()===me)));
+  var cxBox=canCx?'<details class="card" style="background:#fdf2f2;border-color:#f5b5b5"><summary style="cursor:pointer;font-weight:800;color:var(--crit)">&#10005; '+(l.qr>0?'Cancel the rest of this order':'Cancel this order')+'</summary>'+
+    '<div class="muted" style="margin-top:6px">'+(l.qr>0?q(l.qr)+' of '+q(l.qo)+' already came in. That stays on record; the other '+q(remaining(l))+' come off the open list.':'Takes it off the open list. It stays in History marked Cancelled, and an admin can restore it.')+'</div>'+
+    '<div class="fg" style="margin-top:8px"><label style="grid-column:1/-1">Why <span style="color:var(--crit)">*</span><input id="cxWhy" placeholder="e.g. ordered twice, vendor can\'t get it, job changed"></label></div>'+
+    '<div class="mrow"><button class="btn" id="cxGo" style="background:var(--crit);border-color:var(--crit)">'+(l.qr>0?'Cancel the rest':'Cancel order')+'</button></div></details>':'';
+  if(isCx(l)) act='<div class="lock" style="margin-bottom:10px;background:#eceff3;border-color:#c9d0d8;color:#3b4552">&#10005; Cancelled — this line is off the open list. The reason is in the notes above.'+(isAdm?' An admin can restore it below.':'')+'</div>'+
+    (isAdm?'<div class="card" style="background:var(--wash)"><b>Cancelled by mistake?</b><div class="fg" style="margin-top:8px"><label style="grid-column:1/-1">Why restore <span style="color:var(--crit)">*</span><input id="cxRWhy"></label></div><div class="mrow"><button class="btn gh" id="cxRest">Restore to open</button></div></div>':'');
+  else if(l.locked||l.st==="Received") act='<div class="lock" style="margin-bottom:10px">&#128274; Received — quantities, dates and prices are locked. Only the shelf / bay can be updated'+(canUndo?', or an admin can edit or undo it below':'')+'. Every change is kept in SharePoint version history.</div>'+locBox+editBox+undoBox;
   else act='<div class="card" style="background:var(--wash)"><b>Receive</b><div class="fg" style="margin-top:8px"><label>Qty received now<input type="number" step="any" id="rQty" value="'+remaining(l)+'"></label><label>Date<input type="date" id="rDate" value="'+today()+'"></label><label>Shelf / bay it\'s in <span style="color:var(--crit)">*</span><input id="rLoc" list="dlLoc" autocomplete="off" placeholder="e.g. Bay 3, Shelf B" value="'+esc(l.loc||(/SITE/.test(l.to)?"JOBSITE (delivered)":""))+'"></label><label style="grid-column:1/-1">Note (optional)<input id="rNote" placeholder="e.g. 2 short, rest on BO"></label></div>'+
     '<div class="mrow"><button class="btn ok" id="rAll">Received all '+q(remaining(l))+'</button><button class="btn gh" id="rPart">Save this qty</button></div></div>'+
     '<div class="card" style="background:var(--wash)"><b>Backordered / update</b><div class="fg" style="margin-top:8px"><label>New expected date<input type="date" id="bExp" value="'+(l.exp||"")+'"></label><label>Note<input id="bNote" value=""></label><label>Urgency<select id="bUrg"><option value="">Normal</option><option'+(l.urg==="High"?" selected":"")+'>High</option><option'+(l.urg==="Critical"?" selected":"")+'>Critical</option></select></label></div>'+
-    '<div class="mrow"><button class="btn gh" id="bBo">Mark backordered</button><button class="btn gh" id="bSave">Save date / note</button></div></div>'+(l.qr>0?locBox:'')+editBox+undoBox;
+    '<div class="mrow"><button class="btn gh" id="bBo">Mark backordered</button><button class="btn gh" id="bSave">Save date / note</button></div></div>'+(l.qr>0?locBox:'')+editBox+undoBox+cxBox;
   E("lBody").innerHTML=info+act; E("ovLine").style.display="flex";
+  if(E("cxGo")) E("cxGo").onclick=function(){ cancelLine(l); };
+  if(E("cxRest")) E("cxRest").onclick=function(){ restoreLine(l); };
   if(E("rAll")){ E("rAll").onclick=function(){ receive(l,remaining(l)); }; E("rPart").onclick=function(){ receive(l,num(E("rQty").value)); };
     E("bBo").onclick=function(){ upd(l,{Status:"Backordered",ExpectedDate:E("bExp").value?E("bExp").value+"T12:00:00Z":null,Urgency:E("bUrg").value,Notes:noteAdd(l,"Backordered"+(E("bNote").value?": "+E("bNote").value:""))}); };
     E("bSave").onclick=function(){ upd(l,{ExpectedDate:E("bExp").value?E("bExp").value+"T12:00:00Z":null,Urgency:E("bUrg").value,Notes:E("bNote").value?noteAdd(l,E("bNote").value):l.notes}); };
@@ -378,6 +388,17 @@ async function unreceive(l){ var n=num(E("uQty").value), why=E("uWhy").value.tri
   var f={QtyReceived:n, Status:n>0?"Partial":"Ordered", Locked:"", Notes:noteAdd(l,was)};
   if(n===0){ f.ReceivedDate=null; f.ReceivedBy=""; f.BinLocation=""; }
   await upd(l,f); }
+/* cancel an order line (admins/PMs/office, or whoever entered it). Nothing is deleted. */
+async function cancelLine(l){ var why=E("cxWhy").value.trim();
+  if(!why){ E("lMsg").textContent="Say why it's being cancelled."; E("cxWhy").focus(); return; }
+  var part=l.qr>0, f;
+  if(!confirm(part?"Cancel the remaining "+q(remaining(l))+" on “"+l.item+"”?\n\nThe "+q(l.qr)+" received stay on record and the line closes.":"Cancel “"+l.item+"”"+(l.po?" (PO "+l.po+")":"")+"?\n\nIt comes off the open list and shows as Cancelled in History.")) return;
+  if(part) f={QtyOrdered:l.qr, Status:"Received", Locked:"Yes", Notes:noteAdd(l,"Cancelled the rest — ordered "+q(l.qo)+", only "+q(l.qr)+" came. Why: "+why)};
+  else f={Status:"Cancelled", Locked:"Yes", Notes:noteAdd(l,"CANCELLED. Why: "+why)};
+  await upd(l,f); }
+async function restoreLine(l){ var why=E("cxRWhy").value.trim();
+  if(!why){ E("lMsg").textContent="Say why it's being restored."; E("cxRWhy").focus(); return; }
+  await upd(l,{Status:l.qr>0?"Partial":"Ordered", Locked:"", Notes:noteAdd(l,"Restored from cancelled. Why: "+why)}); }
 async function upd(l,f){ E("lMsg").textContent="Saving…";
   try{ await gx("PATCH","/lists/"+LOG_ID+"/items/"+l.id+"/fields",f); var n=toLine(Object.assign(fieldsOf(l),f,{_id:l.id})); Object.assign(l,n); E("ovLine").style.display="none"; fillFilters(); render(); }
   catch(e){ E("lMsg").textContent="Didn't save: "+e.message; } }
@@ -423,7 +444,7 @@ function renderHist(){
   var cols=[["date","Received"],["item","Item"],["loc","Shelf / bay"],["vendor","Vendor"],["job","Job"],["po","PO"],["qty","Qty",1]].concat(COSTS?[["unit","Unit $",1],["tot","Total $",1]]:[]);
   var show=rows.slice(0,600);
   var h='<div class="muted" style="padding:8px 10px">'+rows.length.toLocaleString()+' lines'+(COSTS?' · '+money0(rows.reduce(function(s,l){return s+(cost(l).tot||0);},0)):'')+(rows.length>600?' · showing first 600 — narrow the search':'')+'</div><table><thead><tr>'+cols.map(function(c){ return '<th class="sort'+(c[2]?' n':'')+(HSORT.k===c[0]?(d>0?' asc':' desc'):'')+'" data-k="'+c[0]+'">'+c[1]+'</th>'; }).join("")+'<th></th></tr></thead><tbody>'+
-    show.map(function(l){ var c=cost(l); return '<tr class="clk" data-item="'+esc(itemKey(l.item))+'"><td>'+shortD(lineDate(l))+'</td><td>'+esc(l.item)+'</td><td>'+(l.loc?'<b>'+esc(l.loc)+'</b>':'<span class="muted">—</span>')+'</td><td>'+esc(l.vendor)+'</td><td>'+esc(l.job)+'</td><td>'+esc(l.po)+'</td><td class="n">'+q(l.qo)+'</td>'+(COSTS?'<td class="n">'+money(c.unit)+'</td><td class="n">'+money(c.tot)+'</td>':'')+'<td><button class="btn gh sm" data-line="'+esc(l.id)+'" title="Open this order line (move it, edit or undo receiving)">Open &#8250;</button></td></tr>'; }).join("")+'</tbody></table>';
+    show.map(function(l){ var c=cost(l); return '<tr class="clk" data-item="'+esc(itemKey(l.item))+'"><td>'+shortD(lineDate(l))+'</td><td>'+esc(l.item)+(isCx(l)?' <span class="pill p-cx">Cancelled</span>':'')+'</td><td>'+(l.loc?'<b>'+esc(l.loc)+'</b>':'<span class="muted">—</span>')+'</td><td>'+esc(l.vendor)+'</td><td>'+esc(l.job)+'</td><td>'+esc(l.po)+'</td><td class="n">'+q(l.qo)+'</td>'+(COSTS?'<td class="n">'+money(c.unit)+'</td><td class="n">'+money(c.tot)+'</td>':'')+'<td><button class="btn gh sm" data-line="'+esc(l.id)+'" title="Open this order line (move it, edit or undo receiving)">Open &#8250;</button></td></tr>'; }).join("")+'</tbody></table>';
   E("histList").innerHTML=h;
   E("histList").querySelectorAll("[data-line]").forEach(function(b){ b.onclick=function(e){ e.stopPropagation(); openLine(b.getAttribute("data-line")); }; });
   E("histList").querySelectorAll("th.sort").forEach(function(th){ th.onclick=function(){ var kk=th.getAttribute("data-k"); if(HSORT.k===kk) HSORT.d=-HSORT.d; else { HSORT.k=kk; HSORT.d=/date|tot|unit|qty/.test(kk)?-1:1; } renderHist(); }; });
@@ -432,7 +453,7 @@ function renderHist(){
 
 /* ===== INSIGHTS ===== */
 function insRows(){ var rg=E("iRange").value, fj=E("iJob").value, fc=E("iCat").value, fv=E("iVen").value;
-  return LINES.filter(function(l){ if(fj&&l.job!==fj) return false; if(fc&&l.cat!==fc) return false; if(fv&&l.vendor!==fv) return false; return inRange(lineDate(l),rg); }); }
+  return LINES.filter(function(l){ if(isCx(l)) return false; if(fj&&l.job!==fj) return false; if(fc&&l.cat!==fc) return false; if(fv&&l.vendor!==fv) return false; return inRange(lineDate(l),rg); }); }
 function group(rows){ var g={}; rows.forEach(function(l){ var k=itemKey(l.item); if(!k) return; var c=cost(l), x=g[k]=g[k]||{k:k,name:l.item,n:0,qty:0,tot:0,units:[],last:null,vendors:{}};
   x.n++; x.qty+=l.qo||0; x.tot+=c.tot||0; if(c.unit!=null&&c.unit>0) x.units.push({d:lineDate(l),u:c.unit,v:l.vendor}); x.vendors[l.vendor]=(x.vendors[l.vendor]||0)+1; if(!x.last||lineDate(l)>x.last.d) x.last={d:lineDate(l),v:l.vendor,u:c.unit}; });
   return Object.keys(g).map(function(k){ var x=g[k]; x.units.sort(function(a,b){return a.d.localeCompare(b.d);}); x.avg=x.units.length?x.units.reduce(function(s,u){return s+u.u;},0)/x.units.length:null; return x; }); }
