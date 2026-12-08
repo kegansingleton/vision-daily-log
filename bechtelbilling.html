@@ -210,7 +210,7 @@ async function start(a){
 
 /* ---------- settings ---------- */
 /* Profiles: "Bechtel" (the Settings item titled "Settings") plus any number of other T&M jobs, each its own Settings item */
-var PROFILES=[], ALLSET=[];
+var PROFILES=[], ALLSET=[], SHOWARCH=false;
 function blankProfile(name,opts){ opts=opts||{}; var b=clone(SEED);
   return {key:"tm"+Date.now(),name:name,isBechtel:false,periodDays:+opts.days||28,includeAcct:false,
     classes:opts.copy?clone(S&&S.key==="bechtel"?S.classes:SEED.classes):[],people:[],rentals:[],pct:{sub:0,mat:0,tax:0},
@@ -222,15 +222,18 @@ async function loadSettings(wantKey){
   if(!ALLSET.some(function(x){ return x.d.key==="bechtel"; })) ALLSET.unshift({id:null,d:{key:"bechtel",name:"Bechtel",isBechtel:true}});
   ALLSET.forEach(function(x){ if(x.d.key==="bechtel"){ var seed=clone(SEED); Object.keys(seed).forEach(function(k){ if(x.d[k]==null) x.d[k]=seed[k]; }); Object.keys(seed.hdr).forEach(function(k){ if(x.d.hdr[k]==null) x.d.hdr[k]=seed.hdr[k]; }); x.d.periodDays=x.d.periodDays||28; x.d.includeAcct=true; } });
   ALLSET.sort(function(a,b){ return (a.d.key==="bechtel"?0:1)-(b.d.key==="bechtel"?0:1)||String(a.d.name).localeCompare(String(b.d.name)); });
-  var pick=ALLSET.filter(function(x){ return x.d.key===(wantKey||localStorage.getItem("vm_bb_profile")||"bechtel"); })[0]||ALLSET[0];
+  var pick=ALLSET.filter(function(x){ return x.d.key===(wantKey||localStorage.getItem("vm_bb_profile")||"bechtel")&&(!x.d.archived||wantKey); })[0]||ALLSET[0];
   useProfile(pick); drawProfSel(); }
 function useProfile(x){ S=x.d; S_ID=x.id; DAYS=+S.periodDays||28; try{ localStorage.setItem("vm_bb_profile",S.key); }catch(e){}
   E("appTitle").textContent=(S.key==="bechtel"?"Bechtel Billing":(S.name||"T&M")+" — T&M Billing"); document.title="Vision Mechanical — "+E("appTitle").textContent; }
 function drawProfSel(){ var sel=E("profSel"); sel.classList.remove("hide");
-  sel.innerHTML=ALLSET.map(function(x){ return '<option value="'+esc(x.d.key)+'"'+(x.d.key===S.key?" selected":"")+'>'+esc(x.d.key==="bechtel"?"Bechtel":(x.d.name||"T&M job")+" (T&M)")+'</option>'; }).join("")+'<option value="__new">+ New T&amp;M job (blank workbook)…</option>';
+  var arch=ALLSET.filter(function(x){ return x.d.archived; }).length;
+  sel.innerHTML=ALLSET.filter(function(x){ return !x.d.archived||SHOWARCH||x.d.key===S.key; }).map(function(x){ return '<option value="'+esc(x.d.key)+'"'+(x.d.key===S.key?" selected":"")+'>'+esc(x.d.key==="bechtel"?"Bechtel":(x.d.name||"T&M job")+(x.d.archived?" (archived)":" (T&M)"))+'</option>'; }).join("")+
+    '<option value="__new">+ New T&amp;M job (blank workbook)…</option>'+(arch?'<option value="__arch">'+(SHOWARCH?"Hide archived jobs":"Show archived jobs ("+arch+")")+'</option>':'');
   sel.onchange=async function(){ var v=sel.value;
     if(DIRTY&&!confirm("You have unsaved changes on the open invoice. Switch anyway?")){ sel.value=S.key; return; }
     if(v==="__new"){ sel.value=S.key; newProfileDialog(); return; }
+    if(v==="__arch"){ SHOWARCH=!SHOWARCH; drawProfSel(); return; }
     var x=ALLSET.filter(function(y){ return y.d.key===v; })[0]; if(!x) return; useProfile(x); INV=null; INV_ID=null; setDirty(false); await loadList(); showTab("list"); }; }
 function newProfileDialog(){
   INV=null; INV_ID=null; setDirty(false); showTab("list");
