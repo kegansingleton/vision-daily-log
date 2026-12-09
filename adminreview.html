@@ -106,7 +106,7 @@ var SUPERADMIN=VMR.owners.slice();
 var TABS=[
  {k:"logs",t:"Daily Logs",id:"bccd1165-a999-41b4-9cae-394d0766fb4a",date:"LogDate",body:"LogText",html:true,
   cols:["LogDate","Project","SubmittedBy","ActivityStatus","LateSubmission","LoginEmail"],
-  row:function(f){return [d10(f.LogDate),f.Project,f.SubmittedBy||f.LoginEmail,tags(f.ActivityStatus,f.LateSubmission==="Yes")];},hd:["Date","Job","Submitted by","Status"]},
+  row:function(f){return [d10(f.LogDate),f.Project,f.SubmittedBy||f.LoginEmail,tags(f.ActivityStatus?"Work: "+f.ActivityStatus:"",f.LateSubmission==="Yes")];},hd:["Date","Job","Submitted by","Job progress"]},
  {k:"look",t:"Look-Aheads",id:"3c787f11-c841-4fc9-a4c1-d04e11b6cd2c",date:"WeekOf",body:"LogText",html:true,
   cols:["WeekOf","Project","SubmittedBy","ForemanSuper","LookAheadStatus","LateFlag","LoginEmail"],
   row:function(f){return [d10(f.WeekOf),f.Project,f.ForemanSuper||f.SubmittedBy||f.LoginEmail,tags(f.LookAheadStatus,f.LateFlag==="Yes")];},hd:["Week of","Job","Foreman","Status"]},
