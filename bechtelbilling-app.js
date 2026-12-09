@@ -40,7 +40,7 @@ function renderEdit(){
   var I=INV, H=I.hdr, ds=dates(), fin=I.status==="Final";
   var h='<div class="note" id="eNote" style="display:none"></div>';
   h+='<div class="card"><h2>Invoice '+esc(I.no||"")+' <span class="pill '+(fin?"f":"d")+'">'+esc(I.status||"Draft")+'</span><span class="r">'+
-     (S.key==="bechtel"?'<button class="btn" id="eFill">&#8635; Fill from daily reports</button>':'<button class="btn" id="eFillTc">&#8635; Fill from timecards ('+esc(S.tcJob)+')</button>')+'<button class="btn g2" id="eSaveF">'+(fin?"Re-save Final":"Mark Final (sent)")+'</button>'+(fin?'<button class="btn g2" id="eReopen">Back to Draft</button>':'')+'</span></h2>'+
+     (S.key==="bechtel"?'<button class="btn" id="eFill">&#8635; Fill from daily reports</button>':'<button class="btn" id="eFillTc">&#8635; Fill from timecards ('+esc(S.tcJob)+')</button>')+'<button class="btn g2" id="eSaveF">'+(fin?"Re-save Final":"Mark Final (sent)")+'</button>'+(fin?'<button class="btn g2" id="eReopen">Back to Draft</button>':'')+(INV_ID?'<button class="btn x" id="eDel" title="Delete this invoice">&#128465; Delete</button>':'')+'</span></h2>'+
      '<div class="g g6">'+
      fld("Invoice #","no",I.no)+fld("Invoice date","date",I.date,"date")+fld("Pay application #","payApp",I.payApp)+fld("Pay period start","start",I.start,"date")+
      '<div><label>Pay period end</label><input value="'+mdy(addDays(I.start,DAYS-1))+'" disabled></div>'+fld("Job # on invoice","h.jobNo",H.jobNo)+'</div>'+
@@ -98,6 +98,7 @@ function wireEdit(){ var V=E("vEdit"), I=INV;
   E("eExpand").onclick=function(){ (I.was||[]).forEach(function(w,i){ OPENWA[i]=true; }); renderEdit(); };
   E("eCollapse").onclick=function(){ OPENWA={}; renderEdit(); };
   if(E("eFill")) E("eFill").onclick=fillFromDaily; if(E("eFillTc")) E("eFillTc").onclick=fillFromTimecards;
+  if(E("eDel")) E("eDel").onclick=function(){ deleteInvoice(INV_ID,I.no,I.status); };
   E("eSaveF").onclick=function(){ if(!confirm("Mark invoice "+(I.no||"")+" Final? This locks in today's rates for this invoice.")) return; I.frozen={classes:clone(S.classes),rentals:clone(S.rentals),pct:clone(S.pct),acctGroups:clone(S.acctGroups),co:clone(S.co)}; saveInvoice(true).then(renderEdit); };
   if(E("eReopen")) E("eReopen").onclick=function(){ if(!confirm("Put this invoice back to Draft? It will use the current rates again.")) return; I.status="Draft"; delete I.frozen; changed(); renderEdit(); };
   V.querySelectorAll("[data-tog]").forEach(function(b){ b.onclick=function(){ var i=+b.getAttribute("data-tog"); OPENWA[i]=!OPENWA[i]; renderEdit(); }; });

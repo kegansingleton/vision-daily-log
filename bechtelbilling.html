@@ -274,12 +274,22 @@ function renderList(){
   var h='<div class="card"><h2>'+esc(S.key==="bechtel"?"Bechtel":S.name)+' invoices<span class="r"><button class="btn" id="lNew">+ New invoice</button></span></h2>';
   h+='<div class="note">Drafts are shared: Kelly, Bill, Nicky or Kegan can open one, keep filling it in and save. Mark it <b>Final</b> once it is sent to Bechtel.</div>';
   if(!LIST.length) h+='<p style="color:#6b7280">No invoices yet. Start a new one.</p>';
-  else h+='<table class="list"><tr><th>Invoice</th><th>Pay app</th><th>Pay period</th><th>Invoice date</th><th>Status</th><th class="n">Total</th><th>Last edit</th></tr>'+
-    LIST.map(function(r){ return '<tr class="click" data-open="'+r._id+'"><td><b>'+esc(r.InvoiceNo||"(no #)")+'</b></td><td>'+esc(r.PayApp||"")+'</td><td>'+mdy(r.PeriodStart)+' – '+mdy(addDays(d10(r.PeriodStart)||"2000-01-01",DAYS-1))+'</td><td>'+mdy(r.InvoiceDate)+'</td><td><span class="pill '+(r.Status==="Final"?"f":"d")+'">'+esc(r.Status||"Draft")+'</span></td><td class="n">'+money(r.InvoiceTotal)+'</td><td style="font-size:12px;color:#6b7280">'+esc(r.EditedBy||"")+' '+(r.EditedAt?new Date(r.EditedAt).toLocaleString():"")+'</td></tr>'; }).join("")+'</table>';
+  else h+='<table class="list"><tr><th>Invoice</th><th>Pay app</th><th>Pay period</th><th>Invoice date</th><th>Status</th><th class="n">Total</th><th>Last edit</th><th></th></tr>'+
+    LIST.map(function(r){ return '<tr class="click" data-open="'+r._id+'"><td><b>'+esc(r.InvoiceNo||"(no #)")+'</b></td><td>'+esc(r.PayApp||"")+'</td><td>'+mdy(r.PeriodStart)+' – '+mdy(addDays(d10(r.PeriodStart)||"2000-01-01",DAYS-1))+'</td><td>'+mdy(r.InvoiceDate)+'</td><td><span class="pill '+(r.Status==="Final"?"f":"d")+'">'+esc(r.Status||"Draft")+'</span></td><td class="n">'+money(r.InvoiceTotal)+'</td><td style="font-size:12px;color:#6b7280">'+esc(r.EditedBy||"")+' '+(r.EditedAt?new Date(r.EditedAt).toLocaleString():"")+'</td><td><button class="btn x sm" data-ldel="'+r._id+'" title="Delete this invoice">&#128465;</button></td></tr>'; }).join("")+'</table>';
   h+='</div>'; E("vList").innerHTML=h;
   E("lNew").onclick=newInvoice;
   E("vList").querySelectorAll("[data-open]").forEach(function(tr){ tr.onclick=function(){ openInvoice(tr.getAttribute("data-open")); }; });
+  E("vList").querySelectorAll("[data-ldel]").forEach(function(b){ b.onclick=function(e){ e.stopPropagation(); var id=b.getAttribute("data-ldel"), r=LIST.filter(function(x){ return String(x._id)===String(id); })[0]; if(r) deleteInvoice(id,r.InvoiceNo,r.Status); }; });
 }
+/* delete an invoice (admins). Goes to the SharePoint recycle bin, so it can be restored for 93 days. */
+async function deleteInvoice(id,no,status){
+  var lbl="invoice "+(no||"(no #)");
+  if(status==="Final"){ var typed=prompt(lbl+" is marked FINAL (sent to Bechtel).\n\nTo delete it anyway, type the invoice number:"); if(typed===null) return; if(String(typed).trim()!==String(no||"").trim()){ alert("That doesn't match — nothing was deleted."); return; } }
+  else if(!confirm("Delete "+lbl+"?\n\nIt goes to the SharePoint recycle bin (restorable for 93 days).")) return;
+  try{ await gx("DELETE",G+BB+"/items/"+id);
+    if(String(INV_ID)===String(id)){ INV=null; INV_ID=null; INV_AT=""; setDirty(false); }
+    await loadList(); showTab("list"); }
+  catch(e){ alert("Couldn't delete it: "+e.message); } }
 async function newInvoice(){
   if(DIRTY&&!confirm("You have unsaved changes on the open invoice. Start a new one anyway?")) return;
   var prev=null; if(LIST[0]){ try{ var pj=await gx("GET",G+BB+"/items/"+LIST[0]._id+"?$expand=fields($select=Data)"); prev=JSON.parse((pj.fields||{}).Data||"null"); }catch(e){} }
