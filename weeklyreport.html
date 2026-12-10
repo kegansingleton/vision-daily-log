@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#7f1d1d">
-<title>Vision Mechanical — Weekly Owner Report</title>
+<title>Vision Mechanical — PM Report</title>
 <style>
 :root{--vm:#c0392b;--vm2:#7f1d1d;--ink:#1f2937;--mut:#6b7280;--line:#e5e7eb;--bg:#f4f5f7;--ok:#15803d;--okbg:#dcfce7;--red:#b91c1c;--redbg:#fde8e8}
 *{box-sizing:border-box}
@@ -40,6 +40,29 @@ input:focus{outline:none;border-color:var(--vm);background:#fff}
 #doc .ph img{width:100%;height:150px;object-fit:cover;border-radius:6px;border:1px solid #e5e7eb}
 #doc .meta td{border:none;padding:2px 14px 2px 0}
 .tip{font-size:12.5px;color:var(--mut)}
+.grid{grid-template-columns:2fr 1fr 1fr 1fr auto}
+.ttabs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.ttabs button{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font-weight:700;font-size:13px;cursor:pointer;color:var(--ink)}
+.ttabs button.on{border-color:var(--vm);background:#fdf2f2;color:var(--vm2)}
+.ttabs .ct{font-weight:800;color:var(--vm);margin-left:3px}
+.tt{width:100%;border-collapse:collapse;font-size:13.5px}
+.tt th{font-size:11px;text-transform:uppercase;color:var(--mut);text-align:left;padding:4px;border-bottom:2px solid var(--line)}
+.tt td{padding:3px;border-bottom:1px solid #f1f2f4;vertical-align:top}
+.tt input,.tt select,.tt textarea{padding:7px;font-size:14px;border-radius:7px;border:1.5px solid #d1d5db;background:#fff}
+.tt textarea{width:100%;min-height:36px;font-family:inherit;resize:vertical}
+.tt input[type=checkbox]{width:20px;height:20px}
+.tt tr.done td{opacity:.55}
+.tt .x{background:#fde8e8;color:#b91c1c;border:none;border-radius:7px;width:30px;height:32px;font-size:17px;cursor:pointer}
+.tsave{font-size:12.5px;color:var(--mut);margin-left:8px}
+.upd{border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin:6px 0;background:#fafbfc}
+.upd .h{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--mut);font-weight:700}
+.upd .h .x{margin-left:auto}
+.ver{display:flex;gap:6px}.ver button{flex:1}
+#doc .lh{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #7f1d1d;padding-bottom:8px;margin-bottom:12px}
+#doc .lh img{height:58px}#doc .lh .ad{text-align:right;font-size:11.5px;color:#444;line-height:1.35;font-variant:small-caps;letter-spacing:.5px}
+#doc td.amb{background:#fff3cd}
+#doc .sub2{color:#6b7280;margin:2px 0 10px}
+#doc .tag{font-size:11px;font-weight:700;color:#7f1d1d;background:#fdf2f2;border-radius:4px;padding:1px 6px;margin-left:6px}
 .denied{display:none;max-width:440px;margin:60px auto;text-align:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:30px}
 .gate{position:fixed;inset:0;background:linear-gradient(135deg,var(--vm),var(--vm2));display:flex;align-items:center;justify-content:center;z-index:100;color:#fff;text-align:center;padding:24px}
 .gate .box{max-width:340px}.gate img{height:74px;background:#fff;border-radius:12px;padding:8px 12px;margin-bottom:16px}
@@ -61,24 +84,32 @@ input:focus{outline:none;border-color:var(--vm);background:#fff}
 <body>
 <div id="gate" class="gate"><div class="box">
   <img src="https://img1.wsimg.com/isteam/ip/758c2db3-5548-4484-9c69-07d1b4315f5e/logo%20main%20jpg.jpg/:/rs=h:140,m/qt=q:92" alt="Vision Mechanical">
-  <h1>Weekly Owner Report</h1><p>Drafts the weekly owner / GC report from that week's daily logs, timecards and look-ahead. PMs and admins.</p>
+  <h1>PM Report</h1><p>Daily or weekly job status for the owner / GC or for us: daily logs, timecards and look-ahead, plus the job tracker (submittals, equipment, open items, subs, permits). PMs and admins.</p>
   <button id="signin">Sign in with Microsoft</button><div id="gateMsg" style="margin-top:14px;font-size:13px"></div>
 </div></div>
 <header class="noprint"><div class="row">
   <img src="https://img1.wsimg.com/isteam/ip/758c2db3-5548-4484-9c69-07d1b4315f5e/logo%20main%20jpg.jpg/:/rs=h:96,m/qt=q:92" alt="Vision Mechanical">
-  <div><h1>Weekly Owner Report</h1><div class="who" id="who"></div></div>
+  <div><h1>PM Report</h1><div class="who" id="who"></div></div>
 </div></header>
-<div class="denied" id="denied"><h2 style="color:#7f1d1d">Not authorized</h2><p>The weekly owner report is for Project Managers and Admins.</p></div>
+<div class="denied" id="denied"><h2 style="color:#7f1d1d">Not authorized</h2><p>The PM Report is for Project Managers and Admins.</p></div>
 <div class="wrap" id="app" style="display:none">
   <div class="card noprint">
     <div class="grid">
       <div class="jobc"><label>Job</label><input type="text" id="job" list="joblist" placeholder="Job # — start typing"><datalist id="joblist"></datalist></div>
-      <div><label>Week of (Monday)</label><input type="date" id="week"></div>
-      <button class="btn btn-g" id="prevWk">&#9664; Wk</button>
-      <button class="btn btn-p" id="buildBtn">Build draft</button>
+      <div><label>Report</label><select id="mode"><option value="day">Daily status</option><option value="week">Weekly report</option></select></div>
+      <div><label id="dateLbl">Date</label><input type="date" id="week"></div>
+      <div><label>Version</label><select id="ver"><option value="owner">Owner / GC</option><option value="internal">Internal (full)</option></select></div>
+      <button class="btn btn-p" id="buildBtn">Build report</button>
     </div>
     <div class="secs" id="secs"></div>
+    <div class="tip" style="margin-top:6px">Sections marked <b>(internal)</b> only print on the Internal version.</div>
     <div class="msg" id="msg"></div>
+  </div>
+  <div class="card noprint" id="trk" style="display:none">
+    <h2>Job tracker — <span id="trkJob"></span><span class="tsave" id="tsave"></span></h2>
+    <div class="tip" style="margin:-4px 0 8px">Keep these current as things change. They save automatically for this job and feed every PM Report.</div>
+    <div class="ttabs" id="ttabs"></div>
+    <div id="tbody"></div>
   </div>
   <div class="acts noprint" id="acts" style="display:none">
     <button class="btn btn-p" id="printBtn">Print / Save PDF</button>
@@ -95,10 +126,75 @@ var SITEURL="https://graph.microsoft.com/v1.0/sites/"+SITE, GRAPH=SITEURL+"/list
 var LOGS="bccd1165-a999-41b4-9cae-394d0766fb4a", LOOK="3c787f11-c841-4fc9-a4c1-d04e11b6cd2c", TC="91c4a3db-97f6-4b52-a855-516d5c414124",
     ACTIONS="25279cba-004d-4b8c-8356-4b32f24d9cc8", JOBTASKS="192b6fd5-5a12-47c1-9d1b-ba4b51e13371", EMP="537b8d9b-e666-43d1-9441-efc2bed48d73";
 var SUPERADMIN=VMR.owners.slice(), NAMED_PM=VMR.pms.slice();
-var SECTIONS=[["summary","Summary",1],["manpower","Manpower",1],["work","Work completed",1],["deliveries","Deliveries & material",1],["quality","Inspections & quality",1],
-  ["safety","Safety",1],["issues","Delays, issues & extra work",1],["look","Two-week look-ahead",1],["photos","Photos",1],["actions","Open action items (internal)",0]];
+var TRK="f9d9d198-7f52-4dae-9d48-2882a9ed3e8e";
+/* [key, label, on by default, internal-only] — report order */
+var SECTIONS=[["info","Job info",1,0],["summary","Summary",1,0],["changed","What changed",1,0],["items","Open items",1,1],["manpower","Manpower",1,0],["work","Work completed",1,0],
+  ["deliveries","Deliveries & material",1,0],["equipment","Equipment",1,0],["submittals","Submittals",1,0],["rfis","RFIs",1,0],["quality","Inspections & quality",1,0],["permits","Permits & inspections",1,0],
+  ["safety","Safety",1,0],["issues","Delays, issues & extra work",1,0],["subs","Subcontracts",1,1],["look","Two-week look-ahead",1,0],["buildings","Buildings / scope",0,0],["photos","Photos",1,0],
+  ["actions","Portal action items",0,1],["notes","Other notes",1,1]];
 var msalApp=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+"/auth.html")},cache:{cacheLocation:"localStorage"}});
 var account=null, loginEmail="", myName="", LAST=null;
+/* ===== job tracker (one SharePoint item per job in "PM Job Tracker") ===== */
+var SUB_ST=["Not sent","Submitted","Approved","Approved as noted","Revise & resubmit","Rejected"];
+var TT={
+  actions:{t:"Open items",internal:1,cols:[["item","Item",3],["waiting","Waiting on",2],["since","Since","date"],["done","Done","bool"]]},
+  submittals:{t:"Submittals",cols:[["no","#",0.5],["spec","Spec",0.8],["item","Item",2.4],["sent","Sent","date"],["status","Status",SUB_ST],["returned","Returned","date"],["note","Notes",1.6]]},
+  equipment:{t:"Equipment",cols:[["tag","Tag",1.4],["vendor","Vendor",1],["status","Status",1.2],["ship","Ship date",0.9],["waiting","Waiting on",1.8],["hold","Holding it up","bool"]]},
+  rfis:{t:"RFIs",cols:[["no","RFI #",0.5],["subject","Subject",2.6],["sent","Sent","date"],["status","Status",["Open","Answered","Closed"]],["answered","Answered","date"],["cost","Cost impact",["","No","Yes","TBD"]]]},
+  subs:{t:"Subcontracts",internal:1,cols:[["sub","Sub",1.8],["no","Contract #",1],["status","Status",2],["need","Still need",1.6]]},
+  permits:{t:"Permits & inspections",cols:[["permit","Permit / inspection",1.6],["no","Number",1.2],["status","Status",2.6]]},
+  buildings:{t:"Buildings / scope",cols:[["bldg","Bldg",0.5],["name","Name",1.2],["scope","Use / mechanical scope",4]]}
+};
+var TTABS=[["info","Job info"],["changed","Updates"],["actions"],["submittals"],["equipment"],["rfis"],["subs"],["permits"],["buildings"],["notes","Other notes"]];
+var TJ=null, TID=null, TTAB="changed", tTimer=null;
+function blankTrk(){ var o={info:{owner:"",gc:"",engineer:"",site:"",pm:myName},changed:[],notes:""}; Object.keys(TT).forEach(function(k){ o[k]=[]; }); return o; }
+async function loadTrk(jn){ TJ=null; TID=null; E("trk").style.display="block"; E("trkJob").textContent=jn; E("tbody").innerHTML='<p class="tip">Loading…</p>'; E("tsave").textContent="";
+  try{ var rows=await pullAll(itemsUrl(TRK,"Title,JobNo,Data,EditedBy,EditedAt")+"&$filter=fields/JobNo eq '"+jn.replace(/'/g,"''")+"'",{Prefer:"HonorNonIndexedQueriesWarningMayFailRandomly"});
+    rows=rows.filter(function(x){ return String(x.JobNo||"").trim()===jn; });
+    var t=blankTrk(); if(rows[0]){ TID=rows[0]._id; try{ var d=JSON.parse(rows[0].Data||"{}"); Object.keys(d).forEach(function(k){ t[k]=d[k]; }); }catch(e){} E("tsave").textContent=rows[0].EditedBy?"Last saved by "+rows[0].EditedBy+" "+new Date(rows[0].EditedAt).toLocaleString():""; }
+    TJ={jn:jn,d:t}; drawTrk(); }
+  catch(e){ E("tbody").innerHTML='<p class="msg err" style="display:block">Couldn\'t load the tracker ('+esc(e.message)+').</p>'; } }
+function trkSave(){ clearTimeout(tTimer); E("tsave").textContent="Saving…"; tTimer=setTimeout(async function(){ if(!TJ) return;
+  var f={Title:TJ.jn,JobNo:TJ.jn,Data:JSON.stringify(TJ.d),EditedBy:myName||loginEmail,EditedAt:new Date().toISOString()};
+  try{ var t=await getToken(), url=TID?GRAPH+TRK+"/items/"+TID+"/fields":GRAPH+TRK+"/items";
+    var r=await fetch(url,{method:TID?"PATCH":"POST",headers:{Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify(TID?f:{fields:f})});
+    if(!r.ok) throw new Error("HTTP "+r.status); if(!TID){ var j=await r.json(); TID=j.id; }
+    E("tsave").textContent="Saved "+new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}); if(LAST) render(); }
+  catch(e){ E("tsave").textContent="Didn't save ("+e.message+") — keep this page open and try again."; } },900); }
+function cnt(k){ var d=TJ.d; if(k==="changed") return (d.changed||[]).length; if(k==="actions") return (d.actions||[]).filter(function(x){return !x.done;}).length; if(TT[k]) return (d[k]||[]).length; return 0; }
+function drawTrk(){ if(!TJ) return;
+  E("ttabs").innerHTML=TTABS.map(function(t){ var k=t[0], lbl=t[1]||TT[k].t, c=cnt(k); return '<button data-tt="'+k+'" class="'+(k===TTAB?'on':'')+'">'+esc(lbl)+(c?'<span class="ct">'+c+'</span>':'')+'</button>'; }).join("");
+  E("ttabs").querySelectorAll("[data-tt]").forEach(function(b){ b.onclick=function(){ TTAB=b.getAttribute("data-tt"); drawTrk(); }; });
+  var d=TJ.d, h="";
+  if(TTAB==="info"){ var I=d.info||(d.info={});
+    h='<div class="tt" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px">'+[["owner","Owner"],["gc","GC"],["engineer","Engineer / architect"],["site","Site address"],["pm","Vision PM"]].map(function(x){ return '<div><label>'+x[1]+'</label><input data-info="'+x[0]+'" value="'+esc(I[x[0]]||"")+'"></div>'; }).join("")+'</div>'; }
+  else if(TTAB==="changed"){ var today=iso(new Date());
+    h='<div class="upd"><div class="h">New update <input type="date" id="uDate" value="'+today+'" style="width:auto;padding:5px;font-size:13px"> <label style="display:flex;align-items:center;gap:5px;margin:0;font-size:12.5px"><input type="checkbox" id="uInt" style="width:16px;height:16px"> Internal only</label></div>'+
+      '<textarea id="uTxt" style="width:100%;min-height:80px;margin-top:6px;padding:9px;font-size:15px;font-family:inherit;border:1.5px solid #9ca3af;border-radius:9px" placeholder="What changed — one item per line"></textarea><button class="btn btn-p" id="uAdd" style="margin-top:6px">Add update</button></div>';
+    h+=(d.changed||[]).slice().sort(function(a,b){ return String(b.d).localeCompare(String(a.d)); }).map(function(u){ var i=d.changed.indexOf(u);
+      return '<div class="upd"><div class="h">'+esc(dname(u.d))+(u.internal?' <span style="color:#b91c1c">· internal</span>':'')+' · '+esc(u.by||"")+'<button class="x btn" data-udel="'+i+'" style="padding:2px 9px;background:#fde8e8;color:#b91c1c">&times;</button></div><textarea data-uedit="'+i+'" style="width:100%;min-height:40px;margin-top:4px;padding:7px;font-family:inherit;font-size:14px;border:1px solid #e5e7eb;border-radius:7px">'+esc(u.t)+'</textarea></div>'; }).join(""); }
+  else if(TTAB==="notes"){ h='<textarea id="tNotes" style="width:100%;min-height:140px;padding:10px;font-size:15px;font-family:inherit;border:1.5px solid #9ca3af;border-radius:9px" placeholder="Anything else worth keeping in front of the team — one item per line">'+esc(d.notes||"")+'</textarea><div class="tip">Internal only.</div>'; }
+  else { var C=TT[TTAB], rows=d[TTAB]||(d[TTAB]=[]);
+    h=(C.internal?'<div class="tip" style="margin-bottom:6px">Internal only — not on the owner version.</div>':'')+'<div style="overflow-x:auto"><table class="tt"><tr>'+C.cols.map(function(c){ return '<th>'+esc(c[1])+'</th>'; }).join("")+'<th></th></tr>'+
+      rows.map(function(row,i){ return '<tr class="'+(row.done?'done':'')+'">'+C.cols.map(function(c){ var v=row[c[0]]==null?"":row[c[0]], a=' data-tr="'+i+'" data-tc="'+c[0]+'"';
+        if(c[2]==="date") return '<td style="width:140px"><input type="date"'+a+' value="'+esc(v)+'"></td>';
+        if(c[2]==="bool") return '<td style="width:60px;text-align:center"><input type="checkbox"'+a+(v?' checked':'')+'></td>';
+        if(Array.isArray(c[2])) return '<td style="width:150px"><select'+a+'>'+c[2].map(function(o){ return '<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>'; }).join("")+(v&&c[2].indexOf(v)<0?'<option selected>'+esc(v)+'</option>':'')+'</select></td>';
+        return '<td style="min-width:'+Math.round(c[2]*70)+'px"><textarea rows="1"'+a+'>'+esc(v)+'</textarea></td>'; }).join("")+'<td><button class="x" data-tdel="'+i+'" title="Remove">&times;</button></td></tr>'; }).join("")+
+      '</table></div><button class="btn btn-g" id="tAdd" style="margin-top:8px">+ Add '+esc(C.t.toLowerCase().replace(/s$/,"").replace(/ie$/,"y"))+'</button>'; }
+  E("tbody").innerHTML=h;
+  var B=E("tbody");
+  B.querySelectorAll("[data-info]").forEach(function(el){ el.oninput=function(){ TJ.d.info[el.getAttribute("data-info")]=el.value; trkSave(); }; });
+  if(E("uAdd")) E("uAdd").onclick=function(){ var t=E("uTxt").value.trim(); if(!t) return; TJ.d.changed=TJ.d.changed||[]; TJ.d.changed.push({d:E("uDate").value||iso(new Date()),t:t,internal:E("uInt").checked,by:myName}); trkSave(); drawTrk(); };
+  B.querySelectorAll("[data-uedit]").forEach(function(el){ el.oninput=function(){ TJ.d.changed[+el.getAttribute("data-uedit")].t=el.value; trkSave(); }; });
+  B.querySelectorAll("[data-udel]").forEach(function(b){ b.onclick=function(){ if(!confirm("Delete this update?")) return; TJ.d.changed.splice(+b.getAttribute("data-udel"),1); trkSave(); drawTrk(); }; });
+  if(E("tNotes")) E("tNotes").oninput=function(){ TJ.d.notes=E("tNotes").value; trkSave(); };
+  B.querySelectorAll("[data-tr]").forEach(function(el){ var up=function(){ var row=TJ.d[TTAB][+el.getAttribute("data-tr")], c=el.getAttribute("data-tc"); row[c]=el.type==="checkbox"?el.checked:el.value;
+      if(TTAB==="actions"&&c==="done"){ row.doneOn=el.checked?iso(new Date()):""; drawTrk(); } trkSave(); };
+    el.addEventListener(el.tagName==="TEXTAREA"||el.type==="text"?"input":"change",up); });
+  B.querySelectorAll("[data-tdel]").forEach(function(b){ b.onclick=function(){ if(!confirm("Remove this row?")) return; TJ.d[TTAB].splice(+b.getAttribute("data-tdel"),1); trkSave(); drawTrk(); }; });
+  if(E("tAdd")) E("tAdd").onclick=function(){ var row={}; if(TTAB==="actions") row.since=iso(new Date()); if(TTAB==="submittals"){ row.status="Not sent"; var n=TJ.d.submittals.reduce(function(m,x){ return Math.max(m,parseInt(x.no,10)||0); },0); row.no=String(n+1); } if(TTAB==="rfis"){ row.status="Open"; var n2=TJ.d.rfis.reduce(function(m,x){ return Math.max(m,parseInt(x.no,10)||0); },0); row.no=String(n2+1); }
+    TJ.d[TTAB].push(row); trkSave(); drawTrk(); var t=E("tbody").querySelectorAll("tr"); t=t[t.length-1]; if(t){ var f=t.querySelector("textarea,input"); if(f) f.focus(); } }; }
 
 function E(id){return document.getElementById(id);}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -135,12 +231,17 @@ async function start(a){
   if(!ok){ try{ var emps=await pullAll(itemsUrl(EMP,"EmployeeName,LoginEmail,Admin,Active")); ok=emps.some(function(e){ var em=(e.LoginEmail||"").toLowerCase().trim()||autoEmail(e.EmployeeName); return em===loginEmail&&truthy(e.Admin)&&(e.Active||"Yes")!=="No"; }); }catch(e){} }
   if(!ok){ E("denied").style.display="block"; return; }
   E("app").style.display="block";
-  E("secs").innerHTML=SECTIONS.map(function(s){ return '<label><input type="checkbox" data-s="'+s[0]+'"'+(s[2]?" checked":"")+'> '+esc(s[1])+'</label>'; }).join("");
+  E("secs").innerHTML=SECTIONS.map(function(s){ return '<label data-int="'+s[3]+'"><input type="checkbox" data-s="'+s[0]+'"'+(s[2]?" checked":"")+'> '+esc(s[1])+(s[3]?' <span style="color:#b91c1c;font-weight:600">(internal)</span>':'')+'</label>'; }).join("");
   var q=new URLSearchParams(location.search);
-  E("week").value=iso(mondayOf(q.get("week")?parseISO(q.get("week")):new Date()));
+  if(q.get("mode")==="week") E("mode").value="week";
+  var setDate=function(){ var wk=E("mode").value==="week"; E("dateLbl").textContent=wk?"Week of (Monday)":"Date"; if(wk&&E("week").value) E("week").value=iso(mondayOf(parseISO(E("week").value))); };
+  E("week").value=q.get("week")||iso(new Date()); setDate();
+  E("mode").onchange=setDate; E("week").onchange=setDate;
+  var verUI=function(){ var own=E("ver").value==="owner"; E("secs").querySelectorAll("label").forEach(function(l){ l.style.opacity=(own&&l.getAttribute("data-int")==="1")?".45":"1"; }); if(LAST) render(); };
+  E("ver").onchange=verUI; verUI();
   if(q.get("job")) E("job").value=q.get("job");
-  E("week").onchange=function(){ if(E("week").value) E("week").value=iso(mondayOf(parseISO(E("week").value))); };
-  E("prevWk").onclick=function(){ E("week").value=iso(addDays(parseISO(E("week").value),-7)); };
+  var lastJ=""; var jobChg=function(){ var jn=jobNo(E("job").value); if(jn&&jn!==lastJ&&/\d/.test(jn)&&E("job").value.trim().length>=jn.length){ lastJ=jn; LAST=null; E("doc").style.display="none"; E("acts").style.display="none"; loadTrk(jn); } };
+  E("job").addEventListener("change",jobChg); E("job").addEventListener("blur",jobChg); if(E("job").value) setTimeout(jobChg,0);
   E("buildBtn").onclick=build;
   E("printBtn").onclick=function(){ window.print(); };
   E("copyBtn").onclick=copyDoc;
@@ -148,12 +249,14 @@ async function start(a){
   pullAll(itemsUrl(JOBTASKS,"JobNo,JobName,Active")).then(function(rows){ var seen={},arr=[]; rows.forEach(function(f){ if((f.Active||"Yes")==="No") return; var jn=(f.JobNo||"").trim(); if(!jn||seen[jn]) return; seen[jn]=1; arr.push(jn+" "+(f.JobName||"").trim()); });
     arr.sort(function(x,y){return x.slice(x.indexOf(" ")+1).toLowerCase().localeCompare(y.slice(y.indexOf(" ")+1).toLowerCase());}); E("joblist").innerHTML=arr.map(function(s){return '<option value="'+esc(s)+'">';}).join(""); }).catch(function(){});
 }
-function on(k){ var c=E("secs").querySelector('[data-s="'+k+'"]'); return c&&c.checked; }
+function on(k){ var c=E("secs").querySelector('[data-s="'+k+'"]'); if(!c||!c.checked) return false; var sd=SECTIONS.filter(function(x){return x[0]===k;})[0]; return !(sd&&sd[3]&&E("ver").value==="owner"); }
+function internalV(){ return E("ver").value==="internal"; }
 
 async function build(){
   var jv=E("job").value.trim(), jn=jobNo(jv), msg=E("msg");
-  if(!jn||!E("week").value){ msg.className="msg err"; msg.textContent="Pick a job and a week."; return; }
-  var from=E("week").value, to=iso(addDays(parseISO(from),6));
+  if(!jn||!E("week").value){ msg.className="msg err"; msg.textContent="Pick a job and a date."; return; }
+  var wk=E("mode").value==="week", from=wk?iso(mondayOf(parseISO(E("week").value))):E("week").value, to=wk?iso(addDays(parseISO(from),6)):from;
+  if(!TJ||TJ.jn!==jn) await loadTrk(jn);
   E("buildBtn").disabled=true; msg.className="msg info"; msg.textContent="Pulling daily logs, timecards, look-ahead and action items…";
   try{
     var R=await Promise.all([
@@ -168,7 +271,7 @@ async function build(){
     var la=R[2].filter(function(f){ return jobNo(f.Project)===jn && dkey(f.WeekOf)<=to; }).sort(function(a,b){ return (dkey(b.WeekOf)+String(b.SubmittedAt||"")).localeCompare(dkey(a.WeekOf)+String(a.SubmittedAt||"")); })[0]||null;
     var acts=R[3].filter(function(f){ return String(f.JobNo||"").trim()===jn; });
     var name=jv.slice(jn.length).trim()||(logs[0]?String(logs[0].Project).trim().slice(jn.length).trim():"");
-    LAST={jn:jn,name:name,from:from,to:to,logs:logs,tc:tc,la:la,acts:acts,tm:R[4],photos:null};
+    LAST={jn:jn,name:name,from:from,to:to,wk:wk,logs:logs,tc:tc,la:la,acts:acts,tm:R[4],photos:null};
     msg.className="msg info"; msg.textContent="Loading photos…"; render();
     LAST.photos=await loadPhotos(logs); render();
     msg.className="msg ok"; msg.textContent="Draft ready: "+logs.length+" daily log"+(logs.length===1?"":"s")+(tc?", "+tc.length+" timecard entries":"")+(la?", look-ahead from week of "+dkey(la.WeekOf):", no look-ahead found")+". Edit below, then print or copy.";
@@ -195,13 +298,24 @@ function render(){
   var tcByDay={}, tcTot=0, tcOt=0, people={}; (D.tc||[]).forEach(function(f){ var d=dkey(f.WorkDate), h=+f.Hours||0; tcByDay[d]=(tcByDay[d]||0)+h; tcTot+=h; if(truthy(f.Overtime)) tcOt+=h; people[f.EmployeeName]=1; });
   var peak=0; Object.keys(crewByDay).forEach(function(d){ if(crewByDay[d]>peak) peak=crewByDay[d]; });
   var hrsTotal=D.tc?tcTot:Object.keys(mhByDay).reduce(function(s,d){return s+mhByDay[d];},0);
-  H.push('<h1>Weekly Progress Report</h1><div style="color:#6b7280;margin:2px 0 10px">Vision Mechanical</div>');
-  H.push('<table class="meta"><tr><td><b>Project</b></td><td>'+esc(D.jn+" "+D.name)+'</td></tr><tr><td><b>Week</b></td><td>'+esc(longD(D.from))+' – '+esc(longD(D.to))+'</td></tr><tr><td><b>Prepared by</b></td><td>'+esc(myName)+'</td></tr><tr><td><b>Date</b></td><td>'+esc(longD(iso(new Date())))+'</td></tr></table>');
+  var T=(TJ&&TJ.jn===D.jn)?TJ.d:blankTrk(), INT=internalV(), I=T.info||{};
+  var tbl=function(head,rows){ return '<table><tr>'+head.map(function(h2){return '<th>'+esc(h2)+'</th>';}).join("")+'</tr>'+rows.join("")+'</table>'; };
+  var td=function(v,cl){ return '<td'+(cl?' class="'+cl+'"':'')+'>'+txt(v)+'</td>'; };
+  var md=function(v){ return v?(+v.slice(5,7))+"/"+(+v.slice(8,10))+(v.slice(0,4)!==String(new Date().getFullYear())?"/"+v.slice(2,4):""):""; };
+  H.push('<div class="lh"><img src="https://img1.wsimg.com/isteam/ip/758c2db3-5548-4484-9c69-07d1b4315f5e/logo%20main%20jpg.jpg/:/rs=h:140,m/qt=q:92" alt="Vision Mechanical"><div class="ad">5 William White Blvd<br>Pueblo, CO 81001<br>Phone (719) 547-0218<br>www.visionmech.net</div></div>');
+  H.push('<h1>'+esc((D.name||D.jn)+(D.wk?" – Weekly Progress Report":" – Daily Job Status"))+'</h1><div class="sub2">'+esc(D.jn+" "+D.name)+' &nbsp;|&nbsp; '+(D.wk?esc(longD(D.from))+' – '+esc(longD(D.to)):'Status as of '+esc(parseISO(D.from).toLocaleDateString([], {weekday:"long",month:"long",day:"numeric",year:"numeric"})))+(INT?' <span class="tag">INTERNAL</span>':'')+'</div>');
+  if(on("info")){ var inf=[["Job #",D.jn],["Owner",I.owner],["GC",I.gc],["Engineer",I.engineer],["Site",I.site],["Vision PM",I.pm||myName]].filter(function(x){return !blank(x[1]);});
+    H.push('<table class="meta">'+inf.map(function(x){ return '<tr><td><b>'+x[0]+'</b></td><td>'+esc(x[1])+'</td></tr>'; }).join("")+'</table>'); }
   if(on("summary")){
-    var s=days.length?("Vision Mechanical crews worked "+days.length+" day"+(days.length===1?"":"s")+" this week"+(peak?", with up to "+peak+" workers on site":"")+(hrsTotal?" and "+Math.round(hrsTotal*10)/10+" total man-hours":"")+"."):"No daily logs were submitted for this job this week.";
+    var s=!D.wk?(logs.length?("Vision Mechanical had "+(peak||"a")+" crew member"+(peak===1?"":"s")+" on site"+(hrsTotal?" for "+Math.round(hrsTotal*10)/10+" man-hours":"")+"."):"No daily log was submitted for this job on this day."):days.length?("Vision Mechanical crews worked "+days.length+" day"+(days.length===1?"":"s")+" this week"+(peak?", with up to "+peak+" workers on site":"")+(hrsTotal?" and "+Math.round(hrsTotal*10)/10+" total man-hours":"")+"."):"No daily logs were submitted for this job this week.";
     H.push('<h3>Summary</h3><p>'+esc(s)+'</p><p style="color:#9ca3af">[Add a sentence or two on overall status, schedule and anything the owner should know.]</p>');
   }
-  if(on("manpower")&&(days.length||D.tc)){
+  if(on("changed")){ var ups=(T.changed||[]).filter(function(u){ return u.d>=D.from&&u.d<=D.to&&(INT||!u.internal); }).sort(function(a,b){ return String(a.d).localeCompare(String(b.d)); });
+    var li=function(u){ return String(u.t||"").split(/\n+/).map(function(l){ l=l.replace(/^[\s•\-*]+/,"").trim(); return l?'<li>'+esc(l)+'</li>':''; }).join(""); };
+    if(ups.length) H.push('<h3>What changed'+(D.wk?' this week':' today')+'</h3>'+(D.wk?ups.map(function(u){ return '<p style="margin:6px 0 2px"><b>'+esc(dname(u.d))+'</b></p><ul>'+li(u)+'</ul>'; }).join(""):'<ul>'+ups.map(li).join("")+'</ul>')); }
+  if(on("items")){ var oi=(T.actions||[]).filter(function(a){ return !a.done||(a.doneOn&&a.doneOn>=D.from&&a.doneOn<=D.to); });
+    if(oi.length) H.push('<h3>Open action items</h3>'+tbl(["#","Item","Waiting on","Since"],oi.map(function(a,i){ return '<tr'+(a.done?' style="text-decoration:line-through;color:#6b7280"':'')+'><td>'+(i+1)+'</td>'+td(a.item)+td(a.waiting)+td(md(a.since))+'</tr>'; }))); }
+  if(on("manpower")&&(days.length||(D.tc&&D.tc.length))){
     var all={}; days.forEach(function(d){all[d]=1;}); Object.keys(tcByDay).forEach(function(d){all[d]=1;});
     var ds=Object.keys(all).sort();
     H.push('<h3>Manpower</h3><table><tr><th>Day</th><th>Workers on site</th><th>Man-hours</th><th>Weather</th></tr>'+ds.map(function(d){ var lg=logs.filter(function(f){return dkey(f.LogDate)===d;});
@@ -212,30 +326,40 @@ function render(){
       (D.tc?'<p style="font-size:12px;color:#6b7280">Man-hours from timecards'+(Object.keys(people).length?" ("+Object.keys(people).length+" people)":"")+'; workers on site from foreman daily logs.</p>':''));
   }
   function perDay(field,extraFn){ return logs.filter(function(f){return !blank(f[field]);}).map(function(f){ return '<li><b>'+esc(dname(dkey(f.LogDate)))+':</b> '+txt(f[field])+(extraFn?extraFn(f):"")+'</li>'; }).join(""); }
-  if(on("work")){ var w=perDay("WorkPerformed",function(f){ return blank(f.AreasLocations)?"":' <i style="color:#6b7280">('+esc(f.AreasLocations)+')</i>'; });
+  if(on("work")&&logs.length){ var w=perDay("WorkPerformed",function(f){ return blank(f.AreasLocations)?"":' <i style="color:#6b7280">('+esc(f.AreasLocations)+')</i>'; });
     H.push('<h3>Work completed</h3>'+(w?'<ul>'+w+'</ul>':'<p>No work activities logged.</p>')); var qn=perDay("Quantities"); if(qn) H.push('<p><b>Quantities installed</b></p><ul>'+qn+'</ul>'); }
-  if(on("deliveries")){ var dl=perDay("DeliveriesReceived"), sh=perDay("ShortagesBackorders");
+  if(on("deliveries")&&logs.length){ var dl=perDay("DeliveriesReceived"), sh=perDay("ShortagesBackorders");
     H.push('<h3>Deliveries &amp; material</h3>'+(dl?'<p><b>Received</b></p><ul>'+dl+'</ul>':'<p>No deliveries logged.</p>')+(sh?'<p><b>Shortages / backorders</b></p><ul>'+sh+'</ul>':'')); }
-  if(on("quality")){ var it=perDay("InspectionsTests"), qi=perDay("QualityIssuesRework"), vi=perDay("VisitorsInspectors");
+  if(on("equipment")&&(T.equipment||[]).length) H.push('<h3>Equipment'+(T.equipment.some(function(x){return x.hold;})?' <span style="font-weight:400;font-size:13px;color:#92400e">(amber = holding it up)</span>':'')+'</h3>'+tbl(["Tag","Vendor","Status","Ship date","Waiting on"],T.equipment.map(function(x){ return '<tr>'+td(x.tag)+td(x.vendor)+td(x.status)+td(x.ship&&/^\d{4}-/.test(x.ship)?md(x.ship):x.ship)+td(x.waiting,x.hold?"amb":"")+'</tr>'; })));
+  if(on("submittals")&&(T.submittals||[]).length){ var sb=T.submittals.slice().sort(function(a,b){ return (parseFloat(a.no)||0)-(parseFloat(b.no)||0); });
+    var sc={}; sb.forEach(function(x){ sc[x.status||"Not sent"]=(sc[x.status||"Not sent"]||0)+1; });
+    H.push('<h3>Submittals</h3><p style="font-size:12.5px;color:#6b7280;margin:0 0 4px">'+esc(Object.keys(sc).map(function(k){ return sc[k]+" "+k.toLowerCase(); }).join(" · "))+'</p>'+tbl(["#","Spec","Item","Sent","Status","Returned"].concat(INT?["Notes"]:[]),sb.map(function(x){ var st=x.status||"Not sent", bad=/revise|reject/i.test(st);
+      return '<tr>'+td(x.no)+td(x.spec)+td(x.item)+td(md(x.sent))+td(st,bad?"amb":"")+td(md(x.returned))+(INT?td(x.note):'')+'</tr>'; }))); }
+  if(on("rfis")&&(T.rfis||[]).length) H.push('<h3>RFIs</h3>'+tbl(["RFI #","Subject","Sent","Status","Answered","Cost impact"],T.rfis.map(function(x){ return '<tr>'+td(x.no)+td(x.subject)+td(md(x.sent))+td(x.status,x.status==="Open"?"amb":"")+td(md(x.answered))+td(x.cost)+'</tr>'; })));
+  if(on("quality")&&logs.length){ var it=perDay("InspectionsTests"), qi=perDay("QualityIssuesRework"), vi=perDay("VisitorsInspectors");
     H.push('<h3>Inspections &amp; quality</h3>'+(it||vi||qi?((it?'<p><b>Inspections / tests</b></p><ul>'+it+'</ul>':'')+(vi?'<p><b>Visitors / inspectors</b></p><ul>'+vi+'</ul>':'')+(qi?'<p><b>Quality issues / rework</b></p><ul>'+qi+'</ul>':'')):'<p>No inspections or quality issues logged.</p>')); }
-  if(on("safety")){ var topics=logs.filter(function(f){return !blank(f.SafetyTopic);}).map(function(f){return f.SafetyTopic.trim();}).filter(function(v,i,a){return a.indexOf(v)===i;});
+  if(on("permits")&&(T.permits||[]).length) H.push('<h3>Permits &amp; inspections</h3>'+tbl(["Permit / inspection","Number","Status"],T.permits.map(function(x){ return '<tr>'+td(x.permit)+td(x.no)+td(x.status)+'</tr>'; })));
+  if(on("safety")&&logs.length){ var topics=logs.filter(function(f){return !blank(f.SafetyTopic);}).map(function(f){return f.SafetyTopic.trim();}).filter(function(v,i,a){return a.indexOf(v)===i;});
     var inc=perDay("IncidentsNearMisses");
     H.push('<h3>Safety</h3><p>'+(topics.length?'Toolbox talks: '+esc(topics.join("; "))+'.':'No toolbox talk topics recorded in daily logs.')+'</p>'+(inc?'<p><b>Incidents / near misses</b></p><ul>'+inc+'</ul>':'<p>No incidents or near misses reported in daily logs.</p>')); }
-  if(on("issues")){ var ch=perDay("ChallengesDelays",function(f){return blank(f.DelayCause)?"":' <i style="color:#6b7280">(Cause: '+esc(f.DelayCause)+')</i>';}), wx=perDay("WeatherImpactDetail"), dir=perDay("DirectedOutOfScope");
+  if(on("issues")&&logs.length){ var ch=perDay("ChallengesDelays",function(f){return blank(f.DelayCause)?"":' <i style="color:#6b7280">(Cause: '+esc(f.DelayCause)+')</i>';}), wx=perDay("WeatherImpactDetail"), dir=perDay("DirectedOutOfScope");
     var tm=(D.tm||[]).map(function(t){ return '<tr><td>'+esc(t.TicketNo||"")+'</td><td>'+esc(dname(dkey(t.WorkDate)))+'</td><td>'+esc(t.Description||"")+'</td><td>'+esc((+t.LaborHours||0)+(+t.OTHours||0))+'</td><td>'+esc(t.SignedStatus==="Signed"?("Signed — "+(t.CustomerRep||"")):"Not signed")+'</td></tr>'; }).join("");
     H.push('<h3>Delays, issues &amp; extra work</h3>'+(ch||wx||dir||tm?((ch?'<ul>'+ch+'</ul>':'')+(wx?'<p><b>Weather impacts</b></p><ul>'+wx+'</ul>':'')+(dir?'<p><b>Directed / out-of-scope work</b></p><ul>'+dir+'</ul>':'')+
       (tm?'<p><b>T&amp;M tickets this week</b></p><table><tr><th>Ticket</th><th>Day</th><th>Description</th><th>Hrs</th><th>Customer</th></tr>'+tm+'</table>':'')):'<p>No delays or issues reported.</p>')); }
+  if(on("subs")&&(T.subs||[]).length) H.push('<h3>Subcontracts</h3>'+tbl(["Sub","Contract #","Status","Still need"],T.subs.map(function(x){ return '<tr>'+td(x.sub)+td(x.no)+td(x.status)+td(x.need,x.need?"amb":"")+'</tr>'; })));
   if(on("look")){ var L=D.la;
     if(L){ var r=[["Areas / work",L.AreasWeek1,L.AreasWeek2],["Manpower",L.ManpowerWeek1,L.ManpowerWeek2],["Materials needed",L.MaterialsWeek1,L.MaterialsWeek2]].filter(function(x){return !blank(x[1])||!blank(x[2]);});
       H.push('<h3>Two-week look-ahead</h3><p style="font-size:12px;color:#6b7280">From '+esc(L.ForemanSuper||L.SubmittedBy||"foreman")+', week of '+esc(longD(dkey(L.WeekOf)))+'</p><table><tr><th></th><th>Week 1</th><th>Week 2</th></tr>'+r.map(function(x){return '<tr><th>'+x[0]+'</th><td>'+txt(x[1])+'</td><td>'+txt(x[2])+'</td></tr>';}).join("")+'</table>'+(blank(L.Hurdles)?'':'<p><b>Hurdles / needs from others:</b> '+txt(L.Hurdles)+'</p>')); }
     else { var nd=logs.length?logs[logs.length-1].NextDayPlan:""; H.push('<h3>Two-week look-ahead</h3><p>'+(blank(nd)?'No look-ahead submitted for this job.':'Next planned: '+txt(nd))+'</p>'); } }
+  if(on("buildings")&&(T.buildings||[]).length) H.push('<h3>Buildings</h3>'+tbl(["Bldg","Name","Use / mechanical scope"],T.buildings.map(function(x){ return '<tr>'+td(x.bldg)+td(x.name)+td(x.scope)+'</tr>'; })));
   if(on("photos")){ var P=D.photos;
     if(P===null) H.push('<h3>Photos</h3><p style="color:#9ca3af">Loading photos…</p>');
     else if(P.length) H.push('<h3>Photos</h3><div class="ph">'+P.map(function(p){return '<a href="'+esc(p.web)+'"><img src="'+esc(p.src)+'" alt="'+esc(dname(p.day))+'"></a>';}).join("")+'</div><p style="font-size:12px;color:#6b7280">Delete any photo you don\'t want to send: click it and press Delete.</p>');
     else H.push('<h3>Photos</h3><p>No photos attached to this week\'s daily logs.</p>'); }
   if(on("actions")){ var open=D.acts.filter(function(a){return !/done|complete|closed/i.test(a.Status||"");}).sort(function(a,b){return dkey(a.DueDate).localeCompare(dkey(b.DueDate));});
     var done=D.acts.filter(function(a){ return /done|complete|closed/i.test(a.Status||"")&&dkey(a.Modified)>=D.from&&dkey(a.Modified)<=D.to; });
-    H.push('<h3>Open action items</h3>'+(open.length?'<table><tr><th>Item</th><th>Owner</th><th>Due</th></tr>'+open.map(function(a){ return '<tr><td>'+esc(a.Title)+'</td><td>'+esc(a.AssignedToName||a.AssignedTo||"")+'</td><td>'+esc(a.DueDate?dname(dkey(a.DueDate)):"")+'</td></tr>'; }).join("")+'</table>':'<p>No open action items.</p>')+(done.length?'<p><b>Closed this week:</b> '+esc(done.map(function(a){return a.Title;}).join("; "))+'</p>':'')); }
+    H.push('<h3>Portal action items</h3>'+(open.length?'<table><tr><th>Item</th><th>Owner</th><th>Due</th></tr>'+open.map(function(a){ return '<tr><td>'+esc(a.Title)+'</td><td>'+esc(a.AssignedToName||a.AssignedTo||"")+'</td><td>'+esc(a.DueDate?dname(dkey(a.DueDate)):"")+'</td></tr>'; }).join("")+'</table>':'<p>No open action items.</p>')+(done.length?'<p><b>Closed this week:</b> '+esc(done.map(function(a){return a.Title;}).join("; "))+'</p>':'')); }
+  if(on("notes")&&!blank(T.notes)) H.push('<h3>Other notes</h3><ul>'+String(T.notes).split(/\n+/).map(function(l){ l=l.replace(/^[\s•\-*]+/,"").trim(); return l?'<li>'+esc(l)+'</li>':''; }).join("")+'</ul>');
   H.push('<p style="margin-top:22px;color:#6b7280;font-size:12.5px">Questions: '+esc(myName)+' · '+esc(loginEmail)+'</p>');
   E("doc").innerHTML=H.join("\n"); E("doc").style.display="block"; E("acts").style.display="flex";
 }
