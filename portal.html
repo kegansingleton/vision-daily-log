@@ -44,6 +44,8 @@ header .who{font-size:12px;opacity:.9;margin-top:2px}
 .myday .grid .tile{padding:14px 14px}.myday .grid .tile .ic{width:40px;height:40px;font-size:20px}
 .allhd{display:flex;justify-content:space-between;align-items:center;margin:26px 4px 0}
 .allhd b{font-size:13px;letter-spacing:.5px;text-transform:uppercase;color:var(--vm2)}
+header .out{margin-left:auto;flex:0 0 auto;background:rgba(255,255,255,.16);color:#fff;border:1.5px solid rgba(255,255,255,.55);border-radius:10px;padding:8px 14px;font-size:14px;font-weight:700;cursor:pointer;display:none}
+header .out:hover{background:rgba(255,255,255,.28)}
 .allhd input{border:1.5px solid #cbd5e1;border-radius:9px;padding:7px 10px;font-size:14px;width:180px;max-width:50%}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
@@ -73,6 +75,7 @@ header .who{font-size:12px;opacity:.9;margin-top:2px}
       <h1>Employee Portal</h1>
       <div class="who" id="who"></div>
     </div>
+    <button class="out" id="signout" title="Sign out so someone else can sign in on this computer">&#10162; Sign out</button>
   </div>
 </header>
 
@@ -240,7 +243,7 @@ async function loadDue(tok,em,myName){
 }
 
 /* ===== sign-in + roles ===== */
-function showApp(acct){ E("gate").style.display="none"; E("app").style.display="block"; E("who").textContent=acct&&acct.username?acct.username:""; applyRoles(acct); }
+function showApp(acct){ E("gate").style.display="none"; E("app").style.display="block"; E("who").textContent=acct&&acct.username?("Signed in as "+(acct.name?acct.name+" \u00b7 ":"")+acct.username):""; E("signout").style.display="inline-block"; applyRoles(acct); }
 var GRAPH_SCOPE="https://graph.microsoft.com/Sites.ReadWrite.All";
 var EMP_URL=SITE_URL+"537b8d9b-e666-43d1-9441-efc2bed48d73/items?$expand=fields($select=EmployeeName,LoginEmail,Admin,Foreman,ShopAccess,PM,Owner,ServiceTech,Active)&$top=999";
 function truthy(v){return v===true||v==="Yes"||v==="true";}
@@ -284,7 +287,27 @@ function start(){
     if(acct){ msalInstance.setActiveAccount(acct); showApp(acct); }
   }).catch(function(e){ E("gateMsg").textContent="Sign-in problem: "+String(e); });
 }
-E("signin").onclick=function(){ msalInstance.loginRedirect({scopes:["openid","profile","email",GRAPH_SCOPE]}); };
+/* prompt:"select_account" = always show "Pick an account", so on a shared computer each person signs in as themselves */
+E("signin").onclick=function(){ msalInstance.loginRedirect({scopes:["openid","profile","email",GRAPH_SCOPE],prompt:"select_account"}); };
+/* ===== Sign out (shared computers) =====
+   Clears this person's portal data from this browser, then signs them out of Microsoft so the next person gets the account picker.
+   Unfinished forms are kept on their account (draft.js cloud copy) and come back when they sign in again; photos on an unfinished form don't. */
+var KEEP_ON_SIGNOUT={"vm_install_dismissed":1};
+function signOut(){
+  var acct=msalInstance.getActiveAccount()||msalInstance.getAllAccounts()[0];
+  var who=acct&&(acct.name||acct.username)||"this account";
+  if(!confirm("Sign out "+who+"?\n\nUse this on a shared computer so the next person signs in as themselves. Your unfinished forms stay saved to your account (photos on an unfinished form are not kept).")) return;
+  E("signout").disabled=true; E("signout").textContent="Signing out\u2026";
+  try{ for(var i=localStorage.length-1;i>=0;i--){ var k=localStorage.key(i);
+      /* delete (not removeItem) so draft.js doesn't also delete the person's cloud copy of a draft */
+      if(k&&(/^(vm|vmd)_/.test(k)||/draft/i.test(k))&&!KEEP_ON_SIGNOUT[k]) delete localStorage[k]; } }catch(e){}
+  try{ sessionStorage.clear(); }catch(e){}
+  try{ indexedDB.deleteDatabase("vm_drafts"); }catch(e){}
+  var go=function(){ if(acct) msalInstance.logoutRedirect({account:acct,postLogoutRedirectUri:location.origin+"/auth.html"});
+    else { try{ localStorage.clear(); }catch(e){} location.replace("/portal.html"); } };
+  setTimeout(go,150);
+}
+E("signout").onclick=signOut;
 start();
 </script>
 <script src="/feedback.js" defer></script>
