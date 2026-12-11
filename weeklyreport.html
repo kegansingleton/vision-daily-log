@@ -166,7 +166,7 @@ function xs(v){ if(v==null) return ""; if(v instanceof Date) return xd(v); retur
 function hdrRow(rows,need){ for(var i=0;i<Math.min(rows.length,40);i++){ var t=(rows[i]||[]).map(function(c){ return xs(c).toLowerCase(); }); if(need.every(function(n){ return t.some(function(c){ return c.indexOf(n)>-1; }); })) return i; } return -1; }
 function colMap(hrow,spec){ var m={}, used={}; (hrow||[]).forEach(function(c,ci){ var t=xs(c).toLowerCase().replace(/\s+/g," "); if(!t) return;
     for(var k=0;k<spec.length;k++){ var key=spec[k][0], pats=spec[k][1]; if(m[key]!=null&&!spec[k][2]) continue; if(pats.some(function(p2){ return p2 instanceof RegExp?p2.test(t):t.indexOf(p2)>-1; })){ if(m[key]==null){ m[key]=ci; break; } else if(spec[k][2]&&m[spec[k][2]]==null){ m[spec[k][2]]=ci; break; } } } }); return m; }
-function subSt(v){ var t=xs(v), u=t.toUpperCase(); if(!t) return ""; if(/^A\b|APPROVED|NO EXCEPTION/.test(u)&&!/AS NOTED/.test(u)) return "A"; if(/MCN|CORRECTIONS|AS NOTED/.test(u)) return "MCN"; if(/RR|REVISE/.test(u)) return "RR"; if(/^R$|REJECT/.test(u)) return "R"; if(/^SS|SUBMIT SPEC/.test(u)) return "SS"; if(/PEND/.test(u)) return "Pending"; return t; }
+function subSt(v){ var t=xs(v), u=t.toUpperCase(); if(!t) return ""; if(/^A\b|APPROVED|NO EXCEPTION/.test(u)&&!/AS NOTED/.test(u)) return "A"; if(/MCN|CORRECTIONS|AS NOTED/.test(u)) return "MCN"; if(/RR|R\s*&\s*R|REVISE/.test(u)) return "RR"; if(/NOT REQ/.test(u)) return "Not required"; if(/NOT SENT/.test(u)) return "Not sent"; if(/^R$|REJECT/.test(u)) return "R"; if(/^SS|SUBMIT SPEC/.test(u)) return "SS"; if(/PEND/.test(u)) return "Pending"; return t; }
 function parseWB(kind,wb){ var out=[], extra={};
   var sheets=wb.SheetNames.map(function(n){ return {n:n,rows:XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null})}; });
   if(kind==="equipment"){ sheets.filter(function(x){ return /equip/i.test(x.n); }).forEach(function(x){ var hi=hdrRow(x.rows,["tag"]); if(hi<0) return;
@@ -178,7 +178,7 @@ function parseWB(kind,wb){ var out=[], extra={};
   if(kind==="submittals"){ var sh=sheets.filter(function(x){ return /subm/i.test(x.n); })[0]; if(sh){ var hi=hdrRow(sh.rows,["date submitted"]); if(hi<0) hi=hdrRow(sh.rows,["submitted"]);
       if(hi>=0){ var m=colMap(sh.rows[hi],[["no",[/subm\s*#|^#$|^no\.?$/]],["spec",[/^spec/]],["item",["description"]],["tag",[/^tag/]],["vendor",["vendor","supplier"]],["sent",["date submitted"]],["returned",["rec'd","recd","received"],"returned2"],["status",["status"],"status2"],["resub",["re-submitted","resubmitted"]],["ball",["ball in court"]],["note",["comment"]]]);
         var sec="", n=0; for(var i=hi+1;i<sh.rows.length;i++){ var R=sh.rows[i]||[], g=function(k){ return m[k]==null?null:R[m[k]]; };
-          var a0=xs(R[0]); if(a0&&/^\d{2}\s?\d{4}/.test(a0)&&m.spec==null) sec=(/^(\d{2}\s?\d{2}\s?\d{2}(?:\.\d+)?)/.exec(a0)||[a0,a0])[1];
+          var a0=xs(R[0]); if(a0&&/^\d{2}\s?\d{2}\s?\d{2}/.test(a0)&&m.spec==null) sec=(/^(\d{2}\s?\d{2}\s?\d{2}(?:\.\d+)?)/.exec(a0)||[a0,a0])[1];
           var sent=xd(g("sent")), st=subSt(g("status")), desc=xs(g("item"))||xs(R[2]);
           if(!sent&&!st&&!xd(g("returned"))) continue; if(!desc&&!xs(g("tag"))) continue; n++;
           out.push({no:xs(g("no")),spec:xs(g("spec"))||sec,item:desc,tag:xs(g("tag")),vendor:xs(g("vendor")),sent:sent,returned:xd(g("returned")),status:st||"Pending",resub:xd(g("resub")),returned2:xd(g("returned2")),status2:subSt(g("status2")),ball:xs(g("ball")),note:xs(g("note")).replace(/^none$/i,"")}); } } } }
@@ -203,7 +203,12 @@ async function importXL(kind,file){ try{ await loadXLSX(); var wb=XLSX.read(awai
     TJ.d.changed=TJ.d.changed||[]; TJ.d.changed.push({d:iso(new Date()),t:"Imported "+res.rows.length+" "+TT[kind].t.toLowerCase()+" rows from "+file.name,internal:true,by:myName});
     trkSave(); drawTrk(); } catch(e){ alert("Couldn't read that file ("+e.message+")."); } }
 function dmy(v){ return v&&/^\d{4}-/.test(v)?(+v.slice(5,7))+"/"+(+v.slice(8,10))+"/"+v.slice(2,4):(v||""); }
-async function exportXL(kind){ try{ await loadXLSX(); var d=TJ.d, jn=TJ.jn, nm=(E("job").value.slice(jobNo(E("job").value).length).trim()||""), stamp=(function(n){ return pad(n.getMonth()+1)+"-"+pad(n.getDate())+"-"+String(n.getFullYear()).slice(2); })(new Date());
+async function exportXL(kind){
+  if((kind==="submittals"||kind==="equipment")&&window.vmDatto){ var nm0=E("job").value.trim()||TJ.jn;
+    try{ var tok=await getToken(); var r=await fetch(vmDatto.connector+"/files/api/logxlsx/"+encodeURIComponent(TJ.jn)+"?name="+encodeURIComponent(nm0),{headers:{Authorization:"Bearer "+tok}});
+      if(!r.ok) throw new Error(await r.text()); var b=await r.blob(), fn=decodeURIComponent(r.headers.get("X-File-Name")||(nm0+" - Eqpt-Subm Log.xlsx")), a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=fn; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },5000); return;
+    }catch(e){ console.warn("Standard log export failed, using the simple export:",e); } }
+  try{ await loadXLSX(); var d=TJ.d, jn=TJ.jn, nm=(E("job").value.slice(jobNo(E("job").value).length).trim()||""), stamp=(function(n){ return pad(n.getMonth()+1)+"-"+pad(n.getDate())+"-"+String(n.getFullYear()).slice(2); })(new Date());
     var wb=XLSX.utils.book_new(), add=function(name,title,head,rows,widths){ var ws=XLSX.utils.aoa_to_sheet([[title],[],head].concat(rows)); ws["!cols"]=widths.map(function(w){ return {wch:w}; }); XLSX.utils.book_append_sheet(wb,ws,name); }, fname;
     if(kind==="equipment"||kind==="submittals"){
       ["Mechanical","Plumbing"].forEach(function(dv){ add(dv+" Equipment","JOB #"+jn+" / "+nm.toUpperCase()+" - "+dv.toUpperCase()+" EQUIPMENT LOG",["Spec Section","Tag ID","Description / Serves","Location","Supplier","Lead Time","Approved","Released","Ship Date","Arrival Date","Owner Stock - Ordered","Owner Stock - Rec'd","Notes"],
