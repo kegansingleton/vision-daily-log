@@ -98,7 +98,7 @@ input:focus{outline:none;border-color:var(--vm);background:#fff}
   <div class="card noprint">
     <div class="grid">
       <div class="jobc"><label>Job</label><input type="text" id="job" list="joblist" placeholder="Job # — start typing"><datalist id="joblist"></datalist></div>
-      <div><label>Report</label><select id="mode"><option value="day">Daily status</option><option value="week">Weekly report</option></select></div>
+      <div><label>Report</label><select id="mode"><option value="day">Daily status</option><option value="week">Weekly report</option><option value="out">Outstanding items (client log)</option></select></div>
       <div><label id="dateLbl">Date</label><input type="date" id="week"></div>
       <div><label>Version</label><select id="ver"><option value="owner">Owner / GC</option><option value="internal">Internal (full)</option></select></div>
       <button class="btn btn-p" id="buildBtn">Build report</button>
@@ -144,10 +144,10 @@ var CO_ST=["Pending","Approved","In progress","Not accepted","Void"];
 /* column: [key, label, width or type]; types: "date","bool","money","link", or an array of choices */
 var TT={
   actions:{one:"open item",t:"Open items",internal:1,cols:[["item","Item",3],["waiting","Waiting on",2],["since","Since","date"],["done","Done","bool"]]},
-  submittals:{one:"submittal",t:"Submittal log",cols:[["no","Subm #",0.5],["spec","Spec section",0.8],["item","Description",2.4],["tag","Tag",0.8],["vendor","Vendor",1],["sent","Submitted","date"],["returned","Rec'd","date"],["status","Status",SUB_ST],["resub","Re-submitted","date"],["returned2","Rec'd","date"],["status2","Status",[""].concat(SUB_ST)],["ball","Ball in court",["","Vision","GC","Engineer","Vendor"]],["note","Comments",1.8],["link","File","link"]]},
+  submittals:{one:"submittal",t:"Submittal log",cols:[["no","Subm #",0.5],["spec","Spec section",0.8],["item","Description",2.4],["tag","Tag",0.8],["vendor","Vendor",1],["sent","Submitted","date"],["returned","Rec'd","date"],["status","Status",SUB_ST],["resub","Re-submitted","date"],["returned2","Rec'd","date"],["status2","Status",[""].concat(SUB_ST)],["ball","Ball in court",["","Vision","GC","Engineer","Vendor"]],["due","Due (override)","date"],["note","Comments",1.8],["link","File","link"]]},
   equipment:{one:"equipment",t:"Equipment register",cols:[["div","Div",["Mechanical","Plumbing"]],["spec","Spec",0.7],["tag","Tag ID",1],["desc","Description / serves",1.8],["loc","Location",1],["vendor","Supplier",1],["lead","Lead time",0.7],["approved","Approved","date"],["released","Released","date"],["ship","Ship date",0.9],["arrival","Arrival","date"],["osOrd","Owner stock ordered",0.8],["osRec","Owner stock rec'd",0.8],["waiting","Waiting on",1.4],["hold","Holding it up","bool"],["note","Notes",1.6],["link","File","link"]]},
-  rfis:{one:"RFI",t:"RFI log",cols:[["no","VM RFI #",0.5],["gc","GC #",0.5],["subject","Subject",2.4],["sent","Sent","date"],["recd","Answered","date"],["by","Answered by",1],["answer","Answer summary",2],["cost","Cost impact",["","No","Yes","TBD"]],["status","Status",["Open","Answered","Closed"]],["link","File","link"]]},
-  cos:{one:"change order",t:"Change orders",internal:1,cols:[["no","COR #",0.6],["desc","Description",2.4],["amount","Amount","money"],["status","Status",CO_ST],["sent","Submitted","date"],["approved","Approved","date"],["sco","SCO #",0.6],["note","Comments",1.6],["link","File","link"]]},
+  rfis:{one:"RFI",t:"RFI log",cols:[["no","VM RFI #",0.5],["gc","GC #",0.5],["subject","Subject",2.4],["sent","Sent","date"],["recd","Answered","date"],["by","Answered by",1],["answer","Answer summary",2],["cost","Cost impact",["","No","Yes","TBD"]],["status","Status",["Open","Answered","Closed"]],["due","Due (override)","date"],["link","File","link"]]},
+  cos:{one:"change order",t:"Change orders",internal:1,cols:[["no","COR #",0.6],["desc","Description",2.4],["amount","Amount","money"],["status","Status",CO_ST],["sent","Submitted","date"],["approved","Approved","date"],["sco","SCO #",0.6],["due","Due (override)","date"],["note","Comments",1.6],["link","File","link"]]},
   subs:{one:"subcontract",t:"Subcontracts",internal:1,cols:[["sub","Sub",1.8],["no","Contract #",1],["status","Status",2],["need","Still need",1.6]]},
   permits:{one:"permit / inspection",t:"Permits & inspections",cols:[["permit","Permit / inspection",1.6],["no","Number",1.2],["status","Status",2.6]]},
   buildings:{one:"building",t:"Buildings / scope",cols:[["bldg","Bldg",0.5],["name","Name",1.2],["scope","Use / mechanical scope",4]]}
@@ -245,7 +245,7 @@ function drawTrk(){ if(!TJ) return;
   E("ttabs").querySelectorAll("[data-tt]").forEach(function(b){ b.onclick=function(){ TTAB=b.getAttribute("data-tt"); drawTrk(); }; });
   var d=TJ.d, h="";
   if(TTAB==="info"){ var I=d.info||(d.info={});
-    h='<div class="tt" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px">'+[["owner","Owner"],["gc","GC"],["engineer","Engineer / architect"],["site","Site address"],["pm","Vision PM"]].map(function(x){ return '<div><label>'+x[1]+'</label><input data-info="'+x[0]+'" value="'+esc(I[x[0]]||"")+'"></div>'; }).join("")+'</div>'; }
+    h='<div class="tt" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px">'+[["owner","Owner"],["gc","GC"],["engineer","Engineer / architect"],["site","Site address"],["pm","Vision PM"]].map(function(x){ return '<div><label>'+x[1]+'</label><input data-info="'+x[0]+'" value="'+esc(I[x[0]]||"")+'"></div>'; }).join("")+'</div>'+'<div style="margin-top:12px;font-weight:700;font-size:13.5px">Response times for the client outstanding log (days, from the contract)</div><div class="tt" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px">'+[["respSub","Submittal review"],["respRfi","RFI answer"],["respCo","CO approval"]].map(function(x){ return '<div><label>'+x[1]+'</label><input data-info="'+x[0]+'" inputmode="numeric" placeholder="15" value="'+esc(I[x[0]]||"")+'"></div>'; }).join("")+'</div><div class="tip">Due date = date sent + these days. Blank = 15. A Due date typed on a log row overrides it.</div>'; }
   else if(TTAB==="changed"){ var today=iso(new Date());
     h='<div class="upd"><div class="h">New update <input type="date" id="uDate" value="'+today+'" style="width:auto;padding:5px;font-size:13px"> <label style="display:flex;align-items:center;gap:5px;margin:0;font-size:12.5px"><input type="checkbox" id="uInt" style="width:16px;height:16px"> Internal only</label></div>'+
       '<textarea id="uTxt" style="width:100%;min-height:80px;margin-top:6px;padding:9px;font-size:15px;font-family:inherit;border:1.5px solid #9ca3af;border-radius:9px" placeholder="What changed — one item per line"></textarea><button class="btn btn-p" id="uAdd" style="margin-top:6px">Add update</button></div>';
@@ -350,6 +350,8 @@ async function build(){
   if(!jn||!E("week").value){ msg.className="msg err"; msg.textContent="Pick a job and a date."; return; }
   var wk=E("mode").value==="week", from=wk?iso(mondayOf(parseISO(E("week").value))):E("week").value, to=wk?iso(addDays(parseISO(from),6)):from;
   if(!TJ||TJ.jn!==jn) await loadTrk(jn);
+  if(E("mode").value==="out"){ var td0=iso(new Date()); LAST={jn:jn,name:jv.slice(jn.length).trim(),from:td0,to:td0,out:true,logs:[]}; render();
+    msg.className="msg ok"; msg.textContent="Outstanding items log ready. Print or save it (a copy is kept in PM Reports)."; return; }
   E("buildBtn").disabled=true; msg.className="msg info"; msg.textContent="Pulling daily logs, timecards, look-ahead and action items…";
   try{
     var R=await Promise.all([
@@ -385,6 +387,7 @@ async function loadPhotos(logs){
   return out;
 }
 function render(){
+  if(LAST&&LAST.out) return renderOut();
   var D=LAST, H=[], logs=D.logs;
   var days=logs.map(function(f){return dkey(f.LogDate);}).filter(function(v,i,a){return a.indexOf(v)===i;});
   var crewByDay={}, mhByDay={}; logs.forEach(function(f){ var d=dkey(f.LogDate); crewByDay[d]=(crewByDay[d]||0)+(+f.TotalWorkers||0); mhByDay[d]=(mhByDay[d]||0)+(+f.RegularManHours||0)+(+f.OvertimeManHours||0); });
@@ -471,6 +474,41 @@ function imgToData(img){ return new Promise(function(ok){ if(!img.src||/^data:/.
     var w=Math.min(bm.width,img.closest(".lh")?320:640), h=Math.round(bm.height*w/bm.width), c=document.createElement("canvas"); c.width=w; c.height=h; c.getContext("2d").drawImage(bm,0,0,w,h); img.src=c.toDataURL("image/jpeg",0.72); ok(); })
   .catch(function(){ ok(); }); }); }
 function docCss(){ return '<style>.pmr{font-family:Calibri,"Segoe UI",Arial,sans-serif;font-size:14.5px;line-height:1.45;color:#1f2937}.pmr h1{font-size:22px;color:#7f1d1d;margin:0}.pmr h3{font-size:16px;color:#7f1d1d;border-bottom:2px solid #f1d5d2;padding-bottom:3px;margin:20px 0 8px}.pmr table{border-collapse:collapse;width:100%;font-size:13.5px}.pmr th,.pmr td{border:1px solid #d9dce1;padding:5px 8px;text-align:left;vertical-align:top}.pmr th{background:#f6f7f9}.pmr .meta td{border:none;padding:2px 14px 2px 0}.pmr .ph{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pmr .ph img{width:100%;height:150px;object-fit:cover;border-radius:6px}.pmr .lh{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #7f1d1d;padding-bottom:8px;margin-bottom:12px}.pmr .lh img{height:58px}.pmr .lh .ad{text-align:right;font-size:11.5px;color:#444;line-height:1.35;font-variant:small-caps}.pmr td.amb{background:#fff3cd}.pmr .sub2{color:#6b7280;margin:2px 0 10px}.pmr .tag{font-size:11px;font-weight:700;color:#7f1d1d;background:#fdf2f2;border-radius:4px;padding:1px 6px}</style>'; }
+/* ===== Client outstanding items log: what's waiting on the GC/owner/engineer, and what Vision owes ===== */
+function renderOut(){
+  var D=LAST, T=(TJ&&TJ.jn===D.jn)?TJ.d:blankTrk(), I=T.info||{}, INT=internalV(), H=[], today=D.from;
+  var days=function(a,b){ return Math.round((parseISO(b)-parseISO(a))/864e5); };
+  var md=function(v){ return v?(+v.slice(5,7))+"/"+(+v.slice(8,10))+"/"+v.slice(2,4):""; };
+  var resp=function(k){ var n=parseInt(I[k],10); return n>0?n:15; };
+  var due=function(x,sent,k){ return x.due||(sent?iso(addDays(parseISO(sent),resp(k))):""); };
+  var RED=' style="background:#fee2e2;color:#991b1b"';
+  var row=function(cells,late){ return '<tr'+(late?RED:'')+'>'+cells.map(function(c){ return '<td>'+c+'</td>'; }).join("")+'</tr>'; };
+  var tb=function(head,rows){ return '<table><tr>'+head.map(function(h2){return '<th>'+esc(h2)+'</th>';}).join("")+'</tr>'+rows.join("")+'</table>'; };
+  var DONE=/^(A|MCN|RR|R|SS|RECORD COPY|NOT REQUIRED|NOT SENT)$/i, nlate=0;
+  H.push('<div class="lh"><img src="https://img1.wsimg.com/isteam/ip/758c2db3-5548-4484-9c69-07d1b4315f5e/logo%20main%20jpg.jpg/:/rs=h:140,m/qt=q:92" alt="Vision Mechanical"><div class="ad">5 William White Blvd<br>Pueblo, CO 81001<br>Phone (719) 547-0218<br>www.visionmech.net</div></div>');
+  H.push('<h1>'+esc((D.name||D.jn)+" – Outstanding Items Log")+'</h1><div class="sub2">'+esc(D.jn+" "+D.name)+' &nbsp;|&nbsp; As of '+esc(parseISO(today).toLocaleDateString([], {month:"long",day:"numeric",year:"numeric"}))+(INT?' <span class="tag">INTERNAL</span>':'')+'</div>');
+  var inf=[["Job #",D.jn],["Owner",I.owner],["GC",I.gc],["Engineer",I.engineer],["Site",I.site],["Vision PM",I.pm||myName]].filter(function(x){return !blank(x[1]);});
+  H.push('<table class="meta">'+inf.map(function(x){ return '<tr><td><b>'+x[0]+'</b></td><td>'+esc(x[1])+'</td></tr>'; }).join("")+'</table>');
+  /* submittals waiting on review */
+  var sb=(T.submittals||[]).map(function(x){ var rs=!!x.resub, sent=rs?x.resub:x.sent, back=rs?x.returned2:x.returned, st=String((rs?x.status2:x.status)||"").trim(); return {x:x,rs:rs,sent:sent,back:back,st:st}; });
+  var subOut=sb.filter(function(o){ return o.sent&&!o.back&&!DONE.test(o.st); }).sort(function(a,b){ return String(a.sent).localeCompare(String(b.sent)); });
+  var subRows=subOut.map(function(o){ var du=due(o.x,o.sent,"respSub"), late=du&&du<today; if(late) nlate++;
+    return row([esc((o.x.no?"#"+o.x.no:"")+(o.rs?" (resub)":"")),esc(o.x.spec||""),esc(o.x.item||""),md(o.sent),md(du),String(days(o.sent,today)),esc(o.x.ball||"GC")].concat(INT?[esc(o.x.note||"")]:[]),late); });
+  H.push('<h3>Submittals awaiting review ('+subOut.length+')</h3>'+(subRows.length?tb(["Subm #","Spec","Description","Sent","Due","Days out","Ball in court"].concat(INT?["Comments"]:[]),subRows):'<p>None.</p>'));
+  /* RFIs */
+  var rf=(T.rfis||[]).filter(function(x){ return x.sent&&!x.recd&&!/^(answered|closed)$/i.test(String(x.status||"")); }).sort(function(a,b){ return String(a.sent).localeCompare(String(b.sent)); });
+  H.push('<h3>RFIs awaiting an answer ('+rf.length+')</h3>'+(rf.length?tb(["VM RFI #","GC #","Subject","Sent","Due","Days out","Cost impact"],rf.map(function(x){ var du=due(x,x.sent,"respRfi"), late=du&&du<today; if(late) nlate++;
+    return row([esc(x.no||""),esc(x.gc||""),esc(x.subject||""),md(x.sent),md(du),String(days(x.sent,today)),esc(x.cost||"")],late); })):'<p>None.</p>'));
+  /* COs */
+  var co=(T.cos||[]).filter(function(x){ return !x.approved&&!/^(approved|not accepted|void|rejected)$/i.test(String(x.status||"")); }).sort(function(a,b){ return String(a.sent||"9").localeCompare(String(b.sent||"9")); }), cot=0;
+  H.push('<h3>Change orders awaiting approval ('+co.length+')</h3>'+(co.length?tb(["COR #","Description","Amount","Submitted","Due","Days out"],co.map(function(x){ var du=x.sent?due(x,x.sent,"respCo"):(x.due||""), late=du&&du<today; if(late) nlate++; cot+=numv(x.amount);
+    return row([esc(x.no||""),esc(x.desc||""),'<span style="white-space:nowrap">'+esc(money(x.amount))+'</span>',md(x.sent)||"—",md(du),x.sent?String(days(x.sent,today)):"—"],late); }).concat(['<tr><th></th><th style="text-align:right">Total awaiting approval</th><th>'+esc(money(cot))+'</th><th></th><th></th><th></th></tr>'])):'<p>None.</p>'));
+  /* what Vision owes */
+  var vo=sb.filter(function(o){ return /^(RR|R)$/i.test(o.st)&&o.back; }).sort(function(a,b){ return String(a.back).localeCompare(String(b.back)); });
+  H.push('<h3>Vision to resubmit ('+vo.length+')</h3>'+(vo.length?tb(["Subm #","Spec","Description","Returned","Status","Days since returned"],vo.map(function(o){ return row([esc(o.x.no?"#"+o.x.no:""),esc(o.x.spec||""),esc(o.x.item||""),md(o.back),esc(o.st==="RR"?"Revise & resubmit":"Rejected"),String(days(o.back,today))],false); })):'<p>None.</p>'));
+  H.push('<p style="font-size:12px;color:#6b7280;margin-top:10px"><span style="background:#fee2e2;color:#991b1b;padding:1px 6px;border-radius:4px">Red</span> = past the response time'+(nlate?" ("+nlate+" item"+(nlate===1?"":"s")+")":"")+'. Response times used: submittals '+resp("respSub")+' days, RFIs '+resp("respRfi")+' days, change orders '+resp("respCo")+' days from the date sent. Please call Vision Mechanical with any questions.</p>');
+  E("doc").innerHTML=H.join("\n"); E("doc").style.display="block"; E("acts").style.display="flex";
+}
 async function snapshot(action){
   var m=E("msg"); if(!LAST){ m.className="msg err"; m.textContent="Build the report first."; return false; }
   var doc=E("doc"), st=doc.querySelector("#pmrStamp"); if(st) st.remove();
@@ -480,8 +518,8 @@ async function snapshot(action){
   if(body===LASTSNAP.html&&LASTSNAP.id){ doc.insertAdjacentHTML("beforeend",LASTSNAP.stamp); m.className="msg ok"; m.textContent="Already saved as "+LASTSNAP.rid+" — nothing changed since."; return true; }
   var now=new Date(), rid="PMR-"+LAST.jn+"-"+iso(now).replace(/-/g,"")+"-"+pad(now.getHours())+pad(now.getMinutes())+pad(now.getSeconds());
   var stamp='<p id="pmrStamp" style="margin-top:14px;font-size:11px;color:#9ca3af;border-top:1px solid #e5e7eb;padding-top:6px">'+esc(rid)+' &middot; '+(E("ver").value==="internal"?"Internal":"Owner / GC")+' version &middot; saved '+esc(now.toLocaleString())+' by '+esc(myName||loginEmail)+'</p>';
-  var f={Title:LAST.jn+" | "+(LAST.wk?"week of "+LAST.from:LAST.from)+" | "+(E("ver").value==="internal"?"Internal":"Owner"),
-    ReportDate:LAST.from+"T12:00:00Z", JobNo:LAST.jn, JobName:LAST.name, ReportType:LAST.wk?"Weekly":"Daily", Version:E("ver").value==="internal"?"Internal":"Owner / GC",
+  var f={Title:LAST.jn+" | "+(LAST.out?"outstanding items "+LAST.from:LAST.wk?"week of "+LAST.from:LAST.from)+" | "+(E("ver").value==="internal"?"Internal":"Owner"),
+    ReportDate:LAST.from+"T12:00:00Z", JobNo:LAST.jn, JobName:LAST.name, ReportType:LAST.out?"Outstanding":LAST.wk?"Weekly":"Daily", Version:E("ver").value==="internal"?"Internal":"Owner / GC",
     PeriodFrom:LAST.from, PeriodTo:LAST.to, PreparedBy:myName, LoginEmail:loginEmail, ReportID:rid, SavedOn:now.toISOString(), Action:action,
     ReportHTML:'<div class="pmr">'+docCss()+body+stamp+'</div>'};
   try{ var t=await getToken(); var r=await fetch(GRAPH+PMR+"/items",{method:"POST",headers:{Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify({fields:f})});
