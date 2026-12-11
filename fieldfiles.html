@@ -106,11 +106,36 @@ function render(){
   E("list").innerHTML=rows.map(function(j){
     var g=grp(j), hd=(g!==lastG)?'<div style="margin:16px 2px 6px;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)">'+GRP_TITLE[g]+'</div>':''; lastG=g;
     var meta=[]; if(j.addr)meta.push(esc(j.addr)); if(j.pm)meta.push("PM: "+esc(j.pm)); if(j.start||j.finish)meta.push((j.start?shortD(j.start):"?")+" – "+(j.finish?shortD(j.finish):"?"));
-    var btn = j.datto ? '<a class="open" href="'+esc(j.datto)+'" target="_blank" rel="noopener">Open files ↗</a>' : '<span class="nolink">No files link yet</span>';
+    var btn = (j.datto ? '<a class="open" href="'+esc(j.datto)+'" target="_blank" rel="noopener">Open files ↗</a>' : '<span class="nolink">No files link yet</span>')+
+      (/^A\d/i.test(j.no)?' <button class="open subbtn" data-subj="'+esc(j.no)+'" style="border:none;cursor:pointer;background:#334155;font-family:inherit">Submittals</button>':'');
     return hd+'<div class="job"><div class="info"><div class="jn">'+esc(j.no)+(j.name?' <span style="font-weight:600;color:var(--muted)">'+esc(j.name)+'</span>':'')+'</div>'+(meta.length?'<div class="meta">'+meta.join(" &bull; ")+'</div>':'')+'</div>'+btn+'</div>';
   }).join("");
 }
 E("filter").oninput=function(){ render(); };
+/* ===== Submittals & equipment for the field: read-only, files open through the Vision connector ===== */
+E("list").addEventListener("click",function(e){ var b=e.target.closest("[data-subj]"); if(b) showSubs(b.getAttribute("data-subj")); var o=e.target.closest("[data-fopen]"); if(o) vmDatto.open(+o.getAttribute("data-fopen"),getToken); });
+function md(v){ var p=String(v||"").slice(0,10).split("-"); return p.length===3?(+p[1]+"/"+ +p[2]+"/"+p[0].slice(2)):""; }
+var SLBL={"A":"Approved","MCN":"Approved – corrections noted","RR":"Revise & resubmit","R":"Rejected","SS":"Submit specified"};
+async function showSubs(no){
+  var m=E("subModal"); if(!m){ m=document.createElement("div"); m.id="subModal"; m.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9000;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 10px";
+    m.addEventListener("click",function(e){ if(e.target===m||e.target.closest("[data-close]")) m.style.display="none"; var o=e.target.closest("[data-fopen]"); if(o) vmDatto.open(+o.getAttribute("data-fopen"),getToken); }); document.body.appendChild(m); }
+  m.style.display="flex"; m.innerHTML='<div style="background:#fff;border-radius:14px;max-width:820px;width:100%;padding:18px"><div class="loading">Loading '+esc(no)+' submittals… (first load can take about 20 seconds)</div></div>';
+  try{
+    var r=await fetch(vmDatto.connector+"/files/api/job/"+encodeURIComponent(no),{headers:{Authorization:"Bearer "+(await getToken())}});
+    if(!r.ok) throw new Error(await r.text()||("Error "+r.status)); var d=await r.json();
+    var fb=function(x){ var id=vmDatto.id(x); return id?'<button data-fopen="'+id+'" title="'+esc(x.file&&x.file.name||"Open")+'" style="border:none;background:none;font-size:20px;cursor:pointer">&#128196;</button>':''; };
+    var td='style="padding:7px 6px;border-bottom:1px solid #eee;vertical-align:top;font-size:14px"';
+    var subs=(d.submittals||[]).filter(function(x){ return x.status!=="Not required"; }).sort(function(a,b){ return (parseFloat(a.no)||0)-(parseFloat(b.no)||0); });
+    var eq=d.equipment||[];
+    var h='<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:18px;font-weight:800">'+esc(no)+' · Submittals &amp; equipment</div><button data-close style="border:none;background:#eee;border-radius:9px;padding:8px 14px;font-size:15px;cursor:pointer">Close</button></div>';
+    h+='<div style="font-size:12.5px;color:#6b7280;margin:4px 0 10px">Read-only. Tap &#128196; to open the submittal. Build to <b>approved</b> submittals only.</div>';
+    h+='<h3 style="margin:14px 0 4px">Submittals</h3>'+(subs.length?'<table style="width:100%;border-collapse:collapse"><tr><th align=left>#</th><th align=left>Description</th><th align=left>Status</th><th></th></tr>'+subs.map(function(x){ var st=x.status2||x.status||"Pending", ok=/^(A|MCN)$/.test(st);
+      return '<tr><td '+td+'>'+esc(x.no||"")+'</td><td '+td+'>'+esc(x.item||"")+(x.spec?'<div style="color:#6b7280;font-size:12px">'+esc(x.spec)+(x.vendor?" · "+esc(x.vendor):"")+'</div>':'')+'</td><td '+td+'><span style="font-weight:700;color:'+(ok?"#047857":/^(RR|R)$/.test(st)?"#b91c1c":"#92400e")+'">'+esc(SLBL[st]||st)+'</span>'+((x.returned2||x.returned)?'<div style="color:#6b7280;font-size:12px">'+md(x.returned2||x.returned)+'</div>':'')+'</td><td '+td+'>'+fb(x)+'</td></tr>'; }).join("")+'</table>':'<p class="nolink">No submittal log for this job yet.</p>');
+    h+='<h3 style="margin:18px 0 4px">Equipment</h3>'+(eq.length?'<table style="width:100%;border-collapse:collapse"><tr><th align=left>Tag</th><th align=left>Description</th><th align=left>Status</th><th></th></tr>'+eq.map(function(x){ var st=x.arrival?"Received "+md(x.arrival):x.ship?"Ships "+x.ship:x.released?"Released "+md(x.released):x.approved?"Approved "+md(x.approved):"Not approved";
+      return '<tr'+(x.hold?' style="background:#fef3c7"':'')+'><td '+td+'><b>'+esc(x.tag||"")+'</b></td><td '+td+'>'+esc(x.desc||"")+(x.loc?'<div style="color:#6b7280;font-size:12px">'+esc(x.loc)+'</div>':'')+'</td><td '+td+'>'+esc(st)+'</td><td '+td+'>'+fb(x)+'</td></tr>'; }).join("")+'</table>':'<p class="nolink">No equipment register for this job yet.</p>');
+    m.firstChild.innerHTML=h;
+  }catch(e){ m.firstChild.innerHTML='<div class="empty">Couldn\'t load: '+esc(e.message||e)+'</div><div style="text-align:center"><button data-close style="border:none;background:#eee;border-radius:9px;padding:8px 14px">Close</button></div>'; }
+}
 </script>
 <script>
 /* ===== Job lists show NAME first, A–Z (e.g. "Epic Phase II · A26103") =====
@@ -149,6 +174,7 @@ E("filter").oninput=function(){ render(); };
   window.vmJobScan=scan;
 })();
 </script>
+<script src="/dattofile.js"></script>
 <script src="/feedback.js" defer></script>
 </body>
 </html>

@@ -73,6 +73,7 @@ input:focus{outline:none;border-color:var(--vm);background:#fff}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
 <script src="/roles.js"></script>
+<script src="/dattofile.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/favicon-32.png">
@@ -137,7 +138,7 @@ var msalApp=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc
 var account=null, loginEmail="", myName="", LAST=null;
 /* ===== job tracker (one SharePoint item per job in "PM Job Tracker") ===== */
 var SUB_ST=["Not sent","Submitted","Approved","Approved as noted","Revise & resubmit","Rejected"];
-var SUB_ST=["Pending","A","MCN","RR","R","SS","Record copy","Not sent"], SUB_LBL={"A":"A – No Exception","MCN":"MCN – Make Corrections Noted","RR":"RR – Revise & Resubmit","R":"R – Rejected","SS":"SS – Submit Specified"};
+var SUB_ST=["Pending","A","MCN","RR","R","SS","Record copy","Not sent","Not required"], SUB_LBL={"A":"A – No Exception","MCN":"MCN – Make Corrections Noted","RR":"RR – Revise & Resubmit","R":"R – Rejected","SS":"SS – Submit Specified"};
 var CO_ST=["Pending","Approved","In progress","Not accepted","Void"];
 /* column: [key, label, width or type]; types: "date","bool","money","link", or an array of choices */
 var TT={
@@ -251,11 +252,12 @@ function drawTrk(){ if(!TJ) return;
       tools+='<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:end;margin-bottom:8px"><div><label>Original contract</label><input id="coC" value="'+esc(ci.contract||"")+'" inputmode="decimal" style="width:160px;text-align:right"></div><div class="tip">Approved: <b>'+money(appr)+'</b> &middot; Pending: <b>'+money(pend)+'</b> &middot; Current contract: <b>'+money(numv(ci.contract)+appr)+'</b> &middot; With pending: <b>'+money(numv(ci.contract)+appr+pend)+'</b></div></div>'; }
     if(TTAB==="submittals") tools+='<div class="tip" style="margin-bottom:6px">A – No Exception &middot; MCN – Make Corrections Noted &middot; RR – Revise &amp; Resubmit &middot; R – Rejected &middot; SS – Submit Specified</div>';
     h=tools+(C.internal?'<div class="tip" style="margin-bottom:6px">Internal only — not on the owner version.</div>':'')+'<div style="overflow-x:auto"><table class="tt" style="width:max-content;min-width:100%"><tr>'+C.cols.map(function(c){ return '<th>'+esc(c[1])+'</th>'; }).join("")+'<th></th></tr>'+
-      rows.map(function(row,i){ return '<tr class="'+(row.done?'done':'')+'">'+C.cols.map(function(c){ var v=row[c[0]]==null?"":row[c[0]], a=' data-tr="'+i+'" data-tc="'+c[0]+'"';
+      rows.map(function(row,i){ return '<tr class="'+(row.done?'done':'')+'"'+(row.status==="Not required"?' style="opacity:.5" title="Not required"':'')+'>'+C.cols.map(function(c){ var v=row[c[0]]==null?"":row[c[0]], a=' data-tr="'+i+'" data-tc="'+c[0]+'"';
         if(c[2]==="date") return '<td><input type="date"'+a+' value="'+esc(v)+'" style="width:138px"></td>';
         if(c[2]==="bool") return '<td style="width:60px;text-align:center"><input type="checkbox"'+a+(v?' checked':'')+'></td>';
         if(c[2]==="money") return '<td style="width:120px"><input inputmode="decimal"'+a+' value="'+esc(v)+'" style="text-align:right;width:110px" placeholder="$"></td>';
-        if(c[2]==="link") return '<td style="width:70px;white-space:nowrap">'+(v?'<a href="'+esc(v)+'" target="_blank" rel="noopener" title="Open in Datto" style="font-size:18px;text-decoration:none">&#128196;</a> ':'')+'<button class="x" data-tlink="'+i+'" title="'+(v?'Change link':'Paste the Datto link')+'" style="background:#eef2f7;color:#334155">&#128279;</button></td>';
+        if(c[2]==="link"){ var fid=window.vmDatto&&vmDatto.id(row), fnm=row.file&&row.file.name?row.file.name:"Open the file";
+          return '<td style="width:70px;white-space:nowrap">'+(fid?'<button class="x" data-topen="'+fid+'" title="'+esc(fnm)+'" style="background:none;font-size:18px;padding:0 4px">&#128196;</button> ':v?'<a href="'+esc(v)+'" target="_blank" rel="noopener" title="Open link" style="font-size:18px;text-decoration:none">&#128196;</a> ':'')+'<button class="x" data-tlink="'+i+'" title="'+(fid||v?'Change link':'Paste the Datto link')+'" style="background:#eef2f7;color:#334155">&#128279;</button></td>'; }
         if(Array.isArray(c[2])) return '<td><select'+a+' style="min-width:'+(c[2].join("").length>30?130:90)+'px">'+c[2].map(function(o){ return '<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>'; }).join("")+(v&&c[2].indexOf(v)<0?'<option selected>'+esc(v)+'</option>':'')+'</select></td>';
         return '<td><textarea rows="1"'+a+' style="width:'+Math.max(70,Math.round(c[2]*95))+'px">'+esc(v)+'</textarea></td>'; }).join("")+'<td><button class="x" data-tdel="'+i+'" title="Remove">&times;</button></td></tr>'; }).join("")+
       '</table></div><button class="btn btn-g" id="tAdd" style="margin-top:8px">+ Add '+esc(C.one||"row")+'</button>'; }
@@ -269,7 +271,8 @@ function drawTrk(){ if(!TJ) return;
   B.querySelectorAll("[data-tr]").forEach(function(el){ var up=function(){ var row=TJ.d[TTAB][+el.getAttribute("data-tr")], c=el.getAttribute("data-tc"); row[c]=el.type==="checkbox"?el.checked:el.value;
       if(TTAB==="actions"&&c==="done"){ row.doneOn=el.checked?iso(new Date()):""; drawTrk(); } trkSave(); };
     el.addEventListener(el.tagName==="TEXTAREA"||el.type==="text"?"input":"change",up); });
-  B.querySelectorAll("[data-tlink]").forEach(function(b){ b.onclick=function(){ var row=TJ.d[TTAB][+b.getAttribute("data-tlink")], v=prompt("Paste the Datto link to this file (leave blank to remove):",row.link||""); if(v===null) return; row.link=v.trim(); trkSave(); drawTrk(); }; });
+  B.querySelectorAll("[data-tlink]").forEach(function(b){ b.onclick=function(){ var row=TJ.d[TTAB][+b.getAttribute("data-tlink")], cur=row.file&&row.file.id?("fileId="+row.file.id):(row.link||""), v=prompt("Paste the Datto link to this file (leave blank to remove):",cur); if(v===null) return; v=v.trim(); var m=/fileId=(\d+)/i.exec(v); if(m){ row.file={id:+m[1],name:(row.file&&row.file.id==m[1]?row.file.name:"")}; row.link=""; } else { delete row.file; row.link=v; } trkSave(); drawTrk(); }; });
+  B.querySelectorAll("[data-topen]").forEach(function(b){ b.onclick=function(){ vmDatto.open(+b.getAttribute("data-topen"),getToken); }; });
   if(E("coC")) E("coC").onchange=function(){ TJ.d.coInfo.contract=E("coC").value; trkSave(); drawTrk(); };
   if(E("tImp")){ E("tImp").onclick=function(){ E("tImpF").value=""; E("tImpF").click(); }; E("tImpF").onchange=function(){ if(E("tImpF").files[0]) importXL(TTAB,E("tImpF").files[0]); }; }
   if(E("tExp")) E("tExp").onclick=function(){ exportXL(TTAB); };
@@ -412,13 +415,13 @@ function render(){
     H.push('<h3>Work completed</h3>'+(w?'<ul>'+w+'</ul>':'<p>No work activities logged.</p>')); var qn=perDay("Quantities"); if(qn) H.push('<p><b>Quantities installed</b></p><ul>'+qn+'</ul>'); }
   if(on("deliveries")&&logs.length){ var dl=perDay("DeliveriesReceived"), sh=perDay("ShortagesBackorders");
     H.push('<h3>Deliveries &amp; material</h3>'+(dl?'<p><b>Received</b></p><ul>'+dl+'</ul>':'<p>No deliveries logged.</p>')+(sh?'<p><b>Shortages / backorders</b></p><ul>'+sh+'</ul>':'')); }
-  var lk=function(x,txt2){ return x.link?'<a href="'+esc(x.link)+'" style="color:#1d4ed8">'+esc(txt2)+'</a>':esc(txt2); };
+  var lk=function(x,txt2){ return x.link&&!/fileId=/i.test(x.link)?'<a href="'+esc(x.link)+'" style="color:#1d4ed8">'+esc(txt2)+'</a>':esc(txt2); };
   var dt=function(v){ return /^\d{4}-/.test(v||"")?md(v):(v||""); };
   if(on("equipment")&&(T.equipment||[]).length){ var EQ=T.equipment.filter(function(x){return (x.div||"Mechanical")==="Mechanical";}).concat(T.equipment.filter(function(x){return x.div==="Plumbing";}));
     var eqst=function(x){ return x.arrival?"Received "+md(x.arrival):x.released?"Released "+md(x.released):x.hold?"On hold":x.approved?"Approved "+md(x.approved):"Not approved"; };
     H.push('<h3>Equipment'+(EQ.some(function(x){return x.hold;})?' <span style="font-weight:400;font-size:13px;color:#92400e">(amber = holding it up)</span>':'')+'</h3>'+tbl(["Tag","Description","Supplier","Status","Ship date","Waiting on / notes"],EQ.map(function(x){
       var nt=[x.waiting,INT?x.note:""].filter(Boolean).join(" · "); return '<tr><td>'+lk(x,x.tag||"")+'</td>'+td(x.desc)+td(x.vendor)+td(eqst(x))+td(dt(x.ship))+td(nt,x.hold?"amb":"")+'</tr>'; }))); }
-  if(on("submittals")&&(T.submittals||[]).length){ var sb=T.submittals.slice().sort(function(a,b){ return (parseFloat(a.no)||0)-(parseFloat(b.no)||0); });
+  if(on("submittals")&&(T.submittals||[]).filter(function(x){ return INT||x.status!=="Not required"; }).length){ var sb=T.submittals.filter(function(x){ return INT||x.status!=="Not required"; }).sort(function(a,b){ return (parseFloat(a.no)||0)-(parseFloat(b.no)||0); });
     var cur=function(x){ return x.status2||x.status||"Pending"; }, sc={}; sb.forEach(function(x){ var k=cur(x); sc[k]=(sc[k]||0)+1; });
     H.push('<h3>Submittals</h3><p style="font-size:12.5px;color:#6b7280;margin:0 0 4px">'+esc(Object.keys(sc).map(function(k){ return sc[k]+" "+(SUB_LBL[k]||k); }).join(" · "))+'</p>'+tbl(["#","Spec","Description","Submitted","Returned","Status","Ball in court"].concat(INT?["Comments"]:[]),sb.map(function(x){ var st=cur(x), bad=/^(RR|R)$/.test(st)||(st==="Pending"&&x.sent&&(Date.now()-parseISO(x.resub||x.sent))>14*864e5);
       return '<tr><td>'+lk(x,x.no||"")+'</td>'+'<td style="white-space:nowrap">'+esc(x.spec||"")+'</td><td>'+lk(x,x.item||"")+'</td>'+td(md(x.resub||x.sent))+td(md(x.returned2||x.returned))+td(st,bad?"amb":"")+td(x.ball)+(INT?td(x.note):'')+'</tr>'; }))+'<p style="font-size:11.5px;color:#6b7280;margin:2px 0 0">A – No Exception · MCN – Make Corrections Noted · RR – Revise &amp; Resubmit · R – Rejected · SS – Submit Specified. Amber = needs a resubmittal or out more than 14 days.</p>'); }
