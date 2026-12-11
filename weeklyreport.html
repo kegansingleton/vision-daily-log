@@ -10,10 +10,10 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink)}
 header{background:linear-gradient(135deg,var(--vm),var(--vm2));color:#fff;padding:12px 14px;position:sticky;top:0;z-index:50}
-header .row{display:flex;align-items:center;gap:12px;max-width:1000px;margin:0 auto}
+header .row{display:flex;align-items:center;gap:12px;max-width:1300px;margin:0 auto}
 header img{height:36px;width:auto;background:#fff;border-radius:8px;padding:4px 6px}
 header h1{margin:0;font-size:18px}header .who{font-size:12px;opacity:.9;margin-top:2px}
-.wrap{max-width:1000px;margin:0 auto;padding:12px 12px 60px}
+.wrap{max-width:1300px;margin:0 auto;padding:12px 12px 60px}
 .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}
 .card h2{margin:0 0 8px;font-size:15px;color:var(--vm2)}
 .grid{display:grid;grid-template-columns:2fr 1fr auto auto;gap:8px;align-items:end}
@@ -114,7 +114,8 @@ input:focus{outline:none;border-color:var(--vm);background:#fff}
   <div class="acts noprint" id="acts" style="display:none">
     <button class="btn btn-p" id="printBtn">Print / Save PDF</button>
     <button class="btn btn-g" id="copyBtn">Copy for email</button>
-    <span class="tip" style="align-self:center">Click anywhere in the report to edit before sending.</span>
+    <button class="btn btn-g" id="saveBtn">Save to log</button>
+    <span class="tip" style="align-self:center">Click anywhere in the report to edit before sending. Every print or copy is saved to the PM Reports log first, exactly as it went out.</span>
   </div>
   <div id="doc" contenteditable="true" style="display:none"></div>
 </div>
@@ -126,33 +127,103 @@ var SITEURL="https://graph.microsoft.com/v1.0/sites/"+SITE, GRAPH=SITEURL+"/list
 var LOGS="bccd1165-a999-41b4-9cae-394d0766fb4a", LOOK="3c787f11-c841-4fc9-a4c1-d04e11b6cd2c", TC="91c4a3db-97f6-4b52-a855-516d5c414124",
     ACTIONS="25279cba-004d-4b8c-8356-4b32f24d9cc8", JOBTASKS="192b6fd5-5a12-47c1-9d1b-ba4b51e13371", EMP="537b8d9b-e666-43d1-9441-efc2bed48d73";
 var SUPERADMIN=VMR.owners.slice(), NAMED_PM=VMR.pms.slice();
-var TRK="f9d9d198-7f52-4dae-9d48-2882a9ed3e8e";
+var TRK="f9d9d198-7f52-4dae-9d48-2882a9ed3e8e", PMR="c1379f3e-e94f-4d65-8c84-e88291ccfe93";
 /* [key, label, on by default, internal-only] — report order */
 var SECTIONS=[["info","Job info",1,0],["summary","Summary",1,0],["changed","What changed",1,0],["items","Open items",1,1],["manpower","Manpower",1,0],["work","Work completed",1,0],
-  ["deliveries","Deliveries & material",1,0],["equipment","Equipment",1,0],["submittals","Submittals",1,0],["rfis","RFIs",1,0],["quality","Inspections & quality",1,0],["permits","Permits & inspections",1,0],
+  ["deliveries","Deliveries & material",1,0],["equipment","Equipment",1,0],["submittals","Submittals",1,0],["rfis","RFIs",1,0],["cos","Change orders",1,1],["quality","Inspections & quality",1,0],["permits","Permits & inspections",1,0],
   ["safety","Safety",1,0],["issues","Delays, issues & extra work",1,0],["subs","Subcontracts",1,1],["look","Two-week look-ahead",1,0],["buildings","Buildings / scope",0,0],["photos","Photos",1,0],
   ["actions","Portal action items",0,1],["notes","Other notes",1,1]];
 var msalApp=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+"/auth.html")},cache:{cacheLocation:"localStorage"}});
 var account=null, loginEmail="", myName="", LAST=null;
 /* ===== job tracker (one SharePoint item per job in "PM Job Tracker") ===== */
 var SUB_ST=["Not sent","Submitted","Approved","Approved as noted","Revise & resubmit","Rejected"];
+var SUB_ST=["Pending","A","MCN","RR","R","SS","Record copy","Not sent"], SUB_LBL={"A":"A – No Exception","MCN":"MCN – Make Corrections Noted","RR":"RR – Revise & Resubmit","R":"R – Rejected","SS":"SS – Submit Specified"};
+var CO_ST=["Pending","Approved","In progress","Not accepted","Void"];
+/* column: [key, label, width or type]; types: "date","bool","money","link", or an array of choices */
 var TT={
-  actions:{t:"Open items",internal:1,cols:[["item","Item",3],["waiting","Waiting on",2],["since","Since","date"],["done","Done","bool"]]},
-  submittals:{t:"Submittals",cols:[["no","#",0.5],["spec","Spec",0.8],["item","Item",2.4],["sent","Sent","date"],["status","Status",SUB_ST],["returned","Returned","date"],["note","Notes",1.6]]},
-  equipment:{t:"Equipment",cols:[["tag","Tag",1.4],["vendor","Vendor",1],["status","Status",1.2],["ship","Ship date",0.9],["waiting","Waiting on",1.8],["hold","Holding it up","bool"]]},
-  rfis:{t:"RFIs",cols:[["no","RFI #",0.5],["subject","Subject",2.6],["sent","Sent","date"],["status","Status",["Open","Answered","Closed"]],["answered","Answered","date"],["cost","Cost impact",["","No","Yes","TBD"]]]},
-  subs:{t:"Subcontracts",internal:1,cols:[["sub","Sub",1.8],["no","Contract #",1],["status","Status",2],["need","Still need",1.6]]},
-  permits:{t:"Permits & inspections",cols:[["permit","Permit / inspection",1.6],["no","Number",1.2],["status","Status",2.6]]},
-  buildings:{t:"Buildings / scope",cols:[["bldg","Bldg",0.5],["name","Name",1.2],["scope","Use / mechanical scope",4]]}
+  actions:{one:"open item",t:"Open items",internal:1,cols:[["item","Item",3],["waiting","Waiting on",2],["since","Since","date"],["done","Done","bool"]]},
+  submittals:{one:"submittal",t:"Submittal log",cols:[["no","Subm #",0.5],["spec","Spec section",0.8],["item","Description",2.4],["tag","Tag",0.8],["vendor","Vendor",1],["sent","Submitted","date"],["returned","Rec'd","date"],["status","Status",SUB_ST],["resub","Re-submitted","date"],["returned2","Rec'd","date"],["status2","Status",[""].concat(SUB_ST)],["ball","Ball in court",["","Vision","GC","Engineer","Vendor"]],["note","Comments",1.8],["link","File","link"]]},
+  equipment:{one:"equipment",t:"Equipment register",cols:[["div","Div",["Mechanical","Plumbing"]],["spec","Spec",0.7],["tag","Tag ID",1],["desc","Description / serves",1.8],["loc","Location",1],["vendor","Supplier",1],["lead","Lead time",0.7],["approved","Approved","date"],["released","Released","date"],["ship","Ship date",0.9],["arrival","Arrival","date"],["osOrd","Owner stock ordered",0.8],["osRec","Owner stock rec'd",0.8],["waiting","Waiting on",1.4],["hold","Holding it up","bool"],["note","Notes",1.6],["link","File","link"]]},
+  rfis:{one:"RFI",t:"RFI log",cols:[["no","VM RFI #",0.5],["gc","GC #",0.5],["subject","Subject",2.4],["sent","Sent","date"],["recd","Answered","date"],["by","Answered by",1],["answer","Answer summary",2],["cost","Cost impact",["","No","Yes","TBD"]],["status","Status",["Open","Answered","Closed"]],["link","File","link"]]},
+  cos:{one:"change order",t:"Change orders",internal:1,cols:[["no","COR #",0.6],["desc","Description",2.4],["amount","Amount","money"],["status","Status",CO_ST],["sent","Submitted","date"],["approved","Approved","date"],["sco","SCO #",0.6],["note","Comments",1.6],["link","File","link"]]},
+  subs:{one:"subcontract",t:"Subcontracts",internal:1,cols:[["sub","Sub",1.8],["no","Contract #",1],["status","Status",2],["need","Still need",1.6]]},
+  permits:{one:"permit / inspection",t:"Permits & inspections",cols:[["permit","Permit / inspection",1.6],["no","Number",1.2],["status","Status",2.6]]},
+  buildings:{one:"building",t:"Buildings / scope",cols:[["bldg","Bldg",0.5],["name","Name",1.2],["scope","Use / mechanical scope",4]]}
 };
-var TTABS=[["info","Job info"],["changed","Updates"],["actions"],["submittals"],["equipment"],["rfis"],["subs"],["permits"],["buildings"],["notes","Other notes"]];
+var TTABS=[["info","Job info"],["changed","Updates"],["actions"],["submittals"],["equipment"],["rfis"],["cos"],["subs"],["permits"],["buildings"],["notes","Other notes"]];
+/* older tracker rows (before the full logs) → new field names */
+function normTrk(d){ (d.equipment||[]).forEach(function(x){ if(!x.div) x.div="Mechanical"; if(x.status&&!x.note){ x.note=x.status; } delete x.status; });
+  (d.submittals||[]).forEach(function(x){ if(x.status==="Not sent") x.status="Not sent"; else if(x.status==="Submitted") x.status="Pending"; else if(x.status==="Approved") x.status="A"; else if(x.status==="Approved as noted") x.status="MCN"; else if(x.status==="Revise & resubmit") x.status="RR"; else if(x.status==="Rejected") x.status="R"; });
+  (d.rfis||[]).forEach(function(x){ if(x.answered&&!x.recd){ x.recd=x.answered; delete x.answered; } });
+  if(!d.cos) d.cos=[]; if(!d.coInfo) d.coInfo={contract:""}; return d; }
+/* ===== Excel in / out (your H-drive log layouts) ===== */
+var XL_IMPORT={submittals:1,equipment:1,rfis:1,cos:1}, XL_EXPORT={submittals:1,equipment:1,rfis:1,cos:1,actions:1};
+function loadXLSX(){ if(window.XLSX) return Promise.resolve(); return new Promise(function(ok,bad){ var sc=document.createElement("script"); sc.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; sc.onload=ok; sc.onerror=function(){ bad(new Error("couldn't load the Excel helper")); }; document.head.appendChild(sc); }); }
+function xd(v){ if(v instanceof Date&&!isNaN(v)) return v.getFullYear()+"-"+pad(v.getMonth()+1)+"-"+pad(v.getDate()); return ""; }
+function xs(v){ if(v==null) return ""; if(v instanceof Date) return xd(v); return String(v).trim(); }
+function hdrRow(rows,need){ for(var i=0;i<Math.min(rows.length,40);i++){ var t=(rows[i]||[]).map(function(c){ return xs(c).toLowerCase(); }); if(need.every(function(n){ return t.some(function(c){ return c.indexOf(n)>-1; }); })) return i; } return -1; }
+function colMap(hrow,spec){ var m={}, used={}; (hrow||[]).forEach(function(c,ci){ var t=xs(c).toLowerCase().replace(/\s+/g," "); if(!t) return;
+    for(var k=0;k<spec.length;k++){ var key=spec[k][0], pats=spec[k][1]; if(m[key]!=null&&!spec[k][2]) continue; if(pats.some(function(p2){ return p2 instanceof RegExp?p2.test(t):t.indexOf(p2)>-1; })){ if(m[key]==null){ m[key]=ci; break; } else if(spec[k][2]&&m[spec[k][2]]==null){ m[spec[k][2]]=ci; break; } } } }); return m; }
+function subSt(v){ var t=xs(v), u=t.toUpperCase(); if(!t) return ""; if(/^A\b|APPROVED|NO EXCEPTION/.test(u)&&!/AS NOTED/.test(u)) return "A"; if(/MCN|CORRECTIONS|AS NOTED/.test(u)) return "MCN"; if(/RR|REVISE/.test(u)) return "RR"; if(/^R$|REJECT/.test(u)) return "R"; if(/^SS|SUBMIT SPEC/.test(u)) return "SS"; if(/PEND/.test(u)) return "Pending"; return t; }
+function parseWB(kind,wb){ var out=[], extra={};
+  var sheets=wb.SheetNames.map(function(n){ return {n:n,rows:XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null})}; });
+  if(kind==="equipment"){ sheets.filter(function(x){ return /equip/i.test(x.n); }).forEach(function(x){ var hi=hdrRow(x.rows,["tag"]); if(hi<0) return;
+      var m=colMap(x.rows[hi],[["spec",["spec"]],["tag",["tag"]],["desc",["description","serves"]],["loc",["location"]],["vendor",["supplier","vendor"]],["lead",["lead"]],["approved",["approved"]],["released",["released"]],["ship",["ship"]],["arrival",["arrival","received date","rec'd date"]],["osOrd",["owner stock - ordered","owner stock ordered"]],["osRec",[/owner stock.*rec/,/^owner stock$/]],["note",["note"]]]);
+      for(var i=hi+1;i<x.rows.length;i++){ var R=x.rows[i]||[], g=function(k){ return m[k]==null?null:R[m[k]]; }, tag=xs(g("tag")), desc=xs(g("desc"));
+        if(!tag&&!desc) continue; if(/^division\b/i.test(desc)||/^division\b/i.test(tag)||/^sources?:/i.test(desc)) continue;
+        var rel=g("released"), relS=rel instanceof Date?xd(rel):xs(rel);
+        out.push({div:/plumb/i.test(x.n)?"Plumbing":"Mechanical",spec:xs(g("spec")),tag:tag,desc:desc,loc:xs(g("loc")),vendor:xs(g("vendor")),lead:xs(g("lead")),approved:xd(g("approved"))||"",released:/^\d{4}-/.test(relS)?relS:"",ship:xs(g("ship")),arrival:xd(g("arrival")),osOrd:xs(g("osOrd")),osRec:xs(g("osRec")),note:[xs(g("note")),(relS&&!/^\d{4}-/.test(relS))?"Release: "+relS:""].filter(Boolean).join(" · "),hold:/hold/i.test(relS)}); } }); }
+  if(kind==="submittals"){ var sh=sheets.filter(function(x){ return /subm/i.test(x.n); })[0]; if(sh){ var hi=hdrRow(sh.rows,["date submitted"]); if(hi<0) hi=hdrRow(sh.rows,["submitted"]);
+      if(hi>=0){ var m=colMap(sh.rows[hi],[["no",[/subm\s*#|^#$|^no\.?$/]],["spec",["spec"]],["item",["description"]],["tag",[/^tag/]],["vendor",["vendor","supplier"]],["sent",["date submitted"]],["returned",["rec'd","recd","received"],"returned2"],["status",["status"],"status2"],["resub",["re-submitted","resubmitted"]],["ball",["ball in court"]],["note",["comment"]]]);
+        var sec="", n=0; for(var i=hi+1;i<sh.rows.length;i++){ var R=sh.rows[i]||[], g=function(k){ return m[k]==null?null:R[m[k]]; };
+          var a0=xs(R[0]); if(a0&&/^\d{2}\s?\d{4}/.test(a0)&&m.spec==null) sec=a0;
+          var sent=xd(g("sent")), st=subSt(g("status")), desc=xs(g("item"))||xs(R[2]);
+          if(!sent&&!st&&!xd(g("returned"))) continue; if(!desc&&!xs(g("tag"))) continue; n++;
+          out.push({no:xs(g("no"))||String(n),spec:xs(g("spec"))||sec,item:desc,tag:xs(g("tag")),vendor:xs(g("vendor")),sent:sent,returned:xd(g("returned")),status:st||"Pending",resub:xd(g("resub")),returned2:xd(g("returned2")),status2:subSt(g("status2")),ball:xs(g("ball")),note:xs(g("note")).replace(/^none$/i,"")}); } } } }
+  if(kind==="rfis"){ var sh2=sheets.filter(function(x){ return hdrRow(x.rows,["rfi"])>-1; })[0]; if(sh2){ var hi2=hdrRow(sh2.rows,["rfi"]);
+      var m2=colMap(sh2.rows[hi2],[["gc",["gc"]],["subject",["subject","description"]],["no",[/rfi\s*#|^rfi$/]],["sent",["sent"]],["recd",["date received","recd","rec'd","answered on"]],["copy",["copy","field"]],["by",["answered by"]],["answer",["answer summary","answer"]],["cost",["cost"]],["status",["status"]]]);
+      for(var i2=hi2+1;i2<sh2.rows.length;i2++){ var R2=sh2.rows[i2]||[], g2=function(k){ return m2[k]==null?null:R2[m2[k]]; }; var sub=xs(g2("subject")); if(!sub) continue;
+        var ans=xd(g2("recd")); out.push({no:xs(g2("no")),gc:xs(g2("gc")),subject:sub,sent:xd(g2("sent")),recd:ans,by:xs(g2("by")),answer:xs(g2("answer")),cost:xs(g2("cost")),status:xs(g2("status"))||(ans?"Answered":"Open")}); } } }
+  if(kind==="cos"){ sheets.slice(0,1).forEach(function(x){ x.rows.forEach(function(R){ (R||[]).forEach(function(c,ci){ if(/original contract/i.test(xs(c))){ for(var k=ci+1;k<R.length;k++){ if(typeof R[k]==="number"){ extra.contract=String(R[k]); break; } } } }); });
+      var hi3=hdrRow(x.rows,["description","amount"]); if(hi3<0) return;
+      var m3=colMap(x.rows[hi3],[["no",["cor","cop","#"]],["desc",["description"]],["amount",["amount"]],["ap",["approved / pending","approved/pending","status"]],["note",["comment"]],["sco",["sco"]]]);
+      for(var i3=hi3+1;i3<x.rows.length;i3++){ var R3=x.rows[i3]||[], g3=function(k){ return m3[k]==null?null:R3[m3[k]]; }; var d3=xs(g3("desc")), no3=xs(g3("no"));
+        if(/^total|current contract|contract amount/i.test(d3)) continue; var amt=g3("amount"), ap=g3("ap"), note3=xs(g3("note"));
+        if(!d3&&!(typeof amt==="number")&&!(typeof ap==="number")) continue;
+        var st3=/not accepted|rejected/i.test(note3+" "+xs(ap))?"Not accepted":/void/i.test(note3+" "+xs(ap))?"Void":typeof amt==="number"&&amt?"Approved":typeof ap==="number"&&ap?"Pending":/approved/i.test(xs(ap))?"Approved":"Pending";
+        out.push({no:no3,desc:d3,amount:typeof amt==="number"&&amt?String(amt):typeof ap==="number"?String(ap):"",status:st3,sco:xs(g3("sco")),note:note3}); } }); }
+  return {rows:out,extra:extra}; }
+async function importXL(kind,file){ try{ await loadXLSX(); var wb=XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:true}); var res=parseWB(kind,wb);
+    if(!res.rows.length){ alert("Couldn't find any "+TT[kind].t.toLowerCase()+" rows in "+file.name+". It may be laid out differently from the standard log — tell Kegan which file."); return; }
+    var cur=TJ.d[kind]||[], how=cur.length?prompt("Found "+res.rows.length+" rows in "+file.name+".\n\nThis job already has "+cur.length+" "+TT[kind].t.toLowerCase()+" rows.\nType REPLACE to replace them, or ADD to add these after them:","REPLACE"):"REPLACE";
+    if(!how) return; how=how.trim().toUpperCase(); if(how!=="REPLACE"&&how!=="ADD"){ alert("Nothing changed."); return; }
+    TJ.d[kind]=how==="ADD"?cur.concat(res.rows):res.rows; if(kind==="cos"&&res.extra.contract&&!numv(TJ.d.coInfo.contract)) TJ.d.coInfo.contract=res.extra.contract;
+    TJ.d.changed=TJ.d.changed||[]; TJ.d.changed.push({d:iso(new Date()),t:"Imported "+res.rows.length+" "+TT[kind].t.toLowerCase()+" rows from "+file.name,internal:true,by:myName});
+    trkSave(); drawTrk(); } catch(e){ alert("Couldn't read that file ("+e.message+")."); } }
+function dmy(v){ return v&&/^\d{4}-/.test(v)?(+v.slice(5,7))+"/"+(+v.slice(8,10))+"/"+v.slice(2,4):(v||""); }
+async function exportXL(kind){ try{ await loadXLSX(); var d=TJ.d, jn=TJ.jn, nm=(E("job").value.slice(jobNo(E("job").value).length).trim()||""), stamp=(function(n){ return pad(n.getMonth()+1)+"-"+pad(n.getDate())+"-"+String(n.getFullYear()).slice(2); })(new Date());
+    var wb=XLSX.utils.book_new(), add=function(name,title,head,rows,widths){ var ws=XLSX.utils.aoa_to_sheet([[title],[],head].concat(rows)); ws["!cols"]=widths.map(function(w){ return {wch:w}; }); XLSX.utils.book_append_sheet(wb,ws,name); }, fname;
+    if(kind==="equipment"||kind==="submittals"){
+      ["Mechanical","Plumbing"].forEach(function(dv){ add(dv+" Equipment","JOB #"+jn+" / "+nm.toUpperCase()+" - "+dv.toUpperCase()+" EQUIPMENT LOG",["Spec Section","Tag ID","Description / Serves","Location","Supplier","Lead Time","Approved","Released","Ship Date","Arrival Date","Owner Stock - Ordered","Owner Stock - Rec'd","Notes"],
+        (d.equipment||[]).filter(function(x){ return (x.div||"Mechanical")===dv; }).map(function(x){ return [x.spec,x.tag,x.desc,x.loc,x.vendor,x.lead,dmy(x.approved),x.released?dmy(x.released):(x.hold?"HOLD":""),dmy(x.ship),dmy(x.arrival),x.osOrd,x.osRec,[x.note,x.waiting?"Waiting on: "+x.waiting:""].filter(Boolean).join(" · ")]; }),[10,16,36,18,18,12,11,11,11,11,12,12,50]); });
+      add("Submittal Log","JOB #"+jn+" / "+nm.toUpperCase()+" - SUBMITTAL LOG",["Subm #","Spec Section","Description","Tag","Vendor","Date Submitted","Date Rec'd","Status","Date Re-submitted","Date Rec'd","Status","Ball In Court","Comments"],
+        (d.submittals||[]).map(function(x){ return [x.no,x.spec,x.item,x.tag,x.vendor,dmy(x.sent),dmy(x.returned),x.status,dmy(x.resub),dmy(x.returned2),x.status2,x.ball,x.note]; }),[8,12,40,12,16,12,11,9,13,11,9,12,50]);
+      fname=jn+" - "+nm+" - Eqpt-Subm Log - "+stamp+".xlsx"; }
+    else if(kind==="rfis"){ add("RFI","RFI LOG — "+jn+" "+nm,["GC #","Description","RFI#","Date Sent","Date Answered","Answered By","Answer Summary","Cost Impact","Status"],(d.rfis||[]).map(function(x){ return [x.gc,x.subject,x.no,dmy(x.sent),dmy(x.recd),x.by,x.answer,x.cost,x.status]; }),[8,44,7,11,13,18,50,11,10]); fname=jn+" - "+nm+" - RFI Log - "+stamp+".xlsx"; }
+    else if(kind==="cos"){ var appr=0,pend=0; (d.cos||[]).forEach(function(x){ if(x.status==="Approved") appr+=numv(x.amount); else if(/Pending|In progress/.test(x.status)) pend+=numv(x.amount); });
+      add("CO Log","CHANGE ORDER LOG — "+jn+" "+nm,["Vision COR","Description","Amount","Status","Submitted","Approved","SCO#","Comments"],(d.cos||[]).map(function(x){ return [x.no,x.desc,numv(x.amount)||"",x.status,dmy(x.sent),dmy(x.approved),x.sco,x.note]; })
+        .concat([[],["","ORIGINAL CONTRACT AMOUNT:",numv(d.coInfo.contract)],["","TOTAL APPROVED:",appr],["","TOTAL PENDING:",pend],["","CURRENT CONTRACT AMOUNT:",numv(d.coInfo.contract)+appr],["","CONTRACT AMOUNT WITH PENDING CORS:",numv(d.coInfo.contract)+appr+pend]]),[11,44,14,12,11,11,8,40]); fname=jn+" - "+nm+" - C.O. LOG - "+stamp+".xlsx"; }
+    else { add("Open Items","OPEN ITEMS — "+jn+" "+nm,["Item","Waiting on","Since","Done"],(d.actions||[]).map(function(x){ return [x.item,x.waiting,dmy(x.since),x.done?"Done "+dmy(x.doneOn):""]; }),[60,40,10,14]); fname=jn+" - Open Items - "+stamp+".xlsx"; }
+    XLSX.writeFile(wb,fname.replace(/[\\/:*?"<>|]/g,"-")); } catch(e){ alert("Couldn't build the Excel file ("+e.message+")."); } }
+function money(v){ var n=parseFloat(String(v==null?"":v).replace(/[$,\s]/g,"")); return isNaN(n)?"":(n<0?"-":"")+"$"+Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function numv(v){ var n=parseFloat(String(v==null?"":v).replace(/[$,\s]/g,"")); return isNaN(n)?0:n; }
 var TJ=null, TID=null, TTAB="changed", tTimer=null;
-function blankTrk(){ var o={info:{owner:"",gc:"",engineer:"",site:"",pm:myName},changed:[],notes:""}; Object.keys(TT).forEach(function(k){ o[k]=[]; }); return o; }
+function blankTrk(){ var o={info:{owner:"",gc:"",engineer:"",site:"",pm:myName},changed:[],notes:"",coInfo:{contract:""}}; Object.keys(TT).forEach(function(k){ o[k]=[]; }); return o; }
 async function loadTrk(jn){ TJ=null; TID=null; E("trk").style.display="block"; E("trkJob").textContent=jn; E("tbody").innerHTML='<p class="tip">Loading…</p>'; E("tsave").textContent="";
   try{ var rows=await pullAll(itemsUrl(TRK,"Title,JobNo,Data,EditedBy,EditedAt")+"&$filter=fields/JobNo eq '"+jn.replace(/'/g,"''")+"'",{Prefer:"HonorNonIndexedQueriesWarningMayFailRandomly"});
     rows=rows.filter(function(x){ return String(x.JobNo||"").trim()===jn; });
     var t=blankTrk(); if(rows[0]){ TID=rows[0]._id; try{ var d=JSON.parse(rows[0].Data||"{}"); Object.keys(d).forEach(function(k){ t[k]=d[k]; }); }catch(e){} E("tsave").textContent=rows[0].EditedBy?"Last saved by "+rows[0].EditedBy+" "+new Date(rows[0].EditedAt).toLocaleString():""; }
-    TJ={jn:jn,d:t}; drawTrk(); }
+    TJ={jn:jn,d:normTrk(t)}; drawTrk(); }
   catch(e){ E("tbody").innerHTML='<p class="msg err" style="display:block">Couldn\'t load the tracker ('+esc(e.message)+').</p>'; } }
 function trkSave(){ clearTimeout(tTimer); E("tsave").textContent="Saving…"; tTimer=setTimeout(async function(){ if(!TJ) return;
   var f={Title:TJ.jn,JobNo:TJ.jn,Data:JSON.stringify(TJ.d),EditedBy:myName||loginEmail,EditedAt:new Date().toISOString()};
@@ -175,13 +246,19 @@ function drawTrk(){ if(!TJ) return;
       return '<div class="upd"><div class="h">'+esc(dname(u.d))+(u.internal?' <span style="color:#b91c1c">· internal</span>':'')+' · '+esc(u.by||"")+'<button class="x btn" data-udel="'+i+'" style="padding:2px 9px;background:#fde8e8;color:#b91c1c">&times;</button></div><textarea data-uedit="'+i+'" style="width:100%;min-height:40px;margin-top:4px;padding:7px;font-family:inherit;font-size:14px;border:1px solid #e5e7eb;border-radius:7px">'+esc(u.t)+'</textarea></div>'; }).join(""); }
   else if(TTAB==="notes"){ h='<textarea id="tNotes" style="width:100%;min-height:140px;padding:10px;font-size:15px;font-family:inherit;border:1.5px solid #9ca3af;border-radius:9px" placeholder="Anything else worth keeping in front of the team — one item per line">'+esc(d.notes||"")+'</textarea><div class="tip">Internal only.</div>'; }
   else { var C=TT[TTAB], rows=d[TTAB]||(d[TTAB]=[]);
-    h=(C.internal?'<div class="tip" style="margin-bottom:6px">Internal only — not on the owner version.</div>':'')+'<div style="overflow-x:auto"><table class="tt"><tr>'+C.cols.map(function(c){ return '<th>'+esc(c[1])+'</th>'; }).join("")+'<th></th></tr>'+
+    var tools='<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px">'+(XL_IMPORT[TTAB]?'<button class="btn btn-g" id="tImp" style="padding:7px 12px;font-size:13px">&#11014; Import from Excel</button><input type="file" id="tImpF" accept=".xlsx,.xls,.xlsm" style="display:none">':'')+(XL_EXPORT[TTAB]?'<button class="btn btn-g" id="tExp" style="padding:7px 12px;font-size:13px">&#11015; Download Excel</button>':'')+'</div>';
+    if(TTAB==="cos"){ var appr=0,pend=0,ci=d.coInfo||(d.coInfo={contract:""}); rows.forEach(function(x){ if(x.status==="Approved") appr+=numv(x.amount); else if(x.status==="Pending"||x.status==="In progress") pend+=numv(x.amount); });
+      tools+='<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:end;margin-bottom:8px"><div><label>Original contract</label><input id="coC" value="'+esc(ci.contract||"")+'" inputmode="decimal" style="width:160px;text-align:right"></div><div class="tip">Approved: <b>'+money(appr)+'</b> &middot; Pending: <b>'+money(pend)+'</b> &middot; Current contract: <b>'+money(numv(ci.contract)+appr)+'</b> &middot; With pending: <b>'+money(numv(ci.contract)+appr+pend)+'</b></div></div>'; }
+    if(TTAB==="submittals") tools+='<div class="tip" style="margin-bottom:6px">A – No Exception &middot; MCN – Make Corrections Noted &middot; RR – Revise &amp; Resubmit &middot; R – Rejected &middot; SS – Submit Specified</div>';
+    h=tools+(C.internal?'<div class="tip" style="margin-bottom:6px">Internal only — not on the owner version.</div>':'')+'<div style="overflow-x:auto"><table class="tt" style="width:max-content;min-width:100%"><tr>'+C.cols.map(function(c){ return '<th>'+esc(c[1])+'</th>'; }).join("")+'<th></th></tr>'+
       rows.map(function(row,i){ return '<tr class="'+(row.done?'done':'')+'">'+C.cols.map(function(c){ var v=row[c[0]]==null?"":row[c[0]], a=' data-tr="'+i+'" data-tc="'+c[0]+'"';
-        if(c[2]==="date") return '<td style="width:140px"><input type="date"'+a+' value="'+esc(v)+'"></td>';
+        if(c[2]==="date") return '<td><input type="date"'+a+' value="'+esc(v)+'" style="width:138px"></td>';
         if(c[2]==="bool") return '<td style="width:60px;text-align:center"><input type="checkbox"'+a+(v?' checked':'')+'></td>';
-        if(Array.isArray(c[2])) return '<td style="width:150px"><select'+a+'>'+c[2].map(function(o){ return '<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>'; }).join("")+(v&&c[2].indexOf(v)<0?'<option selected>'+esc(v)+'</option>':'')+'</select></td>';
-        return '<td style="min-width:'+Math.round(c[2]*70)+'px"><textarea rows="1"'+a+'>'+esc(v)+'</textarea></td>'; }).join("")+'<td><button class="x" data-tdel="'+i+'" title="Remove">&times;</button></td></tr>'; }).join("")+
-      '</table></div><button class="btn btn-g" id="tAdd" style="margin-top:8px">+ Add '+esc(C.t.toLowerCase().replace(/s$/,"").replace(/ie$/,"y"))+'</button>'; }
+        if(c[2]==="money") return '<td style="width:120px"><input inputmode="decimal"'+a+' value="'+esc(v)+'" style="text-align:right;width:110px" placeholder="$"></td>';
+        if(c[2]==="link") return '<td style="width:70px;white-space:nowrap">'+(v?'<a href="'+esc(v)+'" target="_blank" rel="noopener" title="Open in Datto" style="font-size:18px;text-decoration:none">&#128196;</a> ':'')+'<button class="x" data-tlink="'+i+'" title="'+(v?'Change link':'Paste the Datto link')+'" style="background:#eef2f7;color:#334155">&#128279;</button></td>';
+        if(Array.isArray(c[2])) return '<td><select'+a+' style="min-width:'+(c[2].join("").length>30?130:90)+'px">'+c[2].map(function(o){ return '<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>'; }).join("")+(v&&c[2].indexOf(v)<0?'<option selected>'+esc(v)+'</option>':'')+'</select></td>';
+        return '<td><textarea rows="1"'+a+' style="width:'+Math.max(70,Math.round(c[2]*95))+'px">'+esc(v)+'</textarea></td>'; }).join("")+'<td><button class="x" data-tdel="'+i+'" title="Remove">&times;</button></td></tr>'; }).join("")+
+      '</table></div><button class="btn btn-g" id="tAdd" style="margin-top:8px">+ Add '+esc(C.one||"row")+'</button>'; }
   E("tbody").innerHTML=h;
   var B=E("tbody");
   B.querySelectorAll("[data-info]").forEach(function(el){ el.oninput=function(){ TJ.d.info[el.getAttribute("data-info")]=el.value; trkSave(); }; });
@@ -192,6 +269,10 @@ function drawTrk(){ if(!TJ) return;
   B.querySelectorAll("[data-tr]").forEach(function(el){ var up=function(){ var row=TJ.d[TTAB][+el.getAttribute("data-tr")], c=el.getAttribute("data-tc"); row[c]=el.type==="checkbox"?el.checked:el.value;
       if(TTAB==="actions"&&c==="done"){ row.doneOn=el.checked?iso(new Date()):""; drawTrk(); } trkSave(); };
     el.addEventListener(el.tagName==="TEXTAREA"||el.type==="text"?"input":"change",up); });
+  B.querySelectorAll("[data-tlink]").forEach(function(b){ b.onclick=function(){ var row=TJ.d[TTAB][+b.getAttribute("data-tlink")], v=prompt("Paste the Datto link to this file (leave blank to remove):",row.link||""); if(v===null) return; row.link=v.trim(); trkSave(); drawTrk(); }; });
+  if(E("coC")) E("coC").onchange=function(){ TJ.d.coInfo.contract=E("coC").value; trkSave(); drawTrk(); };
+  if(E("tImp")){ E("tImp").onclick=function(){ E("tImpF").value=""; E("tImpF").click(); }; E("tImpF").onchange=function(){ if(E("tImpF").files[0]) importXL(TTAB,E("tImpF").files[0]); }; }
+  if(E("tExp")) E("tExp").onclick=function(){ exportXL(TTAB); };
   B.querySelectorAll("[data-tdel]").forEach(function(b){ b.onclick=function(){ if(!confirm("Remove this row?")) return; TJ.d[TTAB].splice(+b.getAttribute("data-tdel"),1); trkSave(); drawTrk(); }; });
   if(E("tAdd")) E("tAdd").onclick=function(){ var row={}; if(TTAB==="actions") row.since=iso(new Date()); if(TTAB==="submittals"){ row.status="Not sent"; var n=TJ.d.submittals.reduce(function(m,x){ return Math.max(m,parseInt(x.no,10)||0); },0); row.no=String(n+1); } if(TTAB==="rfis"){ row.status="Open"; var n2=TJ.d.rfis.reduce(function(m,x){ return Math.max(m,parseInt(x.no,10)||0); },0); row.no=String(n2+1); }
     TJ.d[TTAB].push(row); trkSave(); drawTrk(); var t=E("tbody").querySelectorAll("tr"); t=t[t.length-1]; if(t){ var f=t.querySelector("textarea,input"); if(f) f.focus(); } }; }
@@ -243,8 +324,9 @@ async function start(a){
   var lastJ=""; var jobChg=function(){ var jn=jobNo(E("job").value); if(jn&&jn!==lastJ&&/\d/.test(jn)&&E("job").value.trim().length>=jn.length){ lastJ=jn; LAST=null; E("doc").style.display="none"; E("acts").style.display="none"; loadTrk(jn); } };
   E("job").addEventListener("change",jobChg); E("job").addEventListener("blur",jobChg); if(E("job").value) setTimeout(jobChg,0);
   E("buildBtn").onclick=build;
-  E("printBtn").onclick=function(){ window.print(); };
-  E("copyBtn").onclick=copyDoc;
+  E("printBtn").onclick=async function(){ if(await snapshot("Printed")) window.print(); };
+  E("copyBtn").onclick=async function(){ if(await snapshot("Copied for email")) copyDoc(); };
+  E("saveBtn").onclick=function(){ snapshot("Saved"); };
   E("secs").querySelectorAll("input").forEach(function(c){ c.onchange=function(){ if(LAST) render(); }; });
   pullAll(itemsUrl(JOBTASKS,"JobNo,JobName,Active")).then(function(rows){ var seen={},arr=[]; rows.forEach(function(f){ if((f.Active||"Yes")==="No") return; var jn=(f.JobNo||"").trim(); if(!jn||seen[jn]) return; seen[jn]=1; arr.push(jn+" "+(f.JobName||"").trim()); });
     arr.sort(function(x,y){return x.slice(x.indexOf(" ")+1).toLowerCase().localeCompare(y.slice(y.indexOf(" ")+1).toLowerCase());}); E("joblist").innerHTML=arr.map(function(s){return '<option value="'+esc(s)+'">';}).join(""); }).catch(function(){});
@@ -330,12 +412,20 @@ function render(){
     H.push('<h3>Work completed</h3>'+(w?'<ul>'+w+'</ul>':'<p>No work activities logged.</p>')); var qn=perDay("Quantities"); if(qn) H.push('<p><b>Quantities installed</b></p><ul>'+qn+'</ul>'); }
   if(on("deliveries")&&logs.length){ var dl=perDay("DeliveriesReceived"), sh=perDay("ShortagesBackorders");
     H.push('<h3>Deliveries &amp; material</h3>'+(dl?'<p><b>Received</b></p><ul>'+dl+'</ul>':'<p>No deliveries logged.</p>')+(sh?'<p><b>Shortages / backorders</b></p><ul>'+sh+'</ul>':'')); }
-  if(on("equipment")&&(T.equipment||[]).length) H.push('<h3>Equipment'+(T.equipment.some(function(x){return x.hold;})?' <span style="font-weight:400;font-size:13px;color:#92400e">(amber = holding it up)</span>':'')+'</h3>'+tbl(["Tag","Vendor","Status","Ship date","Waiting on"],T.equipment.map(function(x){ return '<tr>'+td(x.tag)+td(x.vendor)+td(x.status)+td(x.ship&&/^\d{4}-/.test(x.ship)?md(x.ship):x.ship)+td(x.waiting,x.hold?"amb":"")+'</tr>'; })));
+  var lk=function(x,txt2){ return x.link?'<a href="'+esc(x.link)+'" style="color:#1d4ed8">'+esc(txt2)+'</a>':esc(txt2); };
+  var dt=function(v){ return /^\d{4}-/.test(v||"")?md(v):(v||""); };
+  if(on("equipment")&&(T.equipment||[]).length){ var EQ=T.equipment.filter(function(x){return (x.div||"Mechanical")==="Mechanical";}).concat(T.equipment.filter(function(x){return x.div==="Plumbing";}));
+    var eqst=function(x){ return x.arrival?"Received "+md(x.arrival):x.released?"Released "+md(x.released):x.hold?"On hold":x.approved?"Approved "+md(x.approved):"Not approved"; };
+    H.push('<h3>Equipment'+(EQ.some(function(x){return x.hold;})?' <span style="font-weight:400;font-size:13px;color:#92400e">(amber = holding it up)</span>':'')+'</h3>'+tbl(["Tag","Description","Supplier","Status","Ship date","Waiting on / notes"],EQ.map(function(x){
+      var nt=[x.waiting,INT?x.note:""].filter(Boolean).join(" · "); return '<tr><td>'+lk(x,x.tag||"")+'</td>'+td(x.desc)+td(x.vendor)+td(eqst(x))+td(dt(x.ship))+td(nt,x.hold?"amb":"")+'</tr>'; }))); }
   if(on("submittals")&&(T.submittals||[]).length){ var sb=T.submittals.slice().sort(function(a,b){ return (parseFloat(a.no)||0)-(parseFloat(b.no)||0); });
-    var sc={}; sb.forEach(function(x){ sc[x.status||"Not sent"]=(sc[x.status||"Not sent"]||0)+1; });
-    H.push('<h3>Submittals</h3><p style="font-size:12.5px;color:#6b7280;margin:0 0 4px">'+esc(Object.keys(sc).map(function(k){ return sc[k]+" "+k.toLowerCase(); }).join(" · "))+'</p>'+tbl(["#","Spec","Item","Sent","Status","Returned"].concat(INT?["Notes"]:[]),sb.map(function(x){ var st=x.status||"Not sent", bad=/revise|reject/i.test(st);
-      return '<tr>'+td(x.no)+td(x.spec)+td(x.item)+td(md(x.sent))+td(st,bad?"amb":"")+td(md(x.returned))+(INT?td(x.note):'')+'</tr>'; }))); }
-  if(on("rfis")&&(T.rfis||[]).length) H.push('<h3>RFIs</h3>'+tbl(["RFI #","Subject","Sent","Status","Answered","Cost impact"],T.rfis.map(function(x){ return '<tr>'+td(x.no)+td(x.subject)+td(md(x.sent))+td(x.status,x.status==="Open"?"amb":"")+td(md(x.answered))+td(x.cost)+'</tr>'; })));
+    var cur=function(x){ return x.status2||x.status||"Pending"; }, sc={}; sb.forEach(function(x){ var k=cur(x); sc[k]=(sc[k]||0)+1; });
+    H.push('<h3>Submittals</h3><p style="font-size:12.5px;color:#6b7280;margin:0 0 4px">'+esc(Object.keys(sc).map(function(k){ return sc[k]+" "+(SUB_LBL[k]||k); }).join(" · "))+'</p>'+tbl(["#","Spec","Description","Submitted","Returned","Status","Ball in court"].concat(INT?["Comments"]:[]),sb.map(function(x){ var st=cur(x), bad=/^(RR|R)$/.test(st)||(st==="Pending"&&x.sent&&(Date.now()-parseISO(x.resub||x.sent))>14*864e5);
+      return '<tr><td>'+lk(x,x.no||"")+'</td>'+'<td style="white-space:nowrap">'+esc(x.spec||"")+'</td><td>'+lk(x,x.item||"")+'</td>'+td(md(x.resub||x.sent))+td(md(x.returned2||x.returned))+td(st,bad?"amb":"")+td(x.ball)+(INT?td(x.note):'')+'</tr>'; }))+'<p style="font-size:11.5px;color:#6b7280;margin:2px 0 0">A – No Exception · MCN – Make Corrections Noted · RR – Revise &amp; Resubmit · R – Rejected · SS – Submit Specified. Amber = needs a resubmittal or out more than 14 days.</p>'); }
+  if(on("rfis")&&(T.rfis||[]).length) H.push('<h3>RFIs</h3>'+tbl(["RFI #","GC #","Subject","Sent","Answered","Status","Cost impact"].concat(INT?["Answer"]:[]),T.rfis.map(function(x){ return '<tr><td>'+lk(x,x.no||"")+'</td>'+td(x.gc)+'<td>'+lk(x,x.subject||"")+'</td>'+td(md(x.sent))+td(md(x.recd))+td(x.status,x.status==="Open"?"amb":"")+td(x.cost)+(INT?td(x.answer):'')+'</tr>'; })));
+  if(on("cos")&&(T.cos||[]).length){ var ap2=0,pd2=0,ci2=T.coInfo||{}; T.cos.forEach(function(x){ if(x.status==="Approved") ap2+=numv(x.amount); else if(/Pending|In progress/.test(x.status)) pd2+=numv(x.amount); });
+    H.push('<h3>Change orders</h3>'+tbl(["COR #","Description","Amount","Status","Submitted","Approved","SCO #"],T.cos.map(function(x){ return '<tr><td>'+lk(x,x.no||"")+'</td>'+td(x.desc)+'<td style="text-align:right">'+esc(money(x.amount))+'</td>'+td(x.status,/Pending|In progress/.test(x.status)?"amb":"")+td(md(x.sent))+td(md(x.approved))+td(x.sco)+'</tr>'; }))+
+      '<table class="meta" style="margin-top:6px;width:auto">'+[["Original contract",numv(ci2.contract)],["Approved changes",ap2],["Current contract",numv(ci2.contract)+ap2],["Pending",pd2],["With pending",numv(ci2.contract)+ap2+pd2]].map(function(x){ return '<tr><td><b>'+x[0]+'</b></td><td style="text-align:right">'+esc(money(x[1]))+'</td></tr>'; }).join("")+'</table>'); }
   if(on("quality")&&logs.length){ var it=perDay("InspectionsTests"), qi=perDay("QualityIssuesRework"), vi=perDay("VisitorsInspectors");
     H.push('<h3>Inspections &amp; quality</h3>'+(it||vi||qi?((it?'<p><b>Inspections / tests</b></p><ul>'+it+'</ul>':'')+(vi?'<p><b>Visitors / inspectors</b></p><ul>'+vi+'</ul>':'')+(qi?'<p><b>Quality issues / rework</b></p><ul>'+qi+'</ul>':'')):'<p>No inspections or quality issues logged.</p>')); }
   if(on("permits")&&(T.permits||[]).length) H.push('<h3>Permits &amp; inspections</h3>'+tbl(["Permit / inspection","Number","Status"],T.permits.map(function(x){ return '<tr>'+td(x.permit)+td(x.no)+td(x.status)+'</tr>'; })));
@@ -363,6 +453,31 @@ function render(){
   H.push('<p style="margin-top:22px;color:#6b7280;font-size:12.5px">Questions: '+esc(myName)+' · '+esc(loginEmail)+'</p>');
   E("doc").innerHTML=H.join("\n"); E("doc").style.display="block"; E("acts").style.display="flex";
 }
+/* ===== frozen copy: every print / copy is saved first, exactly as it goes out ===== */
+var LASTSNAP={html:"",id:"",rid:""};
+function imgToData(img){ return new Promise(function(ok){ if(!img.src||/^data:/.test(img.src)) return ok();
+  fetch(img.src,{mode:"cors"}).then(function(r){ if(!r.ok) throw 0; return r.blob(); }).then(function(b){ return createImageBitmap(b); }).then(function(bm){
+    var w=Math.min(bm.width,img.closest(".lh")?320:640), h=Math.round(bm.height*w/bm.width), c=document.createElement("canvas"); c.width=w; c.height=h; c.getContext("2d").drawImage(bm,0,0,w,h); img.src=c.toDataURL("image/jpeg",0.72); ok(); })
+  .catch(function(){ ok(); }); }); }
+function docCss(){ return '<style>.pmr{font-family:Calibri,"Segoe UI",Arial,sans-serif;font-size:14.5px;line-height:1.45;color:#1f2937}.pmr h1{font-size:22px;color:#7f1d1d;margin:0}.pmr h3{font-size:16px;color:#7f1d1d;border-bottom:2px solid #f1d5d2;padding-bottom:3px;margin:20px 0 8px}.pmr table{border-collapse:collapse;width:100%;font-size:13.5px}.pmr th,.pmr td{border:1px solid #d9dce1;padding:5px 8px;text-align:left;vertical-align:top}.pmr th{background:#f6f7f9}.pmr .meta td{border:none;padding:2px 14px 2px 0}.pmr .ph{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pmr .ph img{width:100%;height:150px;object-fit:cover;border-radius:6px}.pmr .lh{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #7f1d1d;padding-bottom:8px;margin-bottom:12px}.pmr .lh img{height:58px}.pmr .lh .ad{text-align:right;font-size:11.5px;color:#444;line-height:1.35;font-variant:small-caps}.pmr td.amb{background:#fff3cd}.pmr .sub2{color:#6b7280;margin:2px 0 10px}.pmr .tag{font-size:11px;font-weight:700;color:#7f1d1d;background:#fdf2f2;border-radius:4px;padding:1px 6px}</style>'; }
+async function snapshot(action){
+  var m=E("msg"); if(!LAST){ m.className="msg err"; m.textContent="Build the report first."; return false; }
+  var doc=E("doc"), st=doc.querySelector("#pmrStamp"); if(st) st.remove();
+  m.className="msg info"; m.textContent="Saving a copy to the PM Reports log…";
+  await Promise.all(Array.prototype.map.call(doc.querySelectorAll("img"),imgToData));
+  var body=doc.innerHTML;
+  if(body===LASTSNAP.html&&LASTSNAP.id){ doc.insertAdjacentHTML("beforeend",LASTSNAP.stamp); m.className="msg ok"; m.textContent="Already saved as "+LASTSNAP.rid+" — nothing changed since."; return true; }
+  var now=new Date(), rid="PMR-"+LAST.jn+"-"+iso(now).replace(/-/g,"")+"-"+pad(now.getHours())+pad(now.getMinutes())+pad(now.getSeconds());
+  var stamp='<p id="pmrStamp" style="margin-top:14px;font-size:11px;color:#9ca3af;border-top:1px solid #e5e7eb;padding-top:6px">'+esc(rid)+' &middot; '+(E("ver").value==="internal"?"Internal":"Owner / GC")+' version &middot; saved '+esc(now.toLocaleString())+' by '+esc(myName||loginEmail)+'</p>';
+  var f={Title:LAST.jn+" | "+(LAST.wk?"week of "+LAST.from:LAST.from)+" | "+(E("ver").value==="internal"?"Internal":"Owner"),
+    ReportDate:LAST.from+"T12:00:00Z", JobNo:LAST.jn, JobName:LAST.name, ReportType:LAST.wk?"Weekly":"Daily", Version:E("ver").value==="internal"?"Internal":"Owner / GC",
+    PeriodFrom:LAST.from, PeriodTo:LAST.to, PreparedBy:myName, LoginEmail:loginEmail, ReportID:rid, SavedOn:now.toISOString(), Action:action,
+    ReportHTML:'<div class="pmr">'+docCss()+body+stamp+'</div>'};
+  try{ var t=await getToken(); var r=await fetch(GRAPH+PMR+"/items",{method:"POST",headers:{Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify({fields:f})});
+    if(!r.ok){ var tx=""; try{ tx=(await r.json()).error.message; }catch(e){} throw new Error("HTTP "+r.status+" "+tx); }
+    var j=await r.json(); LASTSNAP={html:body,id:j.id,rid:rid,stamp:stamp}; doc.insertAdjacentHTML("beforeend",stamp);
+    m.className="msg ok"; m.textContent="Saved to the PM Reports log as "+rid+"."+(action==="Saved"?"":" "+action.replace("Printed","Printing").replace("Copied for email","Copied")+"…"); return true; }
+  catch(e){ m.className="msg err"; m.textContent="Couldn't save a copy ("+e.message+"), so it wasn't "+(action==="Printed"?"printed":action==="Saved"?"saved":"copied")+". Check your connection and try again."; return false; } }
 async function copyDoc(){
   var html=E("doc").innerHTML, wrap='<div style="font-family:Calibri,Arial,sans-serif;font-size:14px">'+html.replace(/<h3>/g,'<h3 style="color:#7f1d1d;border-bottom:2px solid #f1d5d2">').replace(/<table>/g,'<table border="1" cellpadding="5" style="border-collapse:collapse;border-color:#d9dce1">').replace(/<table class="meta">/g,'<table cellpadding="2">')+'</div>';
   try{ await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([wrap],{type:"text/html"}),"text/plain":new Blob([E("doc").innerText],{type:"text/plain"})})]); E("msg").className="msg ok"; E("msg").textContent="Copied. Paste into an Outlook email."; }
