@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#7f1d1d">
+<title>Vision Mechanical — Onboarding / Offboarding</title>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/vmform.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/favicon-32.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vision">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+</head>
+<body>
+<script>
+/* Onboarding / Offboarding (v72): replaces the H drive OnBoarding Checklists (PM, PM assistant, controller,
+   receptionist, shop secretary) and the Office Staff Onboarding/Offboarding property checklist.
+   Passwords and PINs are NEVER entered here (the paper IT Credentials form is retired: use a password manager). */
+var BASE=["Computer tower assigned and powered on","Dual monitors installed and operational","Desk phone installed, tested, voicemail passcode set, name associated with number","Internet connectivity verified at workstation","Computer set up with Bluebeam installed","Computer connected to default printer and plotter","All monitors and accessories wired correctly","User login created and tested (Windows / domain)","Company email account set up and working","Viewpoint login created and tested","Employee portal login works (dailylog.visionmech.net) and Employee Setup roles set","Two yellow notepads on desk","Pens, pencils and two highlighters on desk","Stapler and staple puller on desk","Three-hole punch on desk","Office directory (printed) on desk","Book of SOPs (current version, dated)","Desk and chair cleaned and adjusted","Office vacuumed, desk wiped down","Chair inspected and in good condition","Trash can under desk","File drawer or cabinet accessible and empty"];
+var EXTRA={
+  "Project Manager":["Company cell phone issued and charging","Claude set up: Vision Datto and Microsoft 365 connected, PM skills saved","Business cards ordered"],
+  "PM Assistant":["Claude set up: Vision Datto and Microsoft 365 connected"],
+  "Controller":["Business cards ordered"],
+  "Receptionist":["Reception phone guide / manual at desk","Front lobby cleaned and presentable","Visitor logbook / sign-in sheet in place"],
+  "Shop Secretary":["Vicon training scheduled in Outlook with the Sheet Metal Foreman"],
+  "Other office":[]};
+var PROPERTY=["Cell phone (model & serial)","Desk phone voicemail reset","Computer / laptop (model & serial)","Access badge / key card","Office / building key","Truck keys (if assigned)","Company credit card (last 4)","Gas card (last 4)","Tablet / iPad","Hotspot / wireless device","Safety equipment","Uniforms / apparel","Client contact lists","Company manuals / handbooks"];
+var OFFBOARD=["All system access revoked (email, Viewpoint, portal, Claude, Otter, Datto)","All devices retrieved","Voicemail and email passwords changed","Company credit and gas cards disabled","Auto-login calendar invites and meeting links removed","Exit interview done (optional, recommended)","Employee Setup: marked inactive in the portal"];
+function onb(v){ return v.mode==="Onboarding"; }
+function openItems(v){ var n=0; function c(items,cv){ cv=cv||{}; items.forEach(function(x){ var r=(cv[x]||{}).r; if(r!=="Pass"&&r!=="N/A") n++; }); }
+  if(onb(v)) c(BASE.concat(EXTRA[v.role]||[]),v.setup); else c(OFFBOARD,v.off); c(PROPERTY,v.prop); return n; }
+VMForm.start({
+  name:"Onboarding / Offboarding", listName:"Onboarding Checklists", photoRoot:"Onboarding Photos", draftKey:"vm_onboard_draft_v1",
+  intro:"New office hire or someone leaving: the setup checklist and the company property they get or give back. Never type a password here.",
+  submitLabel:"Save checklist", dateField:"edate",
+  title:function(v){ return (v.edate||"")+" | "+(v.mode||"")+" | "+(v.emp||"")+" | "+(v.role||""); },
+  reportTitle:function(v){ return (v.mode||"")+" — "+(v.emp||"")+(v.role?" ("+v.role+")":""); },
+  banner:function(v){ var n=openItems(v); return n?{crit:true,text:n+" item"+(n===1?"":"s")+" still open"}:{text:"Checklist complete."}; },
+  doneText:function(){ return "Saved. Open items show on the record; save again when they're done."; },
+  sections:[
+    {title:"Who",fields:[
+      {id:"edate",type:"date",label:"Date",req:true,col:"EntryDate",sp:"date",def:function(){ return VMForm.today(); },half:true},
+      {id:"mode",type:"seg",label:"",req:true,options:["Onboarding","Offboarding"],col:"Mode",def:"Onboarding",half:true},
+      {id:"emp",type:"text",label:"Employee",req:true,list:"vfPeople",col:"Employee"},
+      {id:"role",type:"select",label:"Role",req:true,options:Object.keys(EXTRA),col:"Role"},
+      {id:"prep",type:"text",label:"Prepared by",req:true,list:"vfPeople",col:"PreparedBy",def:function(v,c){ return c.myName; }}
+    ]},
+    {title:"Workstation setup",showIf:onb,fields:[
+      {id:"setup",type:"checks",dep:["role","mode"],showIf:onb,col:"Checklist",sp:"note",empty:"Pick the role.",items:function(v){ return BASE.concat(EXTRA[v.role]||[]); }}
+    ]},
+    {title:"Company property",desc:"Issued (onboarding) or retrieved (offboarding). Record model/serial or last 4 in the note. Never a PIN or password.",fields:[
+      {id:"prop",type:"checks",dep:["mode"],col:"Property",sp:"note",items:PROPERTY}
+    ]},
+    {title:"Offboarding steps",showIf:function(v){ return !onb(v); },fields:[
+      {id:"off",type:"checks",dep:["mode"],showIf:function(v){ return !onb(v); },col:"OffboardSteps",sp:"note",items:OFFBOARD}
+    ]},
+    {title:"Notes",fields:[{id:"notes",type:"textarea",label:"Notes",col:"Notes",sp:"note"}]}
+  ],
+  build:function(v){ return {Status:openItems(v)?"Open items":"Complete",OpenItems:openItems(v)}; }
+});
+</script>
+<script src="/feedback.js" defer></script>
+</body>
+</html>

@@ -89,7 +89,7 @@ textarea{min-height:80px;resize:vertical}
   <div class="card">
     <h2><span class="n">1</span>Job &amp; equipment</h2>
     <div class="grid2">
-      <div><label>Report type</label><select id="rtype"><option>Start-Up</option><option>Service / PM</option></select></div>
+      <div><label>Report type</label><select id="rtype"><option>Start-Up</option><option>Service / PM</option><option>Pre-Functional (Cx)</option></select></div>
       <div><label>Date <span class="req">*</span></label><input type="date" id="date"></div>
     </div>
     <label>Job <span class="req">*</span></label>
@@ -218,6 +218,7 @@ function afterLogin(a){
   loadDraft();
   if(!E("tech").value) E("tech").value=a.name||"";
   E("etype").onchange=function(){ E("etype").classList.remove("bad"); renderChecklist(); saveDraft(); };
+  E("rtype").addEventListener("change",function(){ renderChecklist(); saveDraft(); });
   ["rtype","date","job","area","tag","mfr","model","serial","beltSize","beltType","beltQty","comments","recs","tech"].forEach(function(id){ E(id).addEventListener("input",function(){ E(id).classList.remove("bad"); saveDraft(); }); E(id).addEventListener("change",saveDraft); });
   E("dpCam").onchange=function(){ if(this.files[0]) addPhoto(this.files[0],true); this.value=""; };
   E("phCam").onchange=function(){ Array.prototype.forEach.call(this.files,function(f){addPhoto(f,false);}); this.value=""; };
@@ -248,10 +249,14 @@ async function findList(){
 }
 
 /* ===== checklist ===== */
+/* v72: Pre-Functional (Cx) = installation verification before start-up / functional testing.
+   Replaces the 2016 QA-QC\Cx Forms pre-functional spreadsheets. Same unit types; one installation checklist. */
+var PF={t:"Pre-functional checklist (installation verification)",items:["INSTALLATION",["pf1","Unit installed per drawings; model and nameplate match the approved submittal","c"],["pf2","Access and service clearances per manufacturer and code","c"],["pf3","Vibration isolation / curb / supports installed, shipping restraints removed","c"],["pf4","Ductwork connected; flex connectors installed; no visible leaks","c"],["pf5","Piping connected; valves, strainers, unions, test ports, thermometers and gauges installed","c"],["pf6","Condensate drain trapped and piped to drain","c"],["pf7","Filters installed (construction filters replaced before turnover)","c"],["pf8","Belts / couplings aligned and tensioned; guards installed","c"],["pf9","Labels and tags installed (equipment, valves, piping)","c"],"ELECTRICAL & CONTROLS",["pf10","Power wired; disconnect installed and labeled","c"],["pf11","Control wiring complete; sensors installed; point-to-point checkout done","c"],["pf12","Safeties installed (smoke detector, freezestat, high-limit) and wired","c"],"READY FOR START-UP",["pf13","Systems flushed / cleaned and pressure tested (see Pressure Test)","c"],["pf14","Manufacturer start-up scheduled or complete (date in comments)","c"],["pf15","Ready for TAB / functional testing","c"]]};
+function ckList(t){ return E("rtype").value==="Pre-Functional (Cx)"?PF:LISTS[t[2]]; }
 function renderChecklist(){
   var t=typeOf(E("etype").value);
   if(!t){ E("ckTitle").textContent="Checklist"; E("ckDesc").style.display="block"; E("checklist").innerHTML=""; return; }
-  var L=LISTS[t[2]]; E("ckTitle").textContent=L.t; E("ckDesc").style.display=t[2]==="VAV"?"block":"none";
+  var L=ckList(t); E("ckTitle").textContent=L.t; E("ckDesc").style.display=t[2]==="VAV"?"block":"none";
   if(t[2]==="VAV") E("ckDesc").textContent="Skip the fan items on a plain VAV box. Leave anything that doesn't apply blank or tap N/A.";
   var h=""; L.items.forEach(function(it){
     if(typeof it==="string"){ h+='<div class="secttl">'+esc(it)+'</div>'; return; }
@@ -305,7 +310,7 @@ function validate(){
 }
 function ansText(it){ var v=ANS[it[0]]; if(it[2]==="l"){ if(!v||typeof v!=="object") return ""; var p=["L1","L2","L3"].filter(function(x){return v[x];}).map(function(x){return x+" "+v[x];}); return p.join(" · "); } return v==null?"":String(v); }
 function buildReport(){
-  var t=typeOf(E("etype").value), L=LISTS[t[2]], H=[];
+  var t=typeOf(E("etype").value), L=ckList(t), H=[];
   var row=function(a,b){ return '<tr><td style="padding:4px 10px 4px 0;color:#6b7280;white-space:nowrap;vertical-align:top">'+esc(a)+'</td><td style="padding:4px 0;font-weight:600">'+b+'</td></tr>'; };
   H.push('<h2 style="color:#7f1d1d;margin:0 0 6px">'+esc(E("rtype").value)+' Report — '+esc(t[1])+'</h2>');
   H.push('<table style="border-collapse:collapse;font-size:14px">'+row("Job",esc(E("job").value))+row("Date",esc(E("date").value))+row("Bldg / Room / Area",esc(E("area").value))+row("Tag ID",esc(E("tag").value))+

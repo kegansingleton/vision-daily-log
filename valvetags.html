@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#7f1d1d">
+<title>Vision Mechanical — Valve Tag List</title>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/vmform.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/favicon-32.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vision">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+</head>
+<body>
+<script>
+/* Valve Tag List (v72): replaces the paper 5D Valve Tag List. One entry per building or area as tags go on;
+   the closeout package pulls every entry for the job into the O&M binder. */
+VMForm.start({
+  name:"Valve Tag List", listName:"Valve Tags", photoRoot:"Valve Tag Photos", draftKey:"vm_valvetags_draft_v1",
+  intro:"Log valve tags as they go on. The closeout package prints every entry for the job.",
+  submitLabel:"Save valve tags", dateField:"tdate",
+  title:function(v){ return (v.tdate||"")+" | "+(v.job||"")+" | "+(v.bldg||"")+" | "+((v.tags||[]).length)+" tags"; },
+  reportTitle:function(v){ return "Valve Tag List — "+(v.job||"")+(v.bldg?" — "+v.bldg:""); },
+  photoName:function(v){ return (v.job||"").split(" ")[0]+" "+(v.bldg||""); },
+  doneText:function(v){ return "Saved "+(v.tags||[]).length+" tags. Add another building or area the same way."; },
+  sections:[
+    {title:"Where",fields:[
+      {id:"tdate",type:"date",label:"Date",req:true,col:"TagDate",sp:"date",def:function(){ return VMForm.today(); },half:true},
+      {id:"by",type:"text",label:"Entered by",req:true,list:"vfPeople",col:"EnteredBy",def:function(v,c){ return c.myName; },half:true},
+      {id:"job",type:"text",label:"Job",req:true,list:"vfJobs",col:"JobNo"},
+      {id:"bldg",type:"text",label:"Building / area",ph:"e.g. Bldg 904, Level 1",col:"Building"}
+    ]},
+    {title:"Tags",fields:[
+      {id:"tags",type:"rows",rowLabel:"Tag",req:true,col:"Tags",sp:"note",cols:[
+        {id:"no",label:"Tag #",req:true,ph:"V-101"},
+        {id:"svc",label:"Service / system",req:true,carry:true,ph:"HHWS"},
+        {id:"size",label:"Size",ph:"2\""},
+        {id:"type",label:"Valve type",type:"select",options:["Ball","Butterfly","Gate","Globe","Check","Balancing","PRV","Relief","Other"],carry:true},
+        {id:"loc",label:"Location / room",wide:true,carry:true,ph:"Mech 104 above ceiling"},
+        {id:"pos",label:"Normal position",type:"select",options:["Open","Closed","Throttled"],carry:true}
+      ]},
+      {id:"photos",type:"photos",label:"Photos (optional)"},
+      {id:"notes",type:"textarea",label:"Notes",col:"Notes",sp:"note"}
+    ]}
+  ],
+  build:function(v){ return {TagCount:(v.tags||[]).length}; }
+});
+</script>
+<script src="/feedback.js" defer></script>
+</body>
+</html>

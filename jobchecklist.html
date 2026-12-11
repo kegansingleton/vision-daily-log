@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#7f1d1d">
+<title>Vision Mechanical — Job Setup Checklist</title>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/vmform.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/favicon-32.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vision">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+</head>
+<body>
+<script>
+/* Job Setup Checklist (v72): replaces the H drive "New Project Checklist" (.docx and .xlsx) and the
+   "V1 ACCTG CHECKLIST". Picking a job loads its last saved checklist; saving keeps a dated copy each time. */
+var CK=[
+ "Notice of award received","GC contract received","Bonds and insurance requested","Tax exempt certificate from GC","Vision tax license (if needed)","Sales / use tax rate confirmed",
+ "GC contacts: PM, superintendent, accounts payable (with phone)","Start and end dates","GC construction schedule received",
+ "Sheet metal wages: regular / union schedule / Davis-Bacon confirmed; wage matrix to payroll","Plumbing wages: regular / union schedule / Davis-Bacon confirmed; wage matrix to payroll","Jobs Money form sent to the union (if union job)","Per diem: rate and agreement on file (or N/A)",
+ "Subcontractor list; insurance certificates received","Certified payroll packet sent to subs (if Davis-Bacon)",
+ "V1 handoff held (estimating to ops)","Estimate transferred to Viewpoint","Project started on the H drive","Addenda incorporated into plans and specs",
+ "Buyout: subs and suppliers verified","POs issued with attachments","Subcontracts issued with cover letter and attachments","Plan review for missing items",
+ "Plans / specs to PM, ops, plumbing foreman, sheet metal foreman","Release sent to A/E for CAD backgrounds (if budgeted)",
+ "Equipment log and submittal log in the portal","Task schedule built in the portal","Vision schedule with milestones","Strategic plan: precon and kickoff","Work plan",
+ "V2 handoff held (ops to foreman)","Foreman books built (PL and SM)","Jobsite safety bin: first aid kit, fire extinguisher, safety program (copy to GC), emergency / DMP info, SDS","Safety gear issued"];
+var LIST=null, LOADED="";
+async function loadLast(ctx){
+  var j=String(ctx.V.job||"").trim().split(/\s+/)[0].toUpperCase(); if(!j||j===LOADED) return; LOADED=j;
+  try{ LIST=LIST||await ctx.named("Job Setup Checklists"); if(!LIST) return;
+    var rows=await ctx.pullAll(LIST,"JobNo,ChecklistJSON,Notes,SubmittedAt,SubmittedBy");
+    rows=rows.filter(function(r){ return String(r.JobNo||"").trim().split(/\s+/)[0].toUpperCase()===j; }).sort(function(a,b){ return (+b._id)-(+a._id); });
+    var last=rows[0]; if(!last) return;
+    try{ ctx.set("checks",JSON.parse(last.ChecklistJSON||"{}")); }catch(e){}
+    if(last.Notes&&!ctx.V.notes) ctx.set("notes",last.Notes);
+    var m=ctx.E("vfMsg"); if(m){ m.className="msg info"; m.textContent="Loaded the last checklist for "+j+" (saved "+(last.SubmittedAt||"")+" by "+(last.SubmittedBy||"")+")."; }
+  }catch(e){}
+}
+VMForm.start({
+  name:"Job Setup Checklist", listName:"Job Setup Checklists", photoRoot:"Job Setup Photos", draftKey:"vm_jobck_draft_v1",
+  intro:"Everything a new job needs, from award through V2. Pick the job: its last saved checklist loads. Save as you go.",
+  submitLabel:"Save checklist", dateField:"cdate",
+  title:function(v,ctx){ var d=0; for(var k in (v.checks||{})) if((v.checks[k]||{}).r==="Pass"||(v.checks[k]||{}).r==="N/A") d++; return (v.cdate||"")+" | "+(v.job||"")+" | "+d+" of "+CK.length+" done"; },
+  reportTitle:function(v){ return "Job Setup Checklist — "+(v.job||""); },
+  banner:function(v,ctx){ var open=CK.length-Object.keys(v.checks||{}).filter(function(k){ var r=(v.checks[k]||{}).r; return r==="Pass"||r==="N/A"; }).length; return open?{crit:true,text:open+" item"+(open===1?"":"s")+" not done yet"}:{text:"Job setup complete."}; },
+  doneText:function(){ return "Saved. Come back and save again as items get done."; },
+  sections:[
+    {title:"Job",fields:[
+      {id:"cdate",type:"date",label:"Date",req:true,col:"CheckDate",sp:"date",def:function(){ return VMForm.today(); },half:true},
+      {id:"by",type:"text",label:"Updated by",req:true,list:"vfPeople",col:"UpdatedBy",def:function(v,c){ return c.myName; },half:true},
+      {id:"job",type:"text",label:"Job",req:true,list:"vfJobs",col:"JobNo"}
+    ]},
+    {title:"Checklist",desc:"OK = done. N/A = doesn't apply to this job. Leave blank if not done yet; mark Fail only for a problem, with a note.",fields:[
+      {id:"checks",type:"checks",col:"Checklist",sp:"note",items:CK}
+    ]},
+    {title:"Notes",fields:[{id:"notes",type:"textarea",label:"Notes (wage rates, tax rate, per diem, who's who)",col:"Notes",sp:"note"}]}
+  ],
+  build:function(v){ return {ChecklistJSON:JSON.stringify(v.checks||{})}; },
+  onChange:function(id,v,ctx){ if(id==="job") loadLast(ctx); },
+  load:async function(ctx){ loadLast(ctx); }
+});
+</script>
+<script src="/feedback.js" defer></script>
+</body>
+</html>

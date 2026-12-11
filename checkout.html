@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#7f1d1d">
+<title>Vision Mechanical — Checkout &amp; Inspection</title>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/vmform.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/favicon-32.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vision">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+</head>
+<body>
+<script>
+/* Checkout & Inspection (v72): one page for tool / safety equipment checkout and return (replaces Tool sign out,
+   Safety Equipment Sign-Out, Service room tool and inventory checkout sheets) and fall protection inspections
+   (replaces the 3M harness/lanyard checklists and the Fall Protection Inspection Log). */
+var FP={
+  "Full body harness":["Hardware (D-rings, buckles, keepers, back pads): no damage, distortion, sharp edges, burrs, cracks or corrosion","Webbing: no cuts, burns, tears, abrasion, frays, excessive soiling or discoloration","Stitching: no pulled or cut stitches","Labels: securely attached and legible"],
+  "Lanyard":["Hardware (snap hooks, carabiners, adjusters, keepers, thimbles, D-rings): no damage, distortion, sharp edges, burrs, cracks, corrosion; operates properly","Webbing: no cuts, burns, tears, abrasion, frays, excessive soiling or discoloration","Stitching: no pulled or cut stitches","Synthetic rope: no pulled or cut yarns, burns, abrasion, knots, excessive soiling or discoloration","Wire rope: no broken wires, corrosion, kinks or separated strands","Energy absorbing component: no elongation, tears or excessive soiling","Labels: securely attached and legible"],
+  "Tie-off adaptor":["Hardware (D-rings): no damage, distortion, sharp edges, burrs, cracks or corrosion","Webbing: no cuts, burns, tears, abrasion, frays, excessive soiling or discoloration","Stitching: no pulled or cut stitches","Labels: securely attached and legible"],
+  "Hook / carabiner":["Physical damage: no cracks, sharp edges, burrs, deformities; locking works","Corrosion: none that affects operation or strength","Markings: legible"],
+  "Anchorage plate":["Physical damage: no cracks, sharp edges, burrs, deformities; locking works","Corrosion: none that affects operation or strength","Fasteners: tight, no corrosion, damage or distortion; welds sound","Markings: legible"],
+  "Self-retracting lifeline":["Impact indicator: not activated","Screws / fasteners: tight and undamaged","Housing: no distortion, cracks or damage; anchoring loop OK","Lifeline: no cuts, burns, tears, abrasion, frays, broken wires","Locking action: brake locks up properly","Retraction / extension: full pull-out and full retraction, no slack","Hooks / carabiners: no damage or corrosion; operate properly","Reserve lifeline retention: OK","Labels: securely attached and legible"]
+};
+function isInsp(v){ return v.mode==="Fall protection inspection"; }
+VMForm.start({
+  name:"Checkout & Inspection", listName:"Checkouts and Inspections", photoRoot:"Checkout Photos", draftKey:"vm_checkout_draft_v1",
+  intro:"Check tools and safety gear out and back in, and log fall protection inspections.",
+  submitLabel:"Save", dateField:"edate",
+  title:function(v){ return (v.edate||"")+" | "+(v.mode||"")+" | "+(v.itemType||"")+" "+(v.itemId||"")+" | "+(v.person||""); },
+  reportTitle:function(v){ return (v.mode||"Checkout")+" — "+(v.itemType||"")+" "+(v.itemId||""); },
+  banner:function(v,ctx){ if(!isInsp(v)) return null; var d=ctx.defects(); return d.length||v.disp==="Rejected — remove from service"?{crit:true,text:"REJECTED — tag it out of service and turn it in. Do not use."}:{text:"Accepted — safe for use."}; },
+  photoName:function(v){ return (v.itemType||"")+" "+(v.itemId||""); },
+  doneText:function(v){ return isInsp(v)&&v.disp!=="Accepted — safe for use"?"Saved. Tag the equipment out of service and give it to your foreman.":"Saved."; },
+  sections:[
+    {title:"What",fields:[
+      {id:"edate",type:"date",label:"Date",req:true,col:"EntryDate",sp:"date",def:function(){ return VMForm.today(); },half:true},
+      {id:"person",type:"text",label:"Person",req:true,list:"vfPeople",col:"Person",def:function(v,c){ return c.myName; },half:true},
+      {id:"mode",type:"seg",label:"What are you doing?",req:true,options:["Check out","Return","Fall protection inspection"],col:"EntryType",def:"Check out"},
+      {id:"itemType",type:"select",label:"Item type",req:true,col:"ItemType",dep:["mode"],
+        options:function(v){ return isInsp(v)?Object.keys(FP):["Power tool","Hand tool","Meter / instrument","Ladder","Lift / machine","Safety equipment","Service room inventory","Other"]; }},
+      {id:"itemId",type:"text",label:"Tool # / serial #",req:true,ph:"Asset tag or serial",col:"ItemId",half:true},
+      {id:"model",type:"text",label:"Make / model",col:"Model",half:true},
+      {id:"job",type:"text",label:"Job (if going to a job)",list:"vfJobs",col:"JobNo",showIf:function(v){ return v.mode==="Check out"; }},
+      {id:"dueBack",type:"date",label:"Due back",col:"DueBack",sp:"date",showIf:function(v){ return v.mode==="Check out"; },half:true},
+      {id:"qty",type:"num",label:"Quantity",col:"Quantity",sp:"num",half:true,showIf:function(v){ return !isInsp(v); }},
+      {id:"mfg",type:"date",label:"Manufacture date",col:"MfgDate",sp:"date",showIf:isInsp,half:true}
+    ]},
+    {title:"Inspection",showIf:isInsp,desc:"Mark each item. Anything that fails = reject the whole piece.",fields:[
+      {id:"checks",type:"checks",dep:["itemType"],showIf:isInsp,col:"Checklist",sp:"note",empty:"Pick the item type above.",items:function(v){ return FP[v.itemType]||[]; }},
+      {id:"disp",type:"seg",label:"Overall",req:true,showIf:isInsp,options:["Accepted — safe for use","Rejected — remove from service"],col:"Disposition"}
+    ]},
+    {title:"Notes",fields:[
+      {id:"cond",type:"select",label:"Condition",options:["Good","Needs repair","Damaged","Missing parts"],col:"Condition",showIf:function(v){ return v.mode==="Return"; },def:"Good"},
+      {id:"photos",type:"photos",label:"Photo (optional; required if damaged or rejected)"},
+      {id:"notes",type:"textarea",label:"Notes",col:"Notes",sp:"note"}
+    ]}
+  ],
+  validate:function(v,ctx){ var m=[];
+    if(isInsp(v)&&ctx.defects().length&&v.disp==="Accepted — safe for use") m.push("an item failed, so the overall result must be Rejected");
+    return m; },
+  build:function(v){ return {Status:v.mode==="Check out"?"Out":v.mode==="Return"?"Returned":(v.disp||"")}; }
+});
+</script>
+<script src="/feedback.js" defer></script>
+</body>
+</html>

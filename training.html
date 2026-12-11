@@ -61,6 +61,12 @@ textarea{min-height:70px;resize:vertical}
 <div class="wrap" id="app" style="display:none">
   <div class="card">
     <h2><span class="n">1</span> Session</h2>
+    <label>Type of training</label><select id="tType"><option>Employee training</option><option>Owner training (closeout)</option></select>
+    <div id="ownerBox" style="display:none">
+      <label>Job <span class="req">*</span></label><input type="text" id="tJob" list="joblist" placeholder="Pick the job">
+      <label>Owner / customer attendees <span class="req">*</span></label><textarea id="ownerAtt" placeholder="One per line: name, company / title"></textarea>
+      <label>Systems / equipment covered</label><input type="text" id="tSys" placeholder="e.g. RTU-1 to 4, boiler plant, BAS front end">
+    </div>
     <label>Training topic <span class="req">*</span></label><input type="text" id="topic" placeholder="e.g. Ladder Safety / Fall Protection">
     <div class="grid2">
       <div><label>Date <span class="req">*</span></label><input type="date" id="tDate"></div>
@@ -122,7 +128,7 @@ function renderCrew(q){
   chips();
 }
 function chips(){var n=Object.keys(sel).length;E("count").textContent=n+" selected";var h="";Object.keys(sel).forEach(function(i){h+='<span class="chip">'+esc(crew[i].name)+'</span>';});E("chips").innerHTML=h;}
-function showApp(a){E("gate").style.display="none";E("app").style.display="block";E("foot").style.display="block";E("who").textContent=a.username||"";loginEmail=a.username||"";if(!E("instructor").value)E("instructor").value=(a.name||"").trim();if(!E("tDate").value)E("tDate").value=today();E("crewSearch").oninput=function(){renderCrew(E("crewSearch").value);};loadCrew();loadJobPicks();}
+function showApp(a){E("gate").style.display="none";E("app").style.display="block";E("foot").style.display="block";E("who").textContent=a.username||"";loginEmail=a.username||"";if(!E("instructor").value)E("instructor").value=(a.name||"").trim();if(!E("tDate").value)E("tDate").value=today();E("crewSearch").oninput=function(){renderCrew(E("crewSearch").value);};loadCrew();loadJobPicks();loadTCols();E("tType").onchange=ownerUI;var qs=new URLSearchParams(location.search);if(qs.get("type")==="owner"){E("tType").selectedIndex=1;ownerUI();if(qs.get("job"))E("tJob").value=qs.get("job");}}
 function start(){msal_i.handleRedirectPromise().then(function(resp){RTOKEN=(resp&&resp.accessToken)?resp.accessToken:null;var a=msal_i.getAllAccounts()[0];if(a){msal_i.setActiveAccount(a);showApp(a);}}).catch(function(e){E("gateMsg").textContent="Sign-in problem: "+String(e);});}
 E("signin").onclick=function(){msal_i.loginRedirect({scopes:["openid","profile","email",GRAPH_SCOPE]});};
 function buildPlain(a){var L=["VISION MECHANICAL - TRAINING SIGN-IN","========================================","Topic: "+a.topic,"Date: "+a.tDate,"Instructor: "+a.instructor,"Location: "+a.loc,"","Attendees ("+a.attendees.length+"):"];a.attendees.forEach(function(n,i){L.push("  "+(i+1)+". "+n);});if(a.notes){L.push("");L.push("Notes: "+a.notes);}L.push("");L.push("Submitted: "+a.submittedAt+" by "+a.loginEmail);L.push("========================================");return L.join("\n");}
@@ -133,15 +139,26 @@ function buildText(a){ var R=window.VMRep; if(!R) return buildPlain(a);
               {h:"Notes",text:a.notes}],
     sign:{label:"Instructor signature",name:a.instructor},
     foot:"Submitted "+a.submittedAt+" by "+a.loginEmail+" \u00b7 dailylog.visionmech.net"}); }
+/* v72: Owner training (closeout) — owner attendees typed in, tied to a job; Vision staff checked below are optional. */
+var TCOLS=null;
+function isOwner(){ return E("tType").value.indexOf("Owner")===0; }
+function ownerUI(){ var o=isOwner(); E("ownerBox").style.display=o?"block":"none"; if(o&&!E("topic").value.trim()) E("topic").value="Owner training"; }
+function loadTCols(){ tok().then(function(t){ return fetch("https://graph.microsoft.com/v1.0/sites/"+SITE+"/lists/"+LIST+"/columns?$select=name,readOnly",{headers:{Authorization:"Bearer "+t.accessToken}}); }).then(function(r){return r.json();}).then(function(j){ TCOLS={}; (j.value||[]).forEach(function(c){ if(!c.readOnly) TCOLS[c.name]=1; }); }).catch(function(){}); }
 function submitSheet(){
   var msg=E("msg"),btn=E("submitBtn");
   if(!E("topic").value.trim()){msg.className="msg err";msg.textContent="Enter the training topic";return;}
   if(!E("tDate").value){msg.className="msg err";msg.textContent="Pick the date";return;}
   if(!E("instructor").value.trim()){msg.className="msg err";msg.textContent="Enter the instructor";return;}
   var names=Object.keys(sel).map(function(i){return crew[i].name;});
+  var owners=isOwner()?E("ownerAtt").value.split(/\n/).map(function(x){return x.trim();}).filter(Boolean):[];
+  if(isOwner()){ if(!E("tJob").value.trim()){msg.className="msg err";msg.textContent="Pick the job";return;} if(!owners.length){msg.className="msg err";msg.textContent="Enter at least one owner attendee";return;} names=owners.map(function(x){return x+" (owner)";}).concat(names); }
   if(names.length===0){msg.className="msg err";msg.textContent="Check off at least one attendee";return;}
   var a={topic:E("topic").value.trim(),tDate:E("tDate").value,instructor:E("instructor").value.trim(),loc:E("loc").value.trim(),attendees:names,notes:E("notes").value.trim(),loginEmail:loginEmail,submittedAt:new Date().toLocaleString()};
-  var fields={Title:a.tDate+" | "+a.topic,Topic:a.topic,TrainingDate:a.tDate+"T12:00:00Z",TrainingDateText:a.tDate,Instructor:a.instructor,Location:a.loc,Attendees:JSON.stringify(a.attendees),AttendeeCount:a.attendees.length,Notes:a.notes,SubmittedBy:a.loginEmail,SubmittedAt:a.submittedAt,ReportText:buildText(a)};
+  var fields={Title:a.tDate+" | "+a.topic,Topic:a.topic,TrainingDate:a.tDate+"T12:00:00Z",TrainingDateText:a.tDate,Instructor:a.instructor,Location:a.loc,Attendees:JSON.stringify(a.attendees),AttendeeCount:a.attendees.length,Notes:(isOwner()&&E("tSys").value.trim()?"Systems covered: "+E("tSys").value.trim()+(a.notes?"\n":""):"")+a.notes,SubmittedBy:a.loginEmail,SubmittedAt:a.submittedAt,ReportText:buildText(a)};
+  if(isOwner()){ var jv=E("tJob").value.trim(), sp=jv.indexOf(" "), extra={TrainingType:"Owner",JobNo:sp<0?jv:jv.slice(0,sp),JobName:sp<0?"":jv.slice(sp+1)};
+    Object.keys(extra).forEach(function(k){ if(TCOLS&&TCOLS[k]) fields[k]=extra[k]; });
+    if(!TCOLS||!TCOLS.JobNo) fields.Location=(extra.JobNo+" "+extra.JobName).trim(); }
+  else if(TCOLS&&TCOLS.TrainingType) fields.TrainingType="Employee";
   if(navigator.onLine===false){msg.className="msg err";msg.textContent="You’re offline right now — move to better signal and tap Submit again.";return;}btn.disabled=true;msg.className="msg ok";msg.textContent="Submitting sign-in sheet...";
   tok().then(function(t){return vmPostRetry(GRAPH_ITEMS_URL,t.accessToken,{fields:fields});}).then(function(){if(window.VMDraft)VMDraft.clear("vm_trn_draft_v1");msg.className="msg ok";msg.textContent="Submitted. Training recorded with "+names.length+" attendees.";btn.textContent="Submitted";}).catch(function(e){msg.className="msg err";msg.textContent="Could not submit yet ("+e.message+"). Move to better signal and tap Submit again.";btn.disabled=false;});
 }

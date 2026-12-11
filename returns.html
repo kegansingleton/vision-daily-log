@@ -16,7 +16,6 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 </head>
 <body>
-<datalist id="olitems"></datalist><datalist id="olven"></datalist>
 <script>
 /* Material returns: job leftovers back to the shop, or back to a vendor for credit.
    Items for the job are suggested from the Order Log so names match what was bought. */
@@ -31,7 +30,7 @@ async function jobItems(ctx){
   }catch(e){}
 }
 VMForm.start({
-  name:"Material Return", listName:"Material Returns", photoRoot:"Material Return Photos", draftKey:"vm_returns_draft_v1",
+  name:"Material Return", datalists:'<datalist id="olitems"></datalist><datalist id="olven"></datalist>', listName:"Material Returns", photoRoot:"Material Return Photos", draftKey:"vm_returns_draft_v1",
   intro:"Send leftover or wrong material back to the shop or to the vendor for credit — so it gets credited to the job.",
   submitLabel:"Submit material return", dateField:"rdate",
   title:function(v){ return (v.rdate||"")+" | "+(v.job||"")+" | to "+(v.to==="Vendor (for credit)"?(v.vendor||"vendor"):"Shop")+" | "+((v.items||[]).length)+" items"; },

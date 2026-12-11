@@ -153,18 +153,27 @@ var T={
  jobsetup:{h:"/jobsetup.html",i:"&#9881;&#65039;",n:"Job Setup",s:"Load a job's phase & line codes",w:"pm"},
  phasecodes:{h:"/phasecodes.html",i:"&#10133;",n:"Phase Codes",s:"Add, lock or delete phase/line codes",w:"pm"},
  employees:{h:"/employees.html",i:"&#128101;",n:"Employee Setup",s:"Crew list & who has which role",w:"admin"},
- tcadmin:{h:"/tcadmin.html",i:"&#128202;",n:"Timecard Admin",s:"Accounting: all entries + CSV",w:"admin"}
+ tcadmin:{h:"/tcadmin.html",i:"&#128202;",n:"Timecard Admin",s:"Accounting: all entries + CSV",w:"admin"},
+ fq:{h:"/fieldquestion.html",i:"&#10067;",n:"Field Question",s:"Ask your PM about drawings or a conflict"},
+ recv:{h:"/receiving.html",i:"&#128666;",n:"Equipment Receiving",s:"Log a delivery, condition & photos"},
+ req:{h:"/requisition.html",i:"&#128722;",n:"Material / Tool Request",s:"Ask for material or tools for the job"},
+ valvetags:{h:"/valvetags.html",i:"&#127991;&#65039;",n:"Valve Tag List",s:"Tags as they go on — prints in closeout",w:"lead"},
+ checkout:{h:"/checkout.html",i:"&#129520;",n:"Checkout & Inspection",s:"Tools & gear out/in, fall protection checks"},
+ siteeval:{h:"/siteeval.html",i:"&#128203;",n:"Site Evaluation",s:"New service customer: every unit",w:"svcadm"},
+ onboard:{h:"/onboarding.html",i:"&#129309;",n:"Onboarding / Offboarding",s:"New hire setup & company property",w:"admin"},
+ jobck:{h:"/jobchecklist.html",i:"&#9745;&#65039;",n:"Job Setup Checklist",s:"Award through V2: what's done",w:"pm"},
+ otrain:{h:"/training.html?type=owner",i:"&#127891;",n:"Owner Training",s:"Closeout training sign-in for a job",w:"lead"}
 };
 var SECTIONS=[
- ["Field",["timecard","dailylog","lookahead","pretask","tm","rentals","fitting","fuel","returns","mysubs"]],
+ ["Field",["timecard","dailylog","lookahead","pretask","fq","tm","req","recv","rentals","fitting","fuel","returns","checkout","mysubs"]],
  ["Equipment & quality",["inspect","dvir","hotwork","weldlog","firestop"]],
- ["Service",["service","pmvisit","startup","equip","bechtel"]],
+ ["Service",["service","pmvisit","startup","equip","siteeval","bechtel"]],
  ["Safety & training",["toolbox","incident","closecall","training","certs"]],
- ["Jobs & quality",["curjobs","mytasks","actions","tasksched","punch","orders","pressure","transmittal","files","closeout"]],
+ ["Jobs & quality",["curjobs","mytasks","actions","tasksched","punch","orders","pressure","transmittal","files","valvetags","otrain","closeout"]],
  ["Shop",["shopqueue","fabrun","billout","shoplog","shopdash"]],
  ["HR & documents",["absence","expense","sop","sds","writeup"]],
  ["Management",["dashboard","bbill","fleetfuel","lareview","weekly","manpower","bids","compliance","adminreview"]],
- ["Office setup",["jobsetup","phasecodes","employees","tcadmin"]]
+ ["Office setup",["jobsetup","jobck","phasecodes","employees","onboard","tcadmin"]]
 ];
 var MIN_SECTION=3;   /* a section showing fewer tools than this folds into "More tools" — no 1- or 2-button headings */
 /* My day: the handful of tools each kind of person uses most, in the order the day runs */
@@ -172,7 +181,7 @@ var MYDAY={
  owner:{t:"Owner",k:["dashboard","compliance","adminreview","orders","actions","bids"]},
  office:{t:"Office",k:["adminreview","compliance","tcadmin","orders","employees","mytasks"]},
  pm:{t:"PM",k:["lareview","tasksched","actions","punch","closeout","weekly"]},
- foreman:{t:"Foreman",k:["pretask","tm","dailylog","timecard","lookahead","mytasks"]},
+ foreman:{t:"Foreman",k:["pretask","tm","dailylog","timecard","lookahead","fq","mytasks"]},
  shop:{t:"Shop",k:["shopqueue","fabrun","billout","shoplog","fitting","mytasks"]},
  svc:{t:"Service",k:["service","bechtel","pmvisit","startup","equip","mytasks"]},
  crew:{t:"Crew",k:["mytasks","toolbox","inspect","fuel","closecall","absence"]}

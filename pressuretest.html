@@ -97,8 +97,18 @@ select,textarea,input[type=time],input[type=number]{width:100%;padding:11px;font
     <div id="tests"></div>
     <button type="button" class="btn btn-o" id="addTest">+ Add a test</button>
   </div>
+  <div class="card" id="qcCard">
+    <h2><span class="n">3</span> QC checks <span class="cnt" id="qcCnt"></span></h2>
+    <p class="hint" style="margin-top:-4px">Vision QC program, QCP 22.01 / 22.04 / 22.05. Optional for small tests; required when the job's QC plan or spec calls for it. Anything marked <b>Fix</b> goes on the test punch list.</p>
+    <div class="pbtns" style="margin-bottom:8px">
+      <button type="button" class="pb" data-qc="pre">Pre-test checklist</button>
+      <button type="button" class="pb" data-qc="punch">Test punch list</button>
+      <button type="button" class="pb" data-qc="comp">Completion checklist</button>
+    </div>
+    <div id="qcBody"></div>
+  </div>
   <div class="card">
-    <h2><span class="n">3</span> Sign-off</h2>
+    <h2><span class="n">4</span> Sign-off</h2>
     <label>Vision foreman <span class="req">*</span></label><input type="text" id="foreman">
     <label>Foreman signature</label><div class="sig"><canvas id="sigF" width="600" height="150"></canvas><button type="button" class="sigx" data-c="sigF">Clear</button></div>
     <div class="grid2">
@@ -299,16 +309,61 @@ document.querySelectorAll(".sigx").forEach(function(b){ b.onclick=function(){ SI
 
 /* draft (photos & signatures are not kept) */
 var DKEY="vm_pt_draft_v2";
-function saveDraft(){ if(DONE) return; try{ localStorage.setItem(DKEY,JSON.stringify({jobName:E("jobName").value,jobNo:E("jobNo").value,foreman:E("foreman").value,gc:E("gc").value,gcCo:E("gcCo").value,tests:TESTS.map(function(x){ var o={}; for(var k in x) if(k!=="photos"&&k.charAt(0)!=="_") o[k]=x[k]; o.photos=[]; return o; })})); }catch(e){} }
-function loadDraft(){ try{ var d=JSON.parse(localStorage.getItem(DKEY)||"null"); if(!d||!d.tests||!d.tests.length) return; ["jobName","jobNo","gc","gcCo"].forEach(function(k){ if(d[k]) E(k).value=d[k]; }); if(d.foreman) E("foreman").value=d.foreman; TESTS=d.tests; NEXT=Math.max.apply(null,TESTS.map(function(x){return x.id;}))+1; showMsg("ok","Picked up your unsent test sheet. (Photos and signatures aren't kept — re-add them.)"); }catch(e){} }
+function saveDraft(){ if(DONE) return; try{ localStorage.setItem(DKEY,JSON.stringify({jobName:E("jobName").value,jobNo:E("jobNo").value,foreman:E("foreman").value,gc:E("gc").value,gcCo:E("gcCo").value,qc:QC,tests:TESTS.map(function(x){ var o={}; for(var k in x) if(k!=="photos"&&k.charAt(0)!=="_") o[k]=x[k]; o.photos=[]; return o; })})); }catch(e){} }
+function loadDraft(){ try{ var d=JSON.parse(localStorage.getItem(DKEY)||"null"); if(!d||!d.tests||!d.tests.length) return; ["jobName","jobNo","gc","gcCo"].forEach(function(k){ if(d[k]) E(k).value=d[k]; }); if(d.foreman) E("foreman").value=d.foreman; if(d.qc){ QC=d.qc; QC.open=""; } TESTS=d.tests; NEXT=Math.max.apply(null,TESTS.map(function(x){return x.id;}))+1; showMsg("ok","Picked up your unsent test sheet. (Photos and signatures aren't kept — re-add them.)"); }catch(e){} }
 ["jobName","jobNo","foreman","gc","gcCo"].forEach(function(k){ E(k).addEventListener("input",saveDraft); });
 
 function showMsg(c,t){ var m=E("msg"); m.className="msg "+c; m.textContent=t; }
 function showApp(a){E("gate").style.display="none";E("app").style.display="block";E("foot").style.display="block";E("who").textContent=a.username||"";loginEmail=a.username||"";if(!E("foreman").value)E("foreman").value=(a.name||"").trim();
-  SIG.sigF=sigPad("sigF"); SIG.sigW=sigPad("sigW"); loadDraft(); render(); loadJobPicks();}
+  SIG.sigF=sigPad("sigF"); SIG.sigW=sigPad("sigW"); loadDraft(); render(); qcRender(); loadJobPicks();}
 function start(){msal_i.handleRedirectPromise().then(function(resp){RTOKEN=(resp&&resp.accessToken)?resp.accessToken:null;var a=msal_i.getAllAccounts()[0];if(a){msal_i.setActiveAccount(a);showApp(a);}}).catch(function(e){E("gateMsg").textContent="Sign-in problem: "+String(e);});}
 E("signin").onclick=function(){msal_i.loginRedirect({scopes:["openid","profile","email",GRAPH_SCOPE]});};
 
+
+/* ===== QC checks: QCP 22.01 pre-test, 22.04 test punch, 22.05 completion (v72) ===== */
+var QC_PRE=[["FABRICATION AND INSTALLATION",["Verify identification, class, mark no.","Verify location per drawings.","Inspect cleanliness.","Inspect protection (caps, etc).","Verify bending per procedure.","Confirm installation per isometric drawing.","Verify slope per drawings & specs.","Verify support and bracing installed per spec (type, welding, location, weep holes in dummy legs, workmanship).","Valve / component installation (tagging, orientation, flow direction, vents, drains and removal for test as required).","Verify nipples, taps, vents, drains (plugged).","Inspect mechanical connections / studs / gaskets.","Inspect workmanship & installation."]],["WELDING",["Verify welding procedures / welder qualifications.","Verify end preparation and fit-up workmanship.","NDE personnel qualifications confirmed and accepted.","NDE type, amount & results confirmed and accepted.","Final weld visual / PWHT inspected and accepted."]],["HANGER INSTALLATION",["Verify identification, location and spacing.","Inspect cold spring gap.","Verify nameplate info, type & installation.","Verify all temporary supports have been removed."]]];
+var QC_COMP=["System complies with P&IDs.","All weld inspection, NDE and PWHT complete, traceable to history records.","Correct bolts and gaskets installed at all mechanical joints.","All vents and drains installed (temporary vents and drains for testing as required).","Material specification and rating correct per piping specs.","Piping is resting on supports.","Branch reinforcement is correct.","All pipe supports completely installed to drawings and schedules.","Chain wheels and extended spindles installed where specified.","Relief valves, strainers, check valves, bursting discs and specified control valves installed.","Instruments removed / isolated for flushing.","Thermowells fitted.","Flanges correctly aligned; bolts correct length and tensioned.","No interference with rotation of spectacle blinds.","Gauges on spring supports in position.","Temporary supports installed if required.","All valves mechanically complete, stems lubricated.","Inline filter or strainer correct and mechanically complete.","Flange alignment to equipment within specified requirements.","Sealant on screwed connections checked.","All pressure connections correct per specs.","Orifice taps plugged and/or seal welded.","Operated valves in the correct position.","Process ID mark / flow direction checked."];
+var QC={open:"",sys:"",dwg:"",pre:{},comp:{},punch:[]};
+function qcEsc(t){ return String(t==null?"":t).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];}); }
+function qcBtns(key,i,v){ return '<span class="res" style="gap:4px;flex:0 0 auto">'+["OK","N/A","Fix"].map(function(o){ var on=v===o; return '<button type="button" data-qk="'+key+'" data-qi="'+i+'" data-qv="'+o+'" style="padding:6px 9px;font-size:12.5px;flex:0 0 auto;'+(on?(o==="Fix"?"background:#b91c1c;color:#fff;border-color:#b91c1c":o==="OK"?"background:#15803d;color:#fff;border-color:#15803d":"background:#6b7280;color:#fff;border-color:#6b7280"):"")+'">'+o+'</button>'; }).join("")+'</span>'; }
+function qcRow(key,i,txt){ var v=QC[key][i]||""; return '<div class="chk" style="justify-content:space-between;cursor:default"><span style="flex:1">'+(typeof i==="number"?(i+1)+". ":"")+qcEsc(txt)+'</span>'+qcBtns(key,i,v)+'</div>'; }
+function qcCount(){ var n=0,f=0; ["pre","comp"].forEach(function(k){ for(var i in QC[k]){ n++; if(QC[k][i]==="Fix") f++; } }); var op=QC.punch.filter(function(r){return !r.done;}).length; E("qcCnt").textContent=(n?"· "+n+" checked":"")+(op?" · "+op+" open punch":""); }
+function qcRender(){
+  var b=E("qcBody"), h="";
+  document.querySelectorAll("[data-qc]").forEach(function(x){ x.style.borderColor=QC.open===x.getAttribute("data-qc")?"var(--vm)":""; });
+  if(QC.open){ h+='<div class="g2"><div><label>System / sub-system</label><input type="text" id="qcSys" value="'+qcEsc(QC.sys)+'" placeholder="e.g. HHW riser 2"></div><div><label>Drawing / rev.</label><input type="text" id="qcDwg" value="'+qcEsc(QC.dwg)+'" placeholder="e.g. P-201 / 3"></div></div>'; }
+  if(QC.open==="pre"){ var n=0; QC_PRE.forEach(function(g){ h+='<div class="sub">'+g[0]+'</div>'; g[1].forEach(function(t){ h+=qcRow("pre",n,t); n++; }); }); }
+  if(QC.open==="comp"){ QC_COMP.forEach(function(t,i){ h+=qcRow("comp",i,t); }); }
+  if(QC.open==="punch"){
+    if(!QC.punch.length) h+='<div class="empty">No punch items. Items marked Fix on a checklist land here.</div>';
+    QC.punch.forEach(function(r,i){ h+='<div class="tcard" style="border-left-color:'+(r.done?"#15803d":"#b91c1c")+'"><div class="g2"><div><label>Line / item</label><input type="text" data-pp="line" data-pi="'+i+'" value="'+qcEsc(r.line)+'"></div><div><label>When</label><select data-pp="when" data-pi="'+i+'"><option'+(r.when==="Pre-test"?" selected":"")+'>Pre-test</option><option'+(r.when==="Post-test"?" selected":"")+'>Post-test</option></select></div></div><label>Punch description</label><input type="text" data-pp="desc" data-pi="'+i+'" value="'+qcEsc(r.desc)+'"><div class="g2"><div><label>Responsible person</label><input type="text" data-pp="who" data-pi="'+i+'" value="'+qcEsc(r.who)+'"></div><div><label>&nbsp;</label><label class="chk" style="border:0"><input type="checkbox" data-pp="done" data-pi="'+i+'"'+(r.done?" checked":"")+'> Fixed '+(r.doneAt?"("+qcEsc(r.doneAt)+")":"")+'</label></div></div></div>'; });
+    h+='<button type="button" class="btn btn-o" id="qcAddPunch">+ Add punch item</button>';
+  }
+  b.innerHTML=h; qcCount();
+  var s1=E("qcSys"), s2=E("qcDwg"); if(s1) s1.oninput=function(){QC.sys=s1.value;saveDraft();}; if(s2) s2.oninput=function(){QC.dwg=s2.value;saveDraft();};
+  var ap=E("qcAddPunch"); if(ap) ap.onclick=function(){ QC.punch.push({line:"",when:"Pre-test",desc:"",who:"",done:false,doneAt:""}); qcRender(); saveDraft(); };
+}
+document.querySelectorAll("[data-qc]").forEach(function(x){ x.onclick=function(){ var k=x.getAttribute("data-qc"); QC.open=QC.open===k?"":k; qcRender(); }; });
+E("qcBody").addEventListener("click",function(e){ var t=e.target.closest("[data-qk]"); if(!t) return; var k=t.getAttribute("data-qk"), i=+t.getAttribute("data-qi"), v=t.getAttribute("data-qv");
+  var was=QC[k][i]; QC[k][i]=(was===v?undefined:v); if(QC[k][i]===undefined) delete QC[k][i];
+  if(v==="Fix"&&was!=="Fix"){ var txt=k==="pre"?[].concat.apply([],QC_PRE.map(function(g){return g[1];}))[i]:QC_COMP[i]; QC.punch.push({line:(k==="pre"?"22.01 #":"22.05 #")+(i+1),when:k==="pre"?"Pre-test":"Post-test",desc:txt,who:"",done:false,doneAt:""}); }
+  qcRender(); saveDraft(); });
+E("qcBody").addEventListener("input",function(e){ var t=e.target; if(!t.hasAttribute("data-pp")) return; var r=QC.punch[+t.getAttribute("data-pi")], k=t.getAttribute("data-pp");
+  if(k==="done"){ r.done=t.checked; r.doneAt=t.checked?new Date().toLocaleDateString():""; qcRender(); } else r[k]=t.value; qcCount(); saveDraft(); });
+E("qcBody").addEventListener("change",function(e){ var t=e.target; if(t.tagName==="SELECT"&&t.hasAttribute("data-pp")){ QC.punch[+t.getAttribute("data-pi")].when=t.value; saveDraft(); } });
+function qcUsed(){ return Object.keys(QC.pre).length||Object.keys(QC.comp).length||QC.punch.length; }
+function qcHTML(){ if(!qcUsed()) return "";
+  var td='style="padding:4px 6px;border:1px solid #ccc"', h='<h3 style="color:#7f1d1d;margin:16px 0 4px">QC checks</h3>'+(QC.sys||QC.dwg?'<div style="margin-bottom:6px">System: <b>'+qcEsc(QC.sys)+'</b>'+(QC.dwg?' · Drawing/rev: <b>'+qcEsc(QC.dwg)+'</b>':'')+'</div>':'');
+  function list(title,items,key){ var rows=items.map(function(t,i){ var v=QC[key][i]; return v?'<tr><td '+td+'>'+(i+1)+'</td><td '+td+'>'+qcEsc(t)+'</td><td '+td+'><b style="color:'+(v==="Fix"?"#b91c1c":v==="OK"?"#15803d":"#555")+'">'+v+'</b></td></tr>':""; }).join(""); return rows?'<div style="font-weight:700;margin:8px 0 2px">'+title+'</div><table style="border-collapse:collapse;width:100%;font-size:12px">'+rows+'</table>':""; }
+  h+=list("Pipe Pre-Test Checklist (QCP 22.01)",[].concat.apply([],QC_PRE.map(function(g){return g[1];})),"pre");
+  if(QC.punch.length) h+='<div style="font-weight:700;margin:8px 0 2px">Pipe Test Punch List (QCP 22.04)</div><table style="border-collapse:collapse;width:100%;font-size:12px"><tr><th '+td+'>Line</th><th '+td+'>Punch</th><th '+td+'>Pre/Post</th><th '+td+'>Responsible</th><th '+td+'>Fixed</th></tr>'+QC.punch.map(function(r){ return '<tr><td '+td+'>'+qcEsc(r.line)+'</td><td '+td+'>'+qcEsc(r.desc)+'</td><td '+td+'>'+qcEsc(r.when)+'</td><td '+td+'>'+qcEsc(r.who)+'</td><td '+td+'>'+(r.done?"Yes "+qcEsc(r.doneAt):"<b style=\"color:#b91c1c\">Open</b>")+'</td></tr>'; }).join("")+'</table>';
+  h+=list("Pipe Completion Checklist (QCP 22.05)",QC_COMP,"comp");
+  return h; }
+function qcText(){ if(!qcUsed()) return ""; var L=["","-- QC CHECKS --"+(QC.sys?" System: "+QC.sys:"")+(QC.dwg?" Dwg: "+QC.dwg:"")], pre=[].concat.apply([],QC_PRE.map(function(g){return g[1];}));
+  for(var i in QC.pre) L.push("  22.01 #"+(+i+1)+" "+QC.pre[i]+": "+pre[i]);
+  QC.punch.forEach(function(r){ L.push("  22.04 punch ["+(r.done?"fixed "+r.doneAt:"OPEN")+"] "+r.line+" "+r.desc+(r.who?" ("+r.who+")":"")); });
+  for(var j in QC.comp) L.push("  22.05 #"+(+j+1)+" "+QC.comp[j]+": "+QC_COMP[j]);
+  return L.join("\n"); }
 /* ===== report ===== */
 function line(x){ var t=TT(x.k);
   if(t.kind==="duct") return "Test "+(x.dP||"?")+" in. w.c. · CL "+(x.dCl||"?")+" · "+(x.dArea||"?")+" sf"+(rowsText(x)?" ("+rowsText(x)+")":"")+(num(x.dAllow)?" · incl. "+num(x.dAllow)+" cfm damper/VAV allowance":"")+" · allowable "+(x._allow!=null?x._allow:"?")+" cfm · measured "+(x.dMeas||"?")+" cfm"+(x.dDur?" · held "+x.dDur+" min":"");
@@ -326,7 +381,7 @@ function buildHTML(a,sigF,sigW){
     if(t.kind==="duct") extra.push("Pressure class "+(x.dPc||"?")+" · seal class "+(x.dSeal||"?")+(x.dRig?" · rig "+x.dRig:""));
     h+='<tr style="page-break-inside:avoid"><td '+td+'><b>'+esc(t.n)+'</b><br>'+esc(x.area)+(x.mat?'<br><span style="color:#666">'+esc(x.mat)+'</span>':'')+'</td><td '+td+'>'+esc(line(x))+(extra.length?'<br>'+esc(extra.join(" · ")):'')+(x.temp?'<br>Ambient '+esc(x.temp)+' °F':'')+(x.notes?'<br><i>'+esc(x.notes)+'</i>':'')+'<div style="color:#666;font-size:11px;margin-top:3px">'+esc(t.ref)+'</div>'+
       (x.photos.length?'<div>'+x.photos.map(function(p){return '<img src="'+p+'" style="width:170px;margin:4px 4px 0 0;border:1px solid #ddd;border-radius:4px">';}).join("")+'</div>':'')+'</td><td '+td+'>'+esc(x.gauge||"")+(x.gcal?'<br>cal. '+esc(x.gcal):'')+'</td><td '+td+'><b style="color:'+(x.res==="Pass"?"#15803d":x.res==="Fail"?"#b91c1c":"#b45309")+'">'+esc(x.res||"")+'</b></td></tr>'; });
-  h+='</table><table style="width:100%;margin-top:22px;border-collapse:collapse"><tr>'+
+  h+='</table>'+qcHTML()+'<table style="width:100%;margin-top:22px;border-collapse:collapse"><tr>'+
     '<td style="width:50%;padding-right:16px;vertical-align:bottom">'+(sigF?'<img src="'+sigF+'" style="height:60px">':'<div style="height:60px"></div>')+'<div style="border-top:1px solid #111;padding-top:3px">Vision foreman: <b>'+esc(a.foreman)+'</b></div></td>'+
     '<td style="width:50%;vertical-align:bottom">'+(sigW?'<img src="'+sigW+'" style="height:60px">':'<div style="height:60px"></div>')+'<div style="border-top:1px solid #111;padding-top:3px">Witness: <b>'+esc(a.gc)+'</b>'+(a.gcCo?' — '+esc(a.gcCo):'')+'</div></td></tr></table>'+
     '<div style="color:#777;font-size:11px;margin-top:10px">Submitted '+esc(a.submittedAt)+' by '+esc(a.loginEmail)+'. Presets are typical code minimums; the job specification and AHJ govern where stricter.</div></div>';
@@ -334,6 +389,7 @@ function buildHTML(a,sigF,sigW){
 function buildText(a){
   var L=["VISION MECHANICAL - PRESSURE TEST VERIFICATION (QCP 22.02)","========================================","Job: "+a.jobName+"  #"+a.jobNo,"Date: "+a.testDate,"Overall: "+a.overall,""];
   a.tests.forEach(function(x){ var t=TT(x.k); L.push("-- "+t.n+" -- "+x.area); if(x.mat) L.push("  Material: "+x.mat); L.push("  "+line(x)); if(x.gauge) L.push("  Gauge: "+x.gauge+(x.gcal?" (cal. "+x.gcal+")":"")); L.push("  Result: "+x.res); if(x.notes) L.push("  Notes: "+x.notes); L.push(""); });
+  var qt=qcText(); if(qt) L.push(qt);
   L.push("Vision Foreman: "+a.foreman);L.push("Witness: "+a.gc+(a.gcCo?" ("+a.gcCo+")":""));
   L.push("Submitted: "+a.submittedAt+" by "+a.loginEmail);L.push("========================================");return L.join("\n");
 }
@@ -348,6 +404,8 @@ function submitTest(){
     else if(t.kind!=="mg"&&num(x.p)==null&&x.k!=="cond") return showMsg("err",nm+": enter the test pressure.");
     if(!x.res) return showMsg("err",nm+": tap Pass, Fail or Retest."); }
   if(!E("foreman").value.trim()) return showMsg("err","Enter the Vision foreman.");
+  var openPunch=QC.punch.filter(function(r){return !r.done;}).length;
+  if(openPunch&&!confirm(openPunch+" QC punch item"+(openPunch===1?" is":"s are")+" still open. Submit anyway? (They print as OPEN on the report.)")) return;
   TESTS.forEach(checks);
   var overall=TESTS.some(function(x){return x.res==="Fail";})?"Fail":TESTS.some(function(x){return x.res==="Retest";})?"Retest":"Pass";
   var a={jobName:E("jobName").value.trim(),jobNo:E("jobNo").value.trim(),testDate:E("testDate").value,foreman:E("foreman").value.trim(),gc:E("gc").value.trim(),gcCo:E("gcCo").value.trim(),tests:TESTS,overall:overall,loginEmail:loginEmail,submittedAt:new Date().toLocaleString()};

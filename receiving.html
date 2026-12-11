@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#7f1d1d">
+<title>Vision Mechanical — Equipment Receiving</title>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/vmform.js"></script>
+<script src="/vmpm.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/favicon-32.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vision">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+</head>
+<body>
+<script>
+/* Equipment Receiving (v72): replaces the paper "Receiving Ticket for Equipment" (Shop).
+   The tag list comes from the job's equipment register; on submit the register row gets its arrival date,
+   and anything not received in good shape goes to the PM as an action item. */
+var EQ={}, EQJOB="";
+async function loadTags(ctx){
+  var j=VMPM.jobNo(ctx.V.job); if(!j||j===EQJOB) return; EQJOB=j; EQ={};
+  try{ var t=await VMPM.tracker(ctx,j); ((t&&t.data.equipment)||[]).forEach(function(r){ if(r.tag) EQ[String(r.tag).trim()]=r; }); }catch(e){}
+  ctx.E("eqTags").innerHTML=Object.keys(EQ).sort().map(function(k){ var r=EQ[k]; return '<option value="'+VMForm.esc(k)+'">'+VMForm.esc([r.desc,r.vendor].filter(Boolean).join(" · "))+'</option>'; }).join("");
+}
+function bad(v){ return v.cond&&v.cond!=="Good — complete"; }
+VMForm.start({
+  name:"Equipment Receiving", datalists:'<datalist id="eqTags"></datalist>', listName:"Equipment Receiving", photoRoot:"Equipment Receiving Photos", draftKey:"vm_recv_draft_v1",
+  intro:"Log equipment when it shows up: what came, its condition, and photos. Damage gets noted BEFORE the driver leaves.",
+  submitLabel:"Log it received", dateField:"rdate",
+  title:function(v){ return (v.rdate||"")+" | "+(v.job||"")+" | "+(v.tag||v.desc||"")+" | "+(v.cond||""); },
+  reportTitle:function(v){ return "Equipment Received — "+(v.job||"")+" — "+(v.tag||""); },
+  banner:function(v){ return bad(v)?{crit:true,text:(v.cond||"")+": "+(v.damage||"see notes")}:{text:"Received complete and in good condition."}; },
+  photoName:function(v){ return (v.job||"").split(" ")[0]+" "+(v.tag||""); },
+  doneText:function(v){ return bad(v)?"Logged. Your PM has an action item for the "+String(v.cond||"").toLowerCase().split(" ")[0]+" item. Note the damage on the driver's delivery slip too.":"Logged. The equipment register shows it arrived."; },
+  sections:[
+    {title:"Delivery",fields:[
+      {id:"rdate",type:"date",label:"Date received",req:true,col:"ReceivedDate",sp:"date",def:function(){ return VMForm.today(); },half:true},
+      {id:"by",type:"text",label:"Received by",req:true,list:"vfPeople",col:"ReceivedBy",def:function(v,c){ return c.myName; },half:true},
+      {id:"job",type:"text",label:"Job",req:true,list:"vfJobs",col:"JobNo"},
+      {id:"tag",type:"text",label:"Equipment tag",req:true,list:"eqTags",ph:"e.g. RTU-1 (from the equipment register)",col:"TagID",half:true},
+      {id:"desc",type:"text",label:"Description",ph:"Filled from the register",col:"Description",half:true,def:function(v){ var r=EQ[String(v.tag||"").trim()]; return r?r.desc:""; }},
+      {id:"vendor",type:"text",label:"Vendor",col:"Vendor",half:true,def:function(v){ var r=EQ[String(v.tag||"").trim()]; return r?r.vendor:""; }},
+      {id:"carrier",type:"text",label:"Carrier / truck",col:"Carrier",half:true},
+      {id:"slip",type:"text",label:"Packing slip / BOL #",col:"PackingSlip",half:true},
+      {id:"pieces",type:"num",label:"Pieces / crates",col:"Pieces",sp:"num",half:true}
+    ]},
+    {title:"Condition",fields:[
+      {id:"cond",type:"seg",label:"Condition",req:true,options:["Good — complete","Damaged","Short / missing parts","Wrong item"],col:"Condition"},
+      {id:"damage",type:"textarea",label:"What's wrong?",req:true,ph:"What's damaged or missing. Write it on the delivery slip too.",col:"DamageNotes",sp:"note",showIf:bad},
+      {id:"stored",type:"text",label:"Stored where",ph:"e.g. laydown yard NE corner, tarped",col:"StoredAt"},
+      {id:"photos",type:"photos",label:"Photos: the unit, its nameplate, the packing slip, and any damage"}
+    ]}
+  ],
+  build:function(v){ return {Status:bad(v)?"Problem":"Received"}; },
+  onChange:function(id,v,ctx){ if(id==="job") loadTags(ctx);
+    if(id==="tag"){ var r=EQ[String(v.tag||"").trim()]; if(r){ if(!v.desc&&r.desc) ctx.set("desc",r.desc); if(!v.vendor&&r.vendor) ctx.set("vendor",r.vendor); } } },
+  load:async function(ctx){ loadTags(ctx); },
+  afterSubmit:async function(v,ctx){
+    try{ var t=await VMPM.tracker(ctx,v.job), tag=String(v.tag||"").trim().toLowerCase();
+      if(t){ var row=(t.data.equipment||[]).filter(function(r){ return String(r.tag||"").trim().toLowerCase()===tag; })[0];
+        if(row){ if(!row.arrival) row.arrival=v.rdate;
+          row.note=((row.note?row.note+" | ":"")+"Rec'd "+v.rdate+" by "+(v.by||"")+(bad(v)?" — "+v.cond+": "+(v.damage||""):"")).slice(0,500);
+          await VMPM.saveTracker(ctx,t,"Equipment "+v.tag+" received "+v.rdate+(bad(v)?" ("+v.cond+")":"")); } } }catch(e){}
+    if(bad(v)) await VMPM.action(ctx,{job:v.job,title:"Equipment "+(v.tag||"")+" arrived: "+v.cond,priority:"High",due:VMForm.today(),
+      details:(v.cond||"")+" — "+(v.damage||"")+"\nReceived "+v.rdate+" by "+(v.by||"")+(v.carrier?" · Carrier "+v.carrier:"")+(v.slip?" · Slip "+v.slip:"")+"\nCall the vendor today; freight damage claims have short deadlines. Photos are on the receiving record."});
+  }
+});
+</script>
+<script src="/feedback.js" defer></script>
+</body>
+</html>

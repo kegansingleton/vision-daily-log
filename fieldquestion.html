@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#7f1d1d">
+<title>Vision Mechanical — Field Question</title>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/vmform.js"></script>
+<script src="/vmpm.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/favicon-32.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vision">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+</head>
+<body>
+<script>
+/* Field Question (v72): replaces the paper Foreman RFI form (4A). The foreman asks; the PM gets an action item
+   and decides whether it becomes an RFI to the GC. Nothing goes to the GC from here. */
+VMForm.start({
+  name:"Field Question", listName:"Field Questions", photoRoot:"Field Question Photos", draftKey:"vm_fq_draft_v1",
+  intro:"Ask your PM a question about the drawings, specs or a conflict in the field. Your PM decides if it goes to the GC as an RFI.",
+  submitLabel:"Send to my PM", dateField:"qdate",
+  title:function(v){ return (v.qdate||"")+" | "+(v.job||"")+" | "+String(v.question||"").slice(0,80); },
+  reportTitle:function(v){ return "Field Question — "+(v.job||""); },
+  banner:function(v){ return v.hold==="Yes — work is stopped"?{crit:true,text:"Work is held waiting on this answer. Needed by "+(v.needby||"ASAP")+"."}:null; },
+  photoName:function(v){ return (v.job||"").split(" ")[0]; },
+  doneText:function(v){ return "Sent. Your PM has it as an action item"+(v.hold==="Yes — work is stopped"?" marked HIGH because work is stopped":"")+". You'll hear back from your PM; don't send it to the GC yourself."; },
+  sections:[
+    {title:"Where",fields:[
+      {id:"qdate",type:"date",label:"Date",req:true,col:"FQDate",sp:"date",def:function(){ return VMForm.today(); },half:true},
+      {id:"by",type:"text",label:"Asked by",req:true,list:"vfPeople",col:"AskedBy",def:function(v,c){ return c.myName; },half:true},
+      {id:"job",type:"text",label:"Job",req:true,list:"vfJobs",col:"JobNo"},
+      {id:"area",type:"text",label:"Area / room / grid",req:true,ph:"e.g. Level 2 mech room, grid C-4",col:"Area"},
+      {id:"sheet",type:"text",label:"Drawing sheet or spec section",ph:"e.g. M-201 detail 4, or 23 0700",col:"SheetRef"}
+    ]},
+    {title:"The question",fields:[
+      {id:"question",type:"textarea",label:"What's the question or conflict?",req:true,ph:"What you see in the field vs. what the drawings show",col:"Question",sp:"note"},
+      {id:"proposed",type:"textarea",label:"What do you suggest?",ph:"Your best fix, if you have one",col:"ProposedAnswer",sp:"note"},
+      {id:"hold",type:"seg",label:"Is this holding up work?",req:true,options:["Yes — work is stopped","Not yet","No"],col:"HoldingWork"},
+      {id:"needby",type:"date",label:"Answer needed by",col:"NeededBy",sp:"date",half:true},
+      {id:"photos",type:"photos",label:"Photos (what you see, with the area marked)"}
+    ]}
+  ],
+  build:function(){ return {Status:"New"}; },
+  afterSubmit:async function(v,ctx,item){
+    var stop=v.hold==="Yes — work is stopped";
+    var d=["[field-question:"+(item&&item.id?item.id:"")+"]",
+      "Asked by "+(v.by||"")+" on "+(v.qdate||"")+". Area: "+(v.area||"")+(v.sheet?" · Ref: "+v.sheet:""),
+      "Question: "+(v.question||""),
+      v.proposed?"Foreman suggests: "+v.proposed:"",
+      "Holding work: "+(v.hold||"")+(v.needby?" · Needed by "+v.needby:""),
+      "Next: answer the foreman, or send it to the GC as an RFI (ask Claude: \"make field question "+(item&&item.id?item.id:"")+" an RFI on "+VMPM.jobNo(v.job)+"\")."].filter(Boolean).join("\n");
+    await VMPM.action(ctx,{job:v.job,title:"Field question: "+String(v.question||"").slice(0,90),details:d,priority:stop?"High":"Medium",
+      due:v.needby||VMForm.addDays(VMForm.today(),stop?0:2)});
+  }
+});
+</script>
+<script src="/feedback.js" defer></script>
+</body>
+</html>

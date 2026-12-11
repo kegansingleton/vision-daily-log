@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#7f1d1d">
+<title>Vision Mechanical — Material / Tool Request</title>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/vmform.js"></script>
+<script src="/vmpm.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/favicon-32.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vision">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+</head>
+<body>
+<script>
+/* Material / Tool Request (v72): replaces the paper Material Requisition (8B) and Tool Requisition (7F).
+   The request goes to the job's PM as an action item; the PM buys it and logs the PO in the Order Log. */
+VMForm.start({
+  name:"Material / Tool Request", listName:"Requisitions", photoRoot:"Requisition Photos", draftKey:"vm_req_draft_v1",
+  intro:"Ask for material or tools for the job. Your PM gets it as an action item and orders it.",
+  submitLabel:"Send request", dateField:"rdate",
+  title:function(v){ return (v.rdate||"")+" | "+(v.job||"")+" | "+(v.kind||"")+" | "+((v.items||[]).length)+" items"; },
+  reportTitle:function(v){ return (v.kind||"Request")+" — "+(v.job||""); },
+  photoName:function(v){ return (v.job||"").split(" ")[0]; },
+  doneText:function(){ return "Sent to your PM. Watch My Tasks or ask your PM for the delivery date."; },
+  sections:[
+    {title:"Request",fields:[
+      {id:"rdate",type:"date",label:"Date",req:true,col:"ReqDate",sp:"date",def:function(){ return VMForm.today(); },half:true},
+      {id:"by",type:"text",label:"Requested by",req:true,list:"vfPeople",col:"RequestedBy",def:function(v,c){ return c.myName; },half:true},
+      {id:"job",type:"text",label:"Job",req:true,list:"vfJobs",col:"JobNo"},
+      {id:"kind",type:"seg",label:"What kind",req:true,options:["Material","Tools"],col:"ReqType",def:"Material"},
+      {id:"needby",type:"date",label:"Needed on site by",req:true,col:"NeededBy",sp:"date",half:true},
+      {id:"deliver",type:"select",label:"Deliver to",req:true,options:["Job site","Shop — will pick up","Will-call at vendor"],col:"DeliverTo",def:"Job site",half:true}
+    ]},
+    {title:"Items",fields:[
+      {id:"items",type:"rows",rowLabel:"Item",req:true,col:"Items",sp:"note",cols:[
+        {id:"item",label:"Item",req:true,wide:true,ph:"e.g. 2\" copper type L, 20' sticks"},
+        {id:"qty",label:"Qty",type:"num",req:true,ph:"10"},
+        {id:"uom",label:"Unit",type:"select",options:["EA","FT","STICK","BOX","ROLL","GAL","LOT"],carry:true},
+        {id:"use",label:"For / where",ph:"e.g. Level 2 HHW"}
+      ]},
+      {id:"notes",type:"textarea",label:"Notes for the PM",ph:"Brand, spec section, anything the buyer should know",col:"Notes",sp:"note"},
+      {id:"photos",type:"photos",label:"Photos (a label, a fitting, the old tool)"}
+    ]}
+  ],
+  build:function(){ return {Status:"Requested"}; },
+  afterSubmit:async function(v,ctx){
+    var list=(v.items||[]).map(function(r){ return "- "+(r.qty||"")+" "+(r.uom||"")+" "+(r.item||"")+(r.use?" ("+r.use+")":""); }).join("\n");
+    await VMPM.action(ctx,{job:v.job,title:(v.kind||"Material")+" request from "+(v.by||"")+" — need by "+(v.needby||""),due:v.needby,
+      priority:v.needby&&v.needby<=VMForm.addDays(VMForm.today(),2)?"High":"Medium",
+      details:"Deliver to: "+(v.deliver||"")+"\n"+list+(v.notes?"\nNotes: "+v.notes:"")+"\nOrder it and log the PO in the Order Log, then mark this done."});
+  }
+});
+</script>
+<script src="/feedback.js" defer></script>
+</body>
+</html>

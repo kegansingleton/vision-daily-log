@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#7f1d1d">
+<title>Vision Mechanical — Site Evaluation</title>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/vmform.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/favicon-32.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vision">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+</head>
+<body>
+<script>
+/* Site Evaluation (v72): replaces Service\Forms\Maintenance forms\SiteEval (2012). Walk a new service customer's
+   site once: every unit with make, model, serial, age, condition, filters and belts. It becomes the PM Visit
+   unit list and the basis for the maintenance plan / service quote. */
+VMForm.start({
+  name:"Site Evaluation", listName:"Site Evaluations", photoRoot:"Site Evaluation Photos", draftKey:"vm_siteeval_draft_v1",
+  intro:"Walk a new service customer's site: every unit, its filters and belts, and how to get to it.",
+  submitLabel:"Save site evaluation", dateField:"edate",
+  title:function(v){ return (v.edate||"")+" | "+(v.cust||"")+" | "+((v.units||[]).length)+" units"; },
+  reportTitle:function(v){ return "Site Evaluation — "+(v.cust||""); },
+  photoName:function(v){ return v.cust||""; },
+  doneText:function(v){ return "Saved "+(v.units||[]).length+" units. Ask Claude for the maintenance plan or the service quote from this evaluation."; },
+  sections:[
+    {title:"Customer / site",fields:[
+      {id:"edate",type:"date",label:"Date",req:true,col:"EvalDate",sp:"date",def:function(){ return VMForm.today(); },half:true},
+      {id:"by",type:"text",label:"Evaluated by",req:true,list:"vfPeople",col:"EvaluatedBy",def:function(v,c){ return c.myName; },half:true},
+      {id:"cust",type:"text",label:"Customer / site name",req:true,col:"Customer"},
+      {id:"street",type:"text",label:"Street",req:true,col:"Address"},
+      {id:"city",type:"text",label:"City, state, zip",col:"City"},
+      {id:"contact",type:"text",label:"Main contact",col:"Contact",half:true},
+      {id:"phone",type:"text",label:"Phone",col:"Phone",half:true},
+      {id:"email",type:"text",label:"Email",col:"Email"},
+      {id:"ctype",type:"select",label:"Contract type",options:["Quarterly PM","Semi-annual PM","Annual PM","Monthly PM","Time & material","Quote only"],col:"ContractType",half:true},
+      {id:"hours",type:"text",label:"Hours of operation / access",ph:"e.g. M-F 7-5, badge at front desk",col:"Hours",half:true},
+      {id:"ladder",type:"seg",label:"Ladder or lift needed?",options:["No","Ladder","Lift","Roof hatch"],col:"LadderNeeded"}
+    ]},
+    {title:"Units",desc:"One row per unit. Filters: size × qty, e.g. 20x25x2 ×4.",fields:[
+      {id:"units",type:"rows",rowLabel:"Unit",req:true,col:"Units",sp:"note",cols:[
+        {id:"tag",label:"Type & tag",req:true,ph:"RTU-1"},
+        {id:"make",label:"Make",carry:true},
+        {id:"model",label:"Model #"},
+        {id:"serial",label:"Serial #"},
+        {id:"age",label:"Age (yrs)",type:"num"},
+        {id:"cond",label:"Condition",type:"select",options:["Good","Fair","Poor","Failed"]},
+        {id:"loc",label:"Location",wide:true,ph:"Roof NE"},
+        {id:"filters",label:"Filters (size × qty)",wide:true,ph:"20x25x2 ×4"},
+        {id:"belts",label:"Belt (size × qty)",ph:"A48 ×1"}
+      ]},
+      {id:"photos",type:"photos",label:"Photos: nameplates, site sketch / equipment locations"},
+      {id:"notes",type:"textarea",label:"Notes: problems found, what to quote",col:"Notes",sp:"note"}
+    ]}
+  ],
+  build:function(v){ var f=0; (v.units||[]).forEach(function(r){ String(r.filters||"").replace(/[×x]\s*(\d+)\s*$/i,function(m,n){ f+=+n; }); });
+    return {UnitCount:(v.units||[]).length,FilterCount:f||null}; }
+});
+</script>
+<script src="/feedback.js" defer></script>
+</body>
+</html>
