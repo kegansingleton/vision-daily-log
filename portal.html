@@ -147,6 +147,7 @@ var T={
  fleetfuel:{h:"/fleetfuel.html",i:"&#9981;",n:"Fleet Fuel & MPG",s:"Alarms, oil changes, MPG by make & model",w:"admin"},
  dashboard:{h:"/dashboard.html",i:"&#128202;",n:"Executive Dashboard",s:"Everything at a glance",w:"admin"},
  lareview:{h:"/lookaheadreview.html",i:"&#128197;",n:"Look-Ahead Review",s:"Every look-ahead for the Monday meeting",w:"pm"},
+ joblogs:{h:"/weeklyreport.html?logs=1",i:"&#128210;",n:"Job Logs",s:"Submittals, equipment, RFIs & change orders by job",w:"pm"},
  weekly:{h:"/weeklyreport.html",i:"&#128240;",n:"PM Report",s:"Daily / weekly job status + submittals, equipment, open items",w:"pm"},
  manpower:{h:"/manpower.html",i:"&#128200;",n:"Manpower Load",s:"Company man-hours by job",w:"pm"},
  bids:{h:"/bids.html",i:"&#127919;",n:"Bid Tracking",s:"Bids, hit ratios, GCs",w:"owner"},
@@ -172,7 +173,7 @@ var SECTIONS=[
  ["Equipment & quality",["inspect","dvir","hotwork","weldlog","firestop"]],
  ["Service",["service","pmvisit","startup","equip","siteeval","bechtel"]],
  ["Safety & training",["toolbox","incident","closecall","training","certs"]],
- ["Jobs & quality",["curjobs","mytasks","actions","tasksched","punch","orders","pressure","transmittal","files","valvetags","otrain","closeout"]],
+ ["Jobs & quality",["curjobs","joblogs","mytasks","actions","tasksched","punch","orders","pressure","transmittal","files","valvetags","otrain","closeout"]],
  ["Shop",["shopqueue","fabrun","billout","shoplog","shopdash"]],
  ["HR & documents",["absence","expense","sop","sds","writeup"]],
  ["Management",["dashboard","bbill","fleetfuel","lareview","weekly","manpower","bids","compliance","adminreview"]],
@@ -181,9 +182,9 @@ var SECTIONS=[
 var MIN_SECTION=3;   /* a section showing fewer tools than this folds into "More tools" — no 1- or 2-button headings */
 /* My day: the handful of tools each kind of person uses most, in the order the day runs */
 var MYDAY={
- owner:{t:"Owner",k:["dashboard","compliance","adminreview","orders","actions","bids"]},
+ owner:{t:"Owner",k:["dashboard","joblogs","compliance","adminreview","orders","actions","bids"]},
  office:{t:"Office",k:["adminreview","compliance","tcadmin","orders","employees","mytasks"]},
- pm:{t:"PM",k:["lareview","tasksched","actions","punch","closeout","weekly"]},
+ pm:{t:"PM",k:["joblogs","lareview","tasksched","actions","punch","closeout","weekly"]},
  foreman:{t:"Foreman",k:["pretask","tm","dailylog","timecard","lookahead","fq","mytasks"]},
  shop:{t:"Shop",k:["shopqueue","fabrun","billout","shoplog","fitting","mytasks"]},
  svc:{t:"Service",k:["service","bechtel","pmvisit","startup","equip","mytasks"]},

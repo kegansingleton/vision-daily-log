@@ -48,6 +48,7 @@ VMForm.start({
       {id:"photos",type:"photos",label:"Photos (a label, a fitting, the old tool)"}
     ]}
   ],
+  notifyWho:function(){ return "your PM"; },
   build:function(){ return {Status:"Requested"}; },
   afterSubmit:async function(v,ctx){
     var list=(v.items||[]).map(function(r){ return "- "+(r.qty||"")+" "+(r.uom||"")+" "+(r.item||"")+(r.use?" ("+r.use+")":""); }).join("\n");

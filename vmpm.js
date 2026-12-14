@@ -1,6 +1,7 @@
 /* ===== Vision portal — shared helpers for forms that hand work to the PM (v72) =====
    VMPM.pmFor(ctx, job)        -> {name, email} of the job's PM (Jobs list PMName -> Employees email), Kegan if none.
-   VMPM.action(ctx, o)         -> creates one Action Item (shows on the PM's My Tasks).
+   VMPM.action(ctx, o)         -> creates one Action Item (shows on the PM's My Tasks). o.to = {name,email} sends it to someone else.
+   VMPM.stuart(ctx)            -> {name, email} for Stuart Snow (material returns, checkouts & inspections go to him).
    VMPM.tracker(ctx, job)      -> {id, data} of the job's PM Job Tracker item (equipment register, logs), or null.
    VMPM.saveTracker(ctx, t, note) -> writes the tracker back, with a dated entry in its change history.
    Everything is best-effort: a form is already filed before these run, so a failure here never loses the entry. */
@@ -19,6 +20,9 @@ async function pmFor(ctx,job){
     return em?{name:name,email:em}:FALLBACK;
   }catch(e){ return FALLBACK; }
 }
+function person(ctx,name,email){ var em=""; (ctx.emps||[]).forEach(function(e){ if(String(e.EmployeeName||"").trim().toLowerCase()===String(name).toLowerCase()) em=e._email||""; });
+  return {name:name,email:em||email}; }
+var STUART=["Stuart Snow","ssnow@visionmech.net"];
 async function action(ctx,o){
   var pm=o.to||await pmFor(ctx,o.job);
   var due=o.due||VMForm.addDays(VMForm.today(),2);
@@ -40,5 +44,5 @@ async function saveTracker(ctx,t,note){
   if(note) d.changed.push({at:new Date().toISOString(),by:ctx.myName||ctx.loginEmail,what:note});
   await ctx.gx("PATCH",ctx.GRAPH+TRACKER+"/items/"+t.id+"/fields",{Data:JSON.stringify(d),EditedBy:ctx.myName||ctx.loginEmail,EditedAt:new Date().toISOString()});
 }
-window.VMPM={pmFor:pmFor,action:action,tracker:tracker,saveTracker:saveTracker,jobNo:jobNo,jobName:jobName};
+window.VMPM={pmFor:pmFor,action:action,person:person,stuart:function(ctx){ return person(ctx,STUART[0],STUART[1]); },tracker:tracker,saveTracker:saveTracker,jobNo:jobNo,jobName:jobName};
 })();

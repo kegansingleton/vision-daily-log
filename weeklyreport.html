@@ -331,6 +331,13 @@ async function start(a){
   E("mode").onchange=setDate; E("week").onchange=setDate;
   var verUI=function(){ var own=E("ver").value==="owner"; E("secs").querySelectorAll("label").forEach(function(l){ l.style.opacity=(own&&l.getAttribute("data-int")==="1")?".45":"1"; }); if(LAST) render(); };
   E("ver").onchange=verUI; verUI();
+  if(q.get("logs")){ /* Job Logs view: just the job picker and the logs (submittals, equipment, RFIs, COs...) */
+    document.title="Vision Mechanical — Job Logs"; document.querySelectorAll("header h1, #gate h1").forEach(function(h){ h.textContent="Job Logs"; });
+    ["mode","week","ver"].forEach(function(id){ E(id).parentNode.style.display="none"; }); E("buildBtn").style.display="none"; E("secs").style.display="none";
+    var tp=E("secs").nextElementSibling; if(tp) tp.style.display="none";
+    var tb=q.get("tab")||"submittals"; if(TTABS.some(function(t){ return t[0]===tb; })) TTAB=tb;
+    var lk=document.createElement("div"); lk.className="tip"; lk.style.marginTop="6px"; lk.innerHTML='Pick a job to see its logs. <a href="/weeklyreport.html">Build a PM Report instead</a>'; E("msg").parentNode.insertBefore(lk,E("msg"));
+  }
   if(q.get("job")) E("job").value=q.get("job");
   var lastJ=""; var jobChg=function(){ var jn=jobNo(E("job").value); if(jn&&jn!==lastJ&&/\d/.test(jn)&&E("job").value.trim().length>=jn.length){ lastJ=jn; LAST=null; E("doc").style.display="none"; E("acts").style.display="none"; loadTrk(jn); } };
   E("job").addEventListener("change",jobChg); E("job").addEventListener("blur",jobChg); if(E("job").value) setTimeout(jobChg,0);

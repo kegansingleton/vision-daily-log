@@ -7,6 +7,7 @@
 <title>Vision Mechanical — Material Return</title>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
 <script src="/vmform.js"></script>
+<script src="/vmpm.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/favicon-32.png">
@@ -36,7 +37,7 @@ VMForm.start({
   title:function(v){ return (v.rdate||"")+" | "+(v.job||"")+" | to "+(v.to==="Vendor (for credit)"?(v.vendor||"vendor"):"Shop")+" | "+((v.items||[]).length)+" items"; },
   reportTitle:function(v){ return "Material Return — "+(v.job||"")+" → "+(v.to==="Vendor (for credit)"?(v.vendor||"Vendor"):"Shop stock"); },
   photoName:function(v){ return (v.job||"").split(" ")[0]; },
-  doneText:function(v){ return v.to==="Vendor (for credit)"?"Submitted. Get the vendor's return / credit slip and send a photo to the office.":"Submitted. Shop has the list."; },
+  doneText:function(v){ return v.to==="Vendor (for credit)"?"Submitted. Stuart has it. Get the vendor's return / credit slip and send him a photo.":"Submitted. Stuart has the list."; },
   sections:[
     {title:"From / to",fields:[
       {id:"rdate",type:"date",label:"Date",req:true,col:"ReturnDate",sp:"date",half:true},
@@ -60,6 +61,15 @@ VMForm.start({
     ]}
   ],
   build:function(v){ var n=0; (v.items||[]).forEach(function(r){ n+=parseFloat(r.qty)||0; }); return {ItemCount:(v.items||[]).length,Status:v.to==="Vendor (for credit)"?"Awaiting credit":"Returned to shop",HasDefects:"No",Defects:""}; },
+  notifyWho:function(){ return "Stuart"; },
+  afterSubmit:async function(v,ctx){
+    var vend=v.to==="Vendor (for credit)";
+    var list=(v.items||[]).map(function(r){ return "- "+(r.qty||"")+" "+(r.uom||"")+" "+(r.item||"")+(r.cond?" · "+r.cond:"")+(r.why?" · "+r.why:""); }).join("\n");
+    await VMPM.action(ctx,{to:VMPM.stuart(ctx),job:v.job,priority:vend?"High":"Medium",due:VMForm.addDays(v.rdate||VMForm.today(),vend?3:2),
+      title:"Material return from "+(v.by||"")+" → "+(vend?((v.vendor||"vendor")+" (credit)"):"shop stock"),
+      details:"Returned "+(v.rdate||"")+" by "+(v.by||"")+(vend?("\nVendor: "+(v.vendor||"")+(v.po?" · PO "+v.po:"")+(v.ra?" · RA "+v.ra:"")):"")+"\n"+list+
+        (vend?"\nGet the credit memo and credit it to the job, then mark this done.":"\nPut it back in shop stock and credit the job, then mark this done.")});
+  },
   onChange:function(id,v,ctx){ if(id==="job") jobItems(ctx); },
   load:async function(ctx){ jobItems(ctx); }
 });

@@ -218,8 +218,9 @@ async function submit(){
     var paths=await uploadPhotos(function(i,n){ msg.textContent="Uploading photo "+i+" of "+n+"…"; });
     msg.textContent="Saving…";
     var item=await gx("POST",GRAPH+ctx.listId+"/items",{fields:buildFields(paths)});
-    if(C.afterSubmit){ try{ await C.afterSubmit(V,ctx,item); }catch(e){} }
-    msg.className="msg ok"; msg.innerHTML=esc(C.doneText?C.doneText(V,ctx):"Submitted. Filed to SharePoint."); btn.textContent="Submitted"; clearDraft(); E("vfNew").style.display="block";
+    var handoff=true; if(C.afterSubmit){ try{ await C.afterSubmit(V,ctx,item); }catch(e){ handoff=false; } }
+    if(handoff){ msg.className="msg ok"; msg.innerHTML=esc(C.doneText?C.doneText(V,ctx):"Submitted. Filed to SharePoint."); }
+    else { msg.className="msg err"; msg.innerHTML="<b>Saved, but nobody was notified.</b> Your entry is filed, but the action item didn't go through"+(C.notifyWho?(" to "+esc(C.notifyWho(V,ctx))):"")+". Call or text them so they know."; } btn.textContent="Submitted"; clearDraft(); E("vfNew").style.display="block";
     window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
   }catch(e){ btn.disabled=false; msg.className="msg err"; msg.textContent="Couldn't submit yet ("+(e.message||e)+"). Your entry is saved — move to better signal and tap Submit again."; }
 }

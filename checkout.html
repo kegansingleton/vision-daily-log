@@ -7,6 +7,7 @@
 <title>Vision Mechanical — Checkout &amp; Inspection</title>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
 <script src="/vmform.js"></script>
+<script src="/vmpm.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/favicon-32.png">
@@ -37,7 +38,7 @@ VMForm.start({
   reportTitle:function(v){ return (v.mode||"Checkout")+" — "+(v.itemType||"")+" "+(v.itemId||""); },
   banner:function(v,ctx){ if(!isInsp(v)) return null; var d=ctx.defects(); return d.length||v.disp==="Rejected — remove from service"?{crit:true,text:"REJECTED — tag it out of service and turn it in. Do not use."}:{text:"Accepted — safe for use."}; },
   photoName:function(v){ return (v.itemType||"")+" "+(v.itemId||""); },
-  doneText:function(v){ return isInsp(v)&&v.disp!=="Accepted — safe for use"?"Saved. Tag the equipment out of service and give it to your foreman.":"Saved."; },
+  doneText:function(v){ return isInsp(v)&&v.disp!=="Accepted — safe for use"?"Saved. Stuart has it. Tag the equipment out of service and give it to your foreman.":"Saved. Stuart has it."; },
   sections:[
     {title:"What",fields:[
       {id:"edate",type:"date",label:"Date",req:true,col:"EntryDate",sp:"date",def:function(){ return VMForm.today(); },half:true},
@@ -65,7 +66,19 @@ VMForm.start({
   validate:function(v,ctx){ var m=[];
     if(isInsp(v)&&ctx.defects().length&&v.disp==="Accepted — safe for use") m.push("an item failed, so the overall result must be Rejected");
     return m; },
-  build:function(v){ return {Status:v.mode==="Check out"?"Out":v.mode==="Return"?"Returned":(v.disp||"")}; }
+  build:function(v){ return {Status:v.mode==="Check out"?"Out":v.mode==="Return"?"Returned":(v.disp||"")}; },
+  notifyWho:function(){ return "Stuart"; },
+  afterSubmit:async function(v,ctx){
+    var it=(v.itemType||"")+" "+(v.itemId||"")+(v.model?" ("+v.model+")":""), rej=isInsp(v)&&v.disp!=="Accepted — safe for use", badRet=v.mode==="Return"&&v.cond&&v.cond!=="Good";
+    var fails=isInsp(v)?ctx.defects().map(function(d){ return "- FAIL: "+d; }).join("\n"):"";
+    var title=isInsp(v)?("Fall protection "+(rej?"REJECTED":"inspected")+": "+it+" ("+(v.person||"")+")")
+      :v.mode==="Return"?("Returned"+(badRet?" ("+v.cond+")":"")+": "+it+" by "+(v.person||""))
+      :("Checked out: "+it+" to "+(v.person||"")+(v.dueBack?" · due back "+v.dueBack:""));
+    await VMPM.action(ctx,{to:VMPM.stuart(ctx),job:v.job||"",title:title,priority:(rej||badRet)?"High":"Low",
+      due:rej||badRet?VMForm.today():(v.mode==="Check out"&&v.dueBack?v.dueBack:VMForm.today()),
+      details:(v.mode||"")+" "+(v.edate||"")+" · "+(v.person||"")+"\nItem: "+it+(v.qty?" · Qty "+v.qty:"")+(v.job?"\nJob: "+v.job:"")+(v.mode==="Return"&&v.cond?"\nCondition: "+v.cond:"")+(v.disp?"\nResult: "+v.disp:"")+(fails?"\n"+fails:"")+(v.notes?"\nNotes: "+v.notes:"")+
+        (rej?"\nMake sure it's tagged out of service and pulled from use.":badRet?"\nGet it repaired or replaced.":v.mode==="Check out"?"\nMark done when it comes back.":"")});
+  }
 });
 </script>
 <script src="/feedback.js" defer></script>

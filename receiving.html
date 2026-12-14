@@ -56,6 +56,7 @@ VMForm.start({
       {id:"photos",type:"photos",label:"Photos: the unit, its nameplate, the packing slip, and any damage"}
     ]}
   ],
+  notifyWho:function(){ return "your PM"; },
   build:function(v){ return {Status:bad(v)?"Problem":"Received"}; },
   onChange:function(id,v,ctx){ if(id==="job") loadTags(ctx);
     if(id==="tag"){ var r=EQ[String(v.tag||"").trim()]; if(r){ if(!v.desc&&r.desc) ctx.set("desc",r.desc); if(!v.vendor&&r.vendor) ctx.set("vendor",r.vendor); } } },
