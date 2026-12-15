@@ -206,7 +206,8 @@ async function start(a){
   catch(e){ E("gate").innerHTML='<div class="box"><h1>Not authorized</h1><p>Bechtel Billing is for portal admins (the Portal Admins group). Signed in as <b>'+esc(me)+'</b>.</p><p><a style="color:#fff" href="/portal.html">Back to the portal</a></p></div>'; return; }
   E("gate").style.display="none"; E("app").style.display="block"; E("who").textContent=myName;
   await loadSettings(); await loadList(); showTab("list");
-  loadEmployees();
+  loadEmployees(); syncCrewRoster();
+  checkDailyNames().then(function(){ if(NOT_BILLED.length&&(TAB==="list"||TAB==="setup")) showTab(TAB); });
   window.addEventListener("beforeunload",function(e){ if(DIRTY){ e.preventDefault(); e.returnValue=""; } });
 }
 
@@ -236,7 +237,7 @@ function drawProfSel(){ var sel=E("profSel"); sel.classList.remove("hide");
     if(DIRTY&&!confirm("You have unsaved changes on the open invoice. Switch anyway?")){ sel.value=S.key; return; }
     if(v==="__new"){ sel.value=S.key; newProfileDialog(); return; }
     if(v==="__arch"){ SHOWARCH=!SHOWARCH; drawProfSel(); return; }
-    var x=ALLSET.filter(function(y){ return y.d.key===v; })[0]; if(!x) return; useProfile(x); INV=null; INV_ID=null; setDirty(false); await loadList(); showTab("list"); }; }
+    var x=ALLSET.filter(function(y){ return y.d.key===v; })[0]; if(!x) return; useProfile(x); INV=null; INV_ID=null; setDirty(false); await loadList(); await checkDailyNames().catch(function(){}); showTab("list"); }; }
 function newProfileDialog(){
   INV=null; INV_ID=null; setDirty(false); showTab("list");
   E("vList").innerHTML='<div class="card"><h2>New T&amp;M job — blank workbook</h2><div class="note">Starts empty: add the bill rates, people and any rentals under <b>Rates &amp; setup</b>. Timecard hours are pulled for the job # you enter here.</div>'+
@@ -253,9 +254,31 @@ function newProfileDialog(){
     var x={id:null,d:d}; ALLSET.push(x); useProfile(x); E("npMsg").textContent="Creating…";
     try{ await saveSettings(); x.id=S_ID; }catch(e){ E("npMsg").textContent="Couldn't save: "+e.message; return; }
     drawProfSel(); await loadList(); showTab("setup"); flash("Created "+n+". Add its bill rates and people here, then start an invoice.","ok"); }; }
+/* The Bechtel daily can't read this list (portal admins only), so the billing people list is published as names only
+   (no rates) to one "CREW ROSTER" item in the Bechtel Daily Reports list. The daily builds its crew from it. */
+var ROSTER_T="CREW ROSTER", NOT_BILLED=[];
+async function syncCrewRoster(){ if(!S||S.key!=="bechtel") return;
+  var data=JSON.stringify((S.people||[]).filter(function(p){ return String(p.n||"").trim(); }).map(function(p){ return {n:String(p.n).trim(),dr:String(p.dr||"").trim()}; }));
+  try{ var rows=await pull(DAILY,"Title,Crew","fields/Title eq '"+ROSTER_T+"'").catch(function(){ return pull(DAILY,"Title,Crew").then(function(a){ return a.filter(function(r){ return r.Title===ROSTER_T; }); }); });
+    var r=rows[0]; if(r&&r.Crew===data) return; var f={Title:ROSTER_T,Crew:data};
+    if(r) await gx("PATCH",G+DAILY+"/items/"+r._id+"/fields",f); else await gx("POST",G+DAILY+"/items",{fields:f}); }catch(e){ console.warn("crew roster sync",e); } }
+/* names with hours on the last 3 weeks of daily reports that aren't on the billing people list */
+async function checkDailyNames(){ NOT_BILLED=[]; if(!S||S.key!=="bechtel") return;
+  var a=new Date(Date.now()-21*864e5).toISOString().slice(0,10), m={};
+  var rows=await pull(DAILY,"ReportDate,ReportDateText,Crew","fields/ReportDate ge '"+a+"T00:00:00Z'").catch(function(){ return []; });
+  rows.forEach(function(r){ var c=[]; try{ c=JSON.parse(r.Crew||"[]"); }catch(e){} var d=d10(r.ReportDateText||r.ReportDate); if(!d) return;
+    c.forEach(function(p){ var nm=String(p.name||"").trim(); if(!nm||!(num(p.std)>0||num(p.ot)>0)||matchPerson(nm,"dr")) return; m[nm]=m[nm]||[]; if(m[nm].indexOf(d)<0) m[nm].push(d); }); });
+  NOT_BILLED=Object.keys(m).sort().map(function(k){ return {n:k,d:m[k].sort()}; }); }
+function notBilledHtml(){ if(!NOT_BILLED.length||S.key!=="bechtel") return "";
+  return '<div class="note warn"><b>On the Bechtel daily reports but not on the billing people list:</b> '+NOT_BILLED.map(function(x){ return esc(x.n)+' ('+x.d.map(function(d){ return d.slice(5).replace("-","/"); }).join(", ")+') <button class="btn sm" data-nbadd="'+esc(x.n)+'">+ Add to billing</button>'; }).join(" &nbsp; ")+
+    '<br>Their hours won\'t bill until they\'re added with a classification. Someone who left: remove them under Rates &amp; setup and they drop off the daily too.</div>'; }
+document.addEventListener("click",async function(e){ var b=e.target.closest&&e.target.closest("[data-nbadd]"); if(!b) return; var n=b.getAttribute("data-nbadd");
+  if(!person(n)) S.people.push({n:n,st:"",ot:"",dt:"",dr:"",tc:""}); NOT_BILLED=NOT_BILLED.filter(function(x){ return x.n!==n; });
+  try{ await saveSettings(); }catch(err){} showTab("setup"); flash("Added "+n+". Pick their straight / OT / DT classification below.","ok"); });
 async function saveSettings(){
   var f={Title:S.key==="bechtel"?"Settings":"Settings — "+S.name,Kind:"Settings",Data:JSON.stringify(S),EditedBy:myName,EditedAt:new Date().toISOString()};
   if(S_ID) await gx("PATCH",G+BB+"/items/"+S_ID+"/fields",f); else { var j=await gx("POST",G+BB+"/items",{fields:f}); S_ID=j.id; var me2=ALLSET.filter(function(x){return x.d===S;})[0]; if(me2) me2.id=S_ID; }
+  if(S.key==="bechtel") syncCrewRoster();
 }
 /* company employee list (Employee Master) for the people pickers — type to filter */
 var EMPS=[];
@@ -271,7 +294,7 @@ async function loadList(){
   LIST.sort(function(a,b){ return String(b.PeriodStart||"").localeCompare(String(a.PeriodStart||""))||String(b.InvoiceNo||"").localeCompare(String(a.InvoiceNo||"")); });
 }
 function renderList(){
-  var h='<div class="card"><h2>'+esc(S.key==="bechtel"?"Bechtel":S.name)+' invoices<span class="r"><button class="btn" id="lNew">+ New invoice</button></span></h2>';
+  var h=notBilledHtml()+'<div class="card"><h2>'+esc(S.key==="bechtel"?"Bechtel":S.name)+' invoices<span class="r"><button class="btn" id="lNew">+ New invoice</button></span></h2>';
   h+='<div class="note">Drafts are shared: Kelly, Bill, Nicky or Kegan can open one, keep filling it in and save. Mark it <b>Final</b> once it is sent to Bechtel.</div>';
   if(!LIST.length) h+='<p style="color:#6b7280">No invoices yet. Start a new one.</p>';
   else h+='<table class="list"><tr><th>Invoice</th><th>Pay app</th><th>Pay period</th><th>Invoice date</th><th>Status</th><th class="n">Total</th><th>Last edit</th><th></th></tr>'+

@@ -223,7 +223,7 @@ async function load(){
     if(dateCol){ try{ await page(base+"&$filter=fields/"+dateCol+" ge '"+from+"T00:00:00Z' and fields/"+dateCol+" le '"+to+"T23:59:59Z'",{Prefer:"HonorNonIndexedQueriesWarningMayFailRandomly"}); }catch(e){ out.length=0; await page(base); } }
     else await page(base);
     if(seq!==LOADSEQ) return;
-    ROWS=out.filter(function(r){ if(!dateCol) return true; var d=String(r.f[dateCol]||"").slice(0,10); return !d||(d>=from&&d<=to); })
+    ROWS=out.filter(function(r){ if(r.f&&r.f.Title==="CREW ROSTER") return false; if(!dateCol) return true; var d=String(r.f[dateCol]||"").slice(0,10); return !d||(d>=from&&d<=to); })
             .sort(function(a,b){ return String(b.f[tab.date]||"").localeCompare(String(a.f[tab.date]||"")); });
     renderTabs(); renderList();
   }catch(e){ if(seq===LOADSEQ) E("list").innerHTML='<div class="empty">Could not load: '+esc(e.message||e)+'</div>'; }

@@ -85,6 +85,7 @@ textarea{min-height:70px;resize:vertical}
 .msg{padding:12px;border-radius:9px;font-size:14px;margin:10px 0;display:none}
 .msg.ok{background:var(--okbg);color:var(--ok);display:block}.msg.err{background:#fde8e8;color:#b91c1c;display:block}
 .denied{max-width:520px;margin:60px auto;padding:20px;text-align:center}
+.person .nb{font-size:12.5px;color:#92400e;background:#fef3c7;border-radius:6px;padding:4px 8px;margin:6px 0 2px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
 <script src="/roles.js"></script>
@@ -181,10 +182,19 @@ var WEATHER=["Fair","Clear","Cloudy","Rain","Snow","Windy","Hot","Cold"];
 var PPE_LEVELS=[["1","Level 1"],["2","Level 2"],["3","Level 3"],["4","Level 4"],["5","Level 5"]];
 var CLASSES=["Superintendent","General Foreman","Foreman","Journeyman","Mstr Plumber","Apprentice 1st year","Apprentice 2nd year","Apprentice 3rd year","Apprentice 4th year","Apprentice 5th year","Painter","Helper","Laborer","Operator","Safety"];
 var HDR_DEF={contractor:"Bechtel National, Inc.",subcontractor:"Vision Mechanical",subNo:"24852-FC5-MAAG-00001",project:"PCAPP",str1:"Charles Galvez",str2:"Bert Miller/Charles Galvez"};
-var CREW_DEF=[["Superintendent","Ron Mriglot"],["Journeyman","Pernell Haselrig"],["Journeyman","Jesse Clark"],["Journeyman","Alesia Sierra"],["Mstr Plumber","Greg Harp"],["Apprentice 1st year","Emma Vaughan"],["Apprentice 1st year","James Loville"],["Painter","Tom Casias"],["Painter","Mike Loia"],["Painter","Andres Apadoca"]];
+var CREW_DEF=[["Superintendent","Ron Mriglot"],["Journeyman","Pernell Haselrig"],["Journeyman","Jesse Clark"],["Journeyman","Alesia Sierra"],["Mstr Plumber","Greg Harp"],["Apprentice 1st year","Emma Vaughan"],["Apprentice 1st year","James Loville"],["Painter","Tom Casias"],["Painter","Andres Apadoca"]];
 var K_HDR="vm_bechtel_hdr_v1", K_CREW="vm_bechtel_crew_v1";
 var LOGO="data:image/jpeg;base64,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";
-var CREW=[], WORK=[], NAMES=[];
+var CREW=[], WORK=[], NAMES=[], ROSTER=null;
+/* crew list = Bechtel Billing's people list (Rates & setup), published as names only to the "CREW ROSTER" item */
+async function loadRoster(){ try{ var t=await token();
+    var j=await fetch(GRAPH+LIST+"/items?$expand=fields($select=Title,Crew)&$filter="+encodeURIComponent("fields/Title eq 'CREW ROSTER'"),{headers:{Authorization:"Bearer "+t,Prefer:"HonorNonIndexedQueriesWarningMayFailRandomly"}}).then(function(r){ return r.ok?r.json():null; });
+    var it=j&&j.value&&j.value[0], a=it?JSON.parse(it.fields.Crew||"[]"):null; return Array.isArray(a)&&a.length?a:null; }catch(e){ return null; } }
+function nrm(s){ return String(s||"").toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim(); }
+function onRoster(name){ if(!ROSTER) return true; var n=nrm(name); if(!n) return true;
+  if(ROSTER.some(function(r){ return nrm(r.n)===n||nrm(r.dr)===n; })) return true;
+  var t=n.split(" "), last=t[t.length-1], fi=t[0][0];
+  return ROSTER.some(function(r){ return [r.dr,r.n].some(function(x){ var u=nrm(x).split(" "); return x&&u[u.length-1]===last&&u[0][0]===fi; }); }); }
 function E(id){return document.getElementById(id);}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function num(v){var n=parseFloat(String(v==null?"":v).replace(/,/g,""));return isNaN(n)?0:n;}
@@ -212,6 +222,7 @@ function inits(n){ n=String(n||"").trim(); if(!n) return "ABC"; if(n.indexOf(","
 function renderCrew(){
   E("crew").innerHTML=CREW.map(function(p,i){ return '<div class="person" data-i="'+i+'"><div class="top">'+
       '<input type="text" data-f="cls" list="clsList" value="'+esc(p.cls)+'" placeholder="Classification"><input type="text" data-f="name" list="nameList" value="'+esc(p.name)+'" placeholder="Name — pick or type"><button type="button" class="x" data-del="'+i+'" title="Remove">&times;</button></div>'+
+      (ROSTER&&(p.name||"").trim()&&!onRoster(p.name)?'<div class="nb">Not on the billing list yet. The office gets flagged when you submit.</div>':'')+
       '<div class="hrs'+(iniOn()?' wi':'')+'"><div><small>Std hrs</small><input type="number" inputmode="decimal" step="0.25" min="0" data-f="std" value="'+esc(p.std)+'"></div>'+
       '<div><small>OT hrs</small><input type="number" inputmode="decimal" step="0.25" min="0" data-f="ot" value="'+esc(p.ot)+'"></div>'+
       (iniOn()?'<div class="ini'+((num(p.std)>0||num(p.ot)>0)&&!String(p.ini||"").trim()?' need':'')+'"><small>Initials</small><input type="text" data-f="ini" maxlength="4" autocomplete="off" autocapitalize="characters" value="'+esc(p.ini)+'" placeholder="—"></div>':'')+
@@ -398,8 +409,9 @@ function submitReport(){
         .then(function(c){ if(c&&c.value&&c.value.length){ var ok={}; c.value.forEach(function(x){ if(!x.readOnly) ok[x.name]=1; }); Object.keys(fields).forEach(function(k){ if(k!=="Title"&&!ok[k]) delete fields[k]; }); }
           return vmPostRetry(GRAPH+LIST+"/items",t,{fields:fields}); }); })
     .then(function(){ if(window.VMDraft) VMDraft.clear("vm_bechtel_draft_v1");
-      lsSet(K_HDR,a.hdr); lsSet(K_CREW,a.crew.map(function(p){ return {cls:p.cls,name:p.name,asg:p.asg,ppe:p.ppe}; }));
-      msg.className="msg ok"; msg.textContent="Submitted. The PDF is on its way to you ("+a.loginEmail+") and reports@visionmech.net — forward or print it for Bechtel."; btn.textContent="Submitted"; })
+      lsSet(K_HDR,a.hdr); lsSet(K_CREW,a.crew.map(function(p){ return {cls:p.cls,name:p.name,asg:p.asg,ppe:p.ppe,h:(p.std>0||p.ot>0)?1:0}; }));
+      var nb=ROSTER?a.crew.filter(function(p){ return (p.std>0||p.ot>0)&&!onRoster(p.name); }).map(function(p){ return p.name; }):[];
+      msg.className="msg ok"; msg.textContent="Submitted. The PDF is on its way to you ("+a.loginEmail+") and reports@visionmech.net — forward or print it for Bechtel."+(nb.length?" Not on the billing list yet: "+nb.join(", ")+". The office will see them flagged on Bechtel Billing.":""); btn.textContent="Submitted"; })
     .catch(function(e){ msg.className="msg err"; msg.textContent="Could not submit yet ("+e.message+"). Move to better signal and tap Submit again."; btn.disabled=false; });
 }
 E("submitBtn").onclick=submitReport;
@@ -415,10 +427,18 @@ async function showApp(a){
   if(!ok&&rows){ E("deniedWho").textContent=loginEmail; E("denied").style.display="block"; return; }
   if(me&&me.EmployeeName) loginName=String(me.EmployeeName).trim();
   NAMES=(rows||[]).filter(function(f){ return f.EmployeeName&&(f.Active||"Yes")!=="No"; }).map(function(f){ return String(f.EmployeeName).trim(); });
-  CREW_DEF.forEach(function(c){ if(NAMES.indexOf(c[1])<0) NAMES.push(c[1]); }); NAMES.sort(function(x,y){ return x.localeCompare(y); });
+  ROSTER=await loadRoster();
+  (ROSTER?ROSTER.map(function(r){ return r.dr||r.n; }):CREW_DEF.map(function(c){ return c[1]; })).forEach(function(n){ if(NAMES.indexOf(n)<0) NAMES.push(n); }); NAMES.sort(function(x,y){ return x.localeCompare(y); });
   E("weather").innerHTML='<option value="">— Pick —</option>'+WEATHER.map(function(w){return '<option>'+w+'</option>';}).join("");
   setHdr(lsGet(K_HDR));
-  var last=lsGet(K_CREW); CREW=(last&&last.length?last:CREW_DEF.map(function(c){ return {cls:c[0],name:c[1],asg:""}; })).map(function(p){ return {cls:p.cls,name:p.name,std:"",ot:"",asg:p.asg||"",ppe:p.ppe||""}; });
+  var last=lsGet(K_CREW)||[], base;
+  if(ROSTER){ /* billing list decides who's on the crew; this phone remembers each person's classification, assignment and PPE */
+    var prev={}; last.concat(CREW_DEF.map(function(c){ return {cls:c[0],name:c[1]}; })).forEach(function(p){ var k=nrm(p.name); if(k&&!prev[k]) prev[k]=p; });
+    base=ROSTER.map(function(r){ var nm=r.dr||r.n, q=prev[nrm(nm)]||prev[nrm(r.n)]||{}; return {cls:q.cls||"",name:nm,asg:q.asg||"",ppe:q.ppe||""}; });
+    /* someone typed in on the last report (worked, not on billing yet) stays until billing adds or they stop working */
+    last.forEach(function(p){ if(p.h&&p.name&&!onRoster(p.name)&&!base.some(function(b){ return nrm(b.name)===nrm(p.name); })) base.push(p); }); }
+  else base=last.length?last:CREW_DEF.map(function(c){ return {cls:c[0],name:c[1],asg:""}; });
+  CREW=base.map(function(p){ return {cls:p.cls,name:p.name,std:"",ot:"",asg:p.asg||"",ppe:p.ppe||""}; });
   WORK=[{mp:"",wa:"",wo:"",desc:""},{mp:"",wa:"",wo:"",desc:""},{mp:"",wa:"",wo:"",desc:""}];
   rentReset(); renderRent();
   E("reportedBy").value=loginName;
