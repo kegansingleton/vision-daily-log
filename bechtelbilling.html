@@ -255,13 +255,20 @@ function newProfileDialog(){
     try{ await saveSettings(); x.id=S_ID; }catch(e){ E("npMsg").textContent="Couldn't save: "+e.message; return; }
     drawProfSel(); await loadList(); showTab("setup"); flash("Created "+n+". Add its bill rates and people here, then start an invoice.","ok"); }; }
 /* The Bechtel daily can't read this list (portal admins only), so the billing people list is published as names only
-   (no rates) to one "CREW ROSTER" item in the Bechtel Daily Reports list. The daily builds its crew from it. */
-var ROSTER_T="CREW ROSTER", NOT_BILLED=[];
+   (no rates) to a small file in the site's document library: Portal Data/Bechtel Crew Roster.json. The daily builds its crew from it.
+   (A file, not a list row: a new row in Bechtel Daily Reports fires the "email PDF" flow.) */
+var NOT_BILLED=[], ROSTER_FILE="Portal Data/Bechtel Crew Roster.json", SITEU="https://graph.microsoft.com/v1.0/sites/"+SITE;
 async function syncCrewRoster(){ if(!S||S.key!=="bechtel") return;
   var data=JSON.stringify((S.people||[]).filter(function(p){ return String(p.n||"").trim(); }).map(function(p){ return {n:String(p.n).trim(),dr:String(p.dr||"").trim()}; }));
-  try{ var rows=await pull(DAILY,"Title,Crew","fields/Title eq '"+ROSTER_T+"'").catch(function(){ return pull(DAILY,"Title,Crew").then(function(a){ return a.filter(function(r){ return r.Title===ROSTER_T; }); }); });
-    var r=rows[0]; if(r&&r.Crew===data) return; var f={Title:ROSTER_T,Crew:data};
-    if(r) await gx("PATCH",G+DAILY+"/items/"+r._id+"/fields",f); else await gx("POST",G+DAILY+"/items",{fields:f}); }catch(e){ console.warn("crew roster sync",e); } }
+  try{ var t=await token(), cur=null, m=await fetch(SITEU+"/drive/root:/"+encodeURI(ROSTER_FILE),{headers:{Authorization:"Bearer "+t}});
+    if(m.ok){ var dl=(await m.json())["@microsoft.graph.downloadUrl"]; if(dl){ try{ var rr=await fetch(dl); if(rr.ok) cur=await rr.text(); }catch(e){} } }
+    if(cur!==data){ var r=await fetch(SITEU+"/drive/root:/"+encodeURI(ROSTER_FILE)+":/content",{method:"PUT",headers:{Authorization:"Bearer "+t,"Content-Type":"application/json"},body:data}); if(!r.ok) throw new Error("HTTP "+r.status); }
+  }catch(e){ console.warn("crew roster sync",e); }
+  cleanupOldRoster(); }
+/* one-time cleanup: the 12/15 version wrote the roster as a "CREW ROSTER" row in Bechtel Daily Reports (it tripped the PDF flow) */
+var OLD_ROSTER_DONE=false;
+async function cleanupOldRoster(){ if(OLD_ROSTER_DONE) return; OLD_ROSTER_DONE=true;
+  try{ var rows=await pull(DAILY,"Title","fields/Title eq 'CREW ROSTER'"); for(var i=0;i<rows.length;i++){ if(rows[i].Title==="CREW ROSTER") await gx("DELETE",G+DAILY+"/items/"+rows[i]._id); } }catch(e){ console.warn("old roster cleanup",e); } }
 /* names with hours on the last 3 weeks of daily reports that aren't on the billing people list */
 async function checkDailyNames(){ NOT_BILLED=[]; if(!S||S.key!=="bechtel") return;
   var a=new Date(Date.now()-21*864e5).toISOString().slice(0,10), m={};
