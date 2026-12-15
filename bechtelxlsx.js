@@ -139,7 +139,10 @@ var VMXLSX=(function(){
     var crow=classRows(R);
     for(var g=2;g<=31;g++){ rt.set("G"+g,"N/A"); rt.set("H"+g,0); }
     R.classes.forEach(function(c){ var r=crow[c.n]; if(!r){ warn.push("No room in the workbook for class "+c.n); return; } rt.set("G"+r,c.n); rt.set("H"+r,+c.rate||0); });
-    var rents=R.rentals.slice(0,11); if(R.rentals.length>11) warn.push("Only the first 11 rental items fit the workbook.");
+    /* the workbook has 11 rental slots: fill them with the rentals used on THIS invoice first */
+    var qOf=function(r){ return +((I.rent||{})[r.n])||0; }, usedR=R.rentals.filter(function(r){ return qOf(r)>0; });
+    var rents=usedR.concat(R.rentals.filter(function(r){ return !(qOf(r)>0); })).slice(0,11);
+    if(usedR.length>11) warn.push("This invoice uses "+usedR.length+" rental items but the workbook only has 11 rental lines. Left off the workbook: "+usedR.slice(11).map(function(r){return r.n;}).join(", ")+" (they are still on the invoice).");
     for(var j=0;j<11;j++){ var rr=rents[j]; rt.set("J"+(2+j),rr?rr.n:""); rt.set("K"+(2+j),rr?(+rr.cost||0):null); }
     rt.set("K14",(+R.pct.sub||0)/100); rt.set("K15",(+R.pct.mat||0)/100); rt.set("K16",(+R.pct.tax||0)/100);
     /* people list (name / name OT / name DT → class) — only who is on this invoice, 30 rows max */
