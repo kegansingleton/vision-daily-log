@@ -170,24 +170,24 @@ async function fillHours(src){
   /* WO split per person per day, from the daily reports */
   var split={};   /* "name|date" -> [{wo,st,ot}] */
   reps.forEach(function(r){
-    var entries=r.wo&&r.wo.length?r.wo:(r.crew||[]).filter(function(p){ return num(p.std)>0||num(p.ot)>0; }).map(function(p){ var wos=(r.work||[]).map(function(w){return String(w.wo||"").trim();}).filter(Boolean); var ls=(r.work||[]).filter(function(w){ return String(w.wo||"").trim(); }); return {name:p.name,alloc:[{wa:ls.length===1?String(ls[0].wa||"").trim():"",wo:ls.length===1?String(ls[0].wo).trim():"",st:num(p.std),ot:num(p.ot)}]}; });
+    var entries=r.wo&&r.wo.length?r.wo:(r.crew||[]).filter(function(p){ return num(p.std)>0||num(p.ot)>0||num(p.dt)>0; }).map(function(p){ var wos=(r.work||[]).map(function(w){return String(w.wo||"").trim();}).filter(Boolean); var ls=(r.work||[]).filter(function(w){ return String(w.wo||"").trim(); }); return {name:p.name,alloc:[{wa:ls.length===1?String(ls[0].wa||"").trim():"",wo:ls.length===1?String(ls[0].wo).trim():"",st:num(p.std),ot:num(p.ot),dt:num(p.dt)}]}; });
     entries.forEach(function(e){ var pp=matchPerson(e.name,"dr"), k=(pp?pp.n:e.name)+"|"+r.date; split[k]=(split[k]||[]).concat(e.alloc||[]); }); });
   /* person-day hours */
   var pdays={}, unknown={};
   if(src==="tc") tcs.forEach(function(t){ var pp=matchPerson(t.EmployeeName,"tc"), n=pp?pp.n:t.EmployeeName; if(!pp) unknown[t.EmployeeName]=1; var k=n+"|"+d10(t.WorkDate);
     var o=pdays[k]||(pdays[k]={n:n,d:d10(t.WorkDate),st:0,ot:0}); if(yes(t.Overtime)) o.ot+=num(t.Hours); else o.st+=num(t.Hours); });
-  else Object.keys(split).forEach(function(k){ var p=k.split("|"); var o=pdays[k]={n:p[0],d:p[1],st:0,ot:0}; split[k].forEach(function(a){ o.st+=num(a.st); o.ot+=num(a.ot); }); if(!person(p[0])) unknown[p[0]]=1; });
+  else Object.keys(split).forEach(function(k){ var p=k.split("|"); var o=pdays[k]={n:p[0],d:p[1],st:0,ot:0,dt:0}; split[k].forEach(function(a){ o.st+=num(a.st); o.ot+=num(a.ot); o.dt+=num(a.dt); }); if(!person(p[0])) unknown[p[0]]=1; });
   var map={}, order=[], unassigned=0, splitDays=0, woOf={};
   function cell(wa,emp,clsName){ if(!bech&&!wa) wa=((INV.was||[])[0]&&INV.was[0].wa)||"1"; var k=String(wa||"UNASSIGNED").trim()||"UNASSIGNED"; if(!map[k]){ map[k]={}; order.push(k); } var kk=emp+"|"+clsName; if(!map[k][kk]) map[k][kk]={emp:emp,cls:clsName,k:(cls(clsName)&&cls(clsName).kind||"ST").toLowerCase(),h:zeros()}; return map[k][kk]; }
   Object.keys(pdays).forEach(function(k){ var o=pdays[k], di=Math.round((pd(o.d)-pd(INV.start))/864e5); if(di<0||di>=DAYS) return;
-    var pp=person(o.n), al=(split[k]||[]).filter(function(a){ return num(a.st)||num(a.ot); });
-    var put=function(kind,hrsTotal){ if(!hrsTotal) return; var clsName=pp?(kind==="ot"?pp.ot:pp.st):"";
-      var base=al.map(function(a){ var wa=String(a.wa||"").trim(), wo=String(a.wo||"").trim(); if(wa&&wo){ woOf[wa]=woOf[wa]||{}; woOf[wa][wo]=1; } return {wo:wa||wo,w:num(kind==="ot"?a.ot:a.st)}; }), tot=base.reduce(function(s,x){return s+x.w;},0);
+    var pp=person(o.n), al=(split[k]||[]).filter(function(a){ return num(a.st)||num(a.ot)||num(a.dt); });
+    var put=function(kind,hrsTotal){ if(!hrsTotal) return; var clsName=pp?(pp[kind]||""):"";
+      var base=al.map(function(a){ var wa=String(a.wa||"").trim(), wo=String(a.wo||"").trim(); if(wa&&wo){ woOf[wa]=woOf[wa]||{}; woOf[wa][wo]=1; } return {wo:wa||wo,w:num(a[kind])}; }), tot=base.reduce(function(s,x){return s+x.w;},0);
       if(!base.length||(!tot&&base.length>1)){ if(bech&&(!base.length||!base[0].wo)) unassigned+=hrsTotal; cell(base.length?base[0].wo:"",o.n,clsName).h[di]+=hrsTotal; return; }
       if(!tot){ cell(base[0].wo,o.n,clsName).h[di]+=hrsTotal; if(!base[0].wo) unassigned+=hrsTotal; return; }
       if(base.length>1) splitDays++;
       var left=hrsTotal; base.forEach(function(x,i){ var hh=i===base.length-1?left:r2(Math.round(hrsTotal*x.w/tot*4)/4); left=r2(left-hh); if(!x.wo) unassigned+=hh; cell(x.wo,o.n,clsName).h[di]+=hh; }); };
-    put("st",o.st); put("ot",o.ot); });
+    put("st",o.st); put("ot",o.ot); put("dt",o.dt||0); });
   /* daily-report rental days */
   /* daily-report rentals: item + how it's billed (Hourly / Daily / Weekly / Monthly) */
   var use={}; reps.forEach(function(r){ var used=r.rent||legacyRent(r.used); used.forEach(function(u){ var o=typeof u==="string"?{item:u,unit:"Daily",qty:1}:u, base=String(o.item||"").split(":")[0].trim(), unit=o.unit||"Daily", k=base+"|"+unit;
@@ -234,14 +234,14 @@ async function renderCheck(){
   (INV.was||[]).forEach(function(w){ (w.rows||[]).forEach(function(r){ var c=R.classes.filter(function(x){return x.n===r.cls;})[0], ot=c&&c.kind!=="ST";
     (r.h||[]).forEach(function(v,i){ if(num(v)){ P_(r.emp||"(blank)").inv[i]+=num(v); if(ot) P_(r.emp||"(blank)").invOT[i]+=num(v); } }); }); });
   var unk={};
-  reps.forEach(function(r){ var i=Math.round((pd(r.date)-pd(a))/864e5); (r.crew||[]).forEach(function(p){ var h=num(p.std)+num(p.ot); if(!h) return; var pp=matchPerson(p.name,"dr"), n=pp?pp.n:p.name; if(!pp) unk[p.name]="daily report"; P_(n).dr[i]+=h; P_(n).drOT[i]+=num(p.ot); }); });
+  reps.forEach(function(r){ var i=Math.round((pd(r.date)-pd(a))/864e5); (r.crew||[]).forEach(function(p){ var h=num(p.std)+num(p.ot)+num(p.dt); if(!h) return; var pp=matchPerson(p.name,"dr"), n=pp?pp.n:p.name; if(!pp) unk[p.name]="daily report"; P_(n).dr[i]+=h; P_(n).drOT[i]+=num(p.ot)+num(p.dt); }); });
   tcs.forEach(function(t){ var i=Math.round((pd(d10(t.WorkDate))-pd(a))/864e5); if(i<0||i>=DAYS) return; var pp=matchPerson(t.EmployeeName,"tc"), n=pp?pp.n:t.EmployeeName; if(!pp) unk[t.EmployeeName]="timecard"; var h=num(t.Hours); P_(n).tc[i]+=h; if(yes(t.Overtime)) P_(n).tcOT[i]+=h; });
   if(!bech) Object.keys(P).forEach(function(n){ P[n].dr=P[n].inv.slice(); P[n].drOT=P[n].invOT.slice(); });   /* T&M jobs: no daily report to compare */
   var names=Object.keys(P).sort(function(x,y){ var ix=S.people.findIndex(function(p){return p.n===x;}), iy=S.people.findIndex(function(p){return p.n===y;}); return (ix<0?99:ix)-(iy<0?99:iy)||x.localeCompare(y); });
   var bad=[]; names.forEach(function(n){ var p=P[n]; for(var i=0;i<DAYS;i++){ var A=r2(p.inv[i]),B=r2(p.dr[i]),C=r2(p.tc[i]); if(A!==B||A!==C) bad.push({n:n,d:ds[i],A:A,B:B,C:C,ao:r2(p.invOT[i]),bo:r2(p.drOT[i]),co:r2(p.tcOT[i])}); else if(r2(p.invOT[i])!==r2(p.drOT[i])) bad.push({n:n,d:ds[i],A:A,B:B,C:C,ao:r2(p.invOT[i]),bo:r2(p.drOT[i]),co:r2(p.tcOT[i]),otOnly:true}); } });
   var sum=function(a){return a.reduce(function(x,y){return x+y;},0);};
   /* WA check against the WO hours on the daily reports */
-  var woD={}; reps.forEach(function(r){ (r.wo||[]).forEach(function(e){ (e.alloc||[]).forEach(function(x){ var k=String(x.wo||"(none)").trim().toUpperCase(); woD[k]=(woD[k]||0)+num(x.st)+num(x.ot); }); }); });
+  var woD={}; reps.forEach(function(r){ (r.wo||[]).forEach(function(e){ (e.alloc||[]).forEach(function(x){ var k=String(x.wo||"(none)").trim().toUpperCase(); woD[k]=(woD[k]||0)+num(x.st)+num(x.ot)+num(x.dt); }); }); });
   var t=calc(INV);
   var days=reps.map(function(r){return r.date;}), missing=!bech?[]:ds.filter(function(d){ var wd=pd(d).getDay(); var anyTc=names.some(function(n){ return P[n].tc[ds.indexOf(d)]>0; }); return anyTc&&days.indexOf(d)<0; });
   var h='<div class="card"><h2>Double-check — '+mdy(a)+' to '+mdy(b)+'<span class="r"><button class="btn sm g2" id="cRe">&#8635; Re-check</button></span></h2>';
@@ -249,9 +249,9 @@ async function renderCheck(){
   h+=bad.length?'<div class="note crit"><b>'+bad.length+' day'+(bad.length===1?"":"s")+' don\'t match.</b> Fix the invoice, or check the daily report / timecard.</div>':'<div class="note ok"><b>Everything matches.</b> Invoice hours = '+(bech?'daily reports = ':'')+'timecards for every person, every day.</div>';
   if(missing.length) h+='<div class="note warn">Timecards show Bechtel time but there is no daily report for: '+missing.map(mdy).join(", ")+'</div>';
   if(Object.keys(unk).length) h+='<div class="note warn">Names not matched to a billing person: '+Object.keys(unk).map(function(k){return esc(k)+" ("+unk[k]+")";}).join(", ")+'. Add them (or their name as it appears there) under Rates &amp; setup → People.</div>';
-  h+='<h3 style="font-size:14px;margin:12px 0 6px">Totals by person</h3><div class="scroll"><table class="chk"><tr><th>Person</th><th>Invoice hrs</th><th>Daily report hrs</th><th>Timecard hrs</th><th>Invoice OT/DT</th><th>Daily OT</th><th>Timecard OT</th></tr>'+
+  h+='<h3 style="font-size:14px;margin:12px 0 6px">Totals by person</h3><div class="scroll"><table class="chk"><tr><th>Person</th><th>Invoice hrs</th><th>Daily report hrs</th><th>Timecard hrs</th><th>Invoice OT/DT</th><th>Daily OT/DT</th><th>Timecard OT</th></tr>'+
     names.map(function(n){ var p=P[n], A=r2(sum(p.inv)),B=r2(sum(p.dr)),C=r2(sum(p.tc)); return '<tr><td>'+esc(n)+'</td><td>'+hrs(A)+'</td><td class="'+(A===B?"okc":"bad")+'">'+hrs(B)+'</td><td class="'+(A===C?"okc":"bad")+'">'+hrs(C)+'</td><td>'+hrs(sum(p.invOT))+'</td><td class="'+(r2(sum(p.invOT))===r2(sum(p.drOT))?"okc":"bad")+'">'+hrs(sum(p.drOT))+'</td><td>'+hrs(sum(p.tcOT))+'</td></tr>'; }).join("")+'</table></div>';
-  if(bad.length) h+='<h3 style="font-size:14px;margin:14px 0 6px">Days that don\'t match</h3><div class="scroll"><table class="chk"><tr><th>Date</th><th>Person</th><th>Invoice</th><th>Daily report</th><th>Timecard</th><th>Invoice OT/DT</th><th>Daily OT</th></tr>'+
+  if(bad.length) h+='<h3 style="font-size:14px;margin:14px 0 6px">Days that don\'t match</h3><div class="scroll"><table class="chk"><tr><th>Date</th><th>Person</th><th>Invoice</th><th>Daily report</th><th>Timecard</th><th>Invoice OT/DT</th><th>Daily OT/DT</th></tr>'+
     bad.map(function(x){ return '<tr><td>'+mdy(x.d)+'</td><td>'+esc(x.n)+'</td><td>'+hrs(x.A)+'</td><td class="'+(x.A===x.B?"okc":"bad")+'">'+hrs(x.B)+'</td><td class="'+(x.A===x.C?"okc":"bad")+'">'+hrs(x.C)+'</td><td>'+hrs(x.ao)+'</td><td class="'+(x.ao===x.bo?"okc":"bad")+'">'+hrs(x.bo)+'</td></tr>'; }).join("")+'</table></div>';
   if(bech) h+='<h3 style="font-size:14px;margin:16px 0 6px">Straight time &amp; overtime by WA / WO — daily reports vs. this invoice <button class="btn sm g2" id="cWaPrint" style="margin-left:8px">&#128424; Print</button></h3>'+waWoHTML(reps);
   /* rentals by day, straight from the daily reports, to check the rental quantities */

@@ -28,11 +28,11 @@ textarea{min-height:70px;resize:vertical}
 .hdr label{background:var(--tan);color:#5b3a12;display:inline-block;padding:2px 8px;border-radius:5px}
 .person{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;background:#fcfcfd}
 .person .top{display:grid;grid-template-columns:1fr 1.3fr auto;gap:6px;align-items:center}
-.person .hrs{display:grid;grid-template-columns:80px 80px 110px 1fr;gap:6px;margin-top:6px}
+.person .hrs{display:grid;grid-template-columns:72px 72px 64px 110px 1fr;gap:6px;margin-top:6px}
 .person .ppe select{width:100%;padding:9px 6px;font-weight:700}
 .person .ppe.need select{border-color:#dc2626;background:#fef2f2}
 .person .hrs input{padding:9px}
-.person .hrs.wi{grid-template-columns:80px 80px 80px 110px 1fr}
+.person .hrs.wi{grid-template-columns:72px 72px 64px 72px 110px 1fr}
 .person .ini input{text-transform:uppercase;text-align:center;font-weight:700}
 .person .ini.need input{border-color:#dc2626;background:#fef2f2}
 .person small{display:block;font-size:10.5px;color:var(--mut);font-weight:700;text-transform:uppercase;margin-bottom:2px}
@@ -58,7 +58,7 @@ textarea{min-height:70px;resize:vertical}
 .chip{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:7px 12px;font-size:13.5px;font-weight:700;color:var(--ink);cursor:pointer}
 .chip.on{border-color:var(--vm);background:#fdf2f2;color:var(--vm2)}
 .chip.need{border-color:#dc2626}
-.lines .sr{display:grid;grid-template-columns:1fr 70px 70px;gap:6px;margin:5px 0;align-items:center;font-size:13.5px;font-weight:700}
+.lines .sr{display:grid;grid-template-columns:1fr 62px 62px 56px;gap:6px;margin:5px 0;align-items:center;font-size:13.5px;font-weight:700}
 .lines .sr input{padding:7px;font-size:14px}
 .lines .msgl{font-size:12.5px;font-weight:700;margin-top:4px}
 .lines .msgl.ok{color:var(--ok,#15803d)}.lines .msgl.bad{color:#b45309}
@@ -228,13 +228,14 @@ function renderCrew(){
       (ROSTER&&(p.name||"").trim()&&!onRoster(p.name)?'<div class="nb">Not on the billing list yet. The office gets flagged when you submit.</div>':'')+
       '<div class="hrs'+(iniOn()?' wi':'')+'"><div><small>Std hrs</small><input type="number" inputmode="decimal" step="0.25" min="0" data-f="std" value="'+esc(p.std)+'"></div>'+
       '<div><small>OT hrs</small><input type="number" inputmode="decimal" step="0.25" min="0" data-f="ot" value="'+esc(p.ot)+'"></div>'+
-      (iniOn()?'<div class="ini'+((num(p.std)>0||num(p.ot)>0)&&!String(p.ini||"").trim()?' need':'')+'"><small>Initials</small><input type="text" data-f="ini" maxlength="4" autocomplete="off" autocapitalize="characters" value="'+esc(p.ini)+'" placeholder="—"></div>':'')+
-      '<div class="ppe'+((num(p.std)>0||num(p.ot)>0)&&!p.ppe?' need':'')+'"><small>PPE level</small><select data-f="ppe"><option value="">—</option>'+PPE_LEVELS.map(function(l){ return '<option value="'+esc(l[0])+'"'+(String(p.ppe||"")===l[0]?' selected':'')+'>'+esc(l[0]+" · "+l[1])+'</option>'; }).join("")+'</select></div>'+
+      '<div><small>DT hrs</small><input type="number" inputmode="decimal" step="0.25" min="0" data-f="dt" value="'+esc(p.dt)+'" placeholder="—"></div>'+
+      (iniOn()?'<div class="ini'+((num(p.std)>0||num(p.ot)>0||num(p.dt)>0)&&!String(p.ini||"").trim()?' need':'')+'"><small>Initials</small><input type="text" data-f="ini" maxlength="4" autocomplete="off" autocapitalize="characters" value="'+esc(p.ini)+'" placeholder="—"></div>':'')+
+      '<div class="ppe'+((num(p.std)>0||num(p.ot)>0||num(p.dt)>0)&&!p.ppe?' need':'')+'"><small>PPE level</small><select data-f="ppe"><option value="">—</option>'+PPE_LEVELS.map(function(l){ return '<option value="'+esc(l[0])+'"'+(String(p.ppe||"")===l[0]?' selected':'')+'>'+esc(l[0]+" · "+l[1])+'</option>'; }).join("")+'</select></div>'+
       '<div class="asg"><small>Assignment</small><input type="text" data-f="asg" value="'+esc(p.asg)+'" placeholder="Optional"></div></div>'+woHtml(p,i)+'</div>'; }).join("");
   E("crew").querySelectorAll(".person").forEach(function(row){ var i=+row.getAttribute("data-i");
     row.querySelectorAll("[data-f]").forEach(function(el){ var f=el.getAttribute("data-f");
-      el.addEventListener("input",function(){ CREW[i][f]=f==="ini"?el.value.toUpperCase():el.value; if(f==="ppe"||f==="std"||f==="ot"){ var pb=row.querySelector(".ppe"); if(pb) pb.classList.toggle("need",(num(CREW[i].std)>0||num(CREW[i].ot)>0)&&!CREW[i].ppe); }
-      if(f==="ini"||f==="std"||f==="ot"){ var bx=row.querySelector(".ini"); if(bx) bx.classList.toggle("need",(num(CREW[i].std)>0||num(CREW[i].ot)>0)&&!String(CREW[i].ini||"").trim()); } totals(); var m=E("alsum"+i); if(m) m.textContent=splitMsg(CREW[i]); });
+      el.addEventListener("input",function(){ CREW[i][f]=f==="ini"?el.value.toUpperCase():el.value; if(f==="ppe"||f==="std"||f==="ot"||f==="dt"){ var pb=row.querySelector(".ppe"); if(pb) pb.classList.toggle("need",(num(CREW[i].std)>0||num(CREW[i].ot)>0||num(CREW[i].dt)>0)&&!CREW[i].ppe); }
+      if(f==="ini"||f==="std"||f==="ot"||f==="dt"){ var bx=row.querySelector(".ini"); if(bx) bx.classList.toggle("need",(num(CREW[i].std)>0||num(CREW[i].ot)>0||num(CREW[i].dt)>0)&&!String(CREW[i].ini||"").trim()); } totals(); var m=E("alsum"+i); if(m) m.textContent=splitMsg(CREW[i]); });
       if(f==="cls"||f==="name") el.addEventListener("focus",function(){ if(el.value){ el.setAttribute("data-was",el.value); el.value=""; } });   /* show the full list on tap */
       if(f==="cls"||f==="name") el.addEventListener("blur",function(){ if(!el.value&&el.getAttribute("data-was")){ el.value=el.getAttribute("data-was"); CREW[i][f]=el.value; } el.removeAttribute("data-was"); }); }); });
   E("crew").querySelectorAll("[data-del]").forEach(function(b){ b.onclick=function(){ CREW.splice(+b.getAttribute("data-del"),1); renderCrew(); if(window.VMDraft) VMDraft.touch(); }; });
@@ -244,26 +245,26 @@ function lkey(w){ return String(w.wa||"").trim().toUpperCase()+"|"+String(w.wo||
 function lineOk(w){ return String(w.wa||"").trim()&&String(w.wo||"").trim(); }
 function lines(){ var seen={}, out=[]; WORK.forEach(function(w){ if(!lineOk(w)) return; var k=lkey(w); if(!seen[k]){ seen[k]=1; out.push({k:k,wa:String(w.wa).trim(),wo:String(w.wo).trim()}); } }); return out; }
 function lineLbl(L){ return "WA "+L.wa+" · "+L.wo; }
-function hrsOf(p){ return {st:num(p.std),ot:num(p.ot)}; }
+function hrsOf(p){ return {st:num(p.std),ot:num(p.ot),dt:num(p.dt)}; }
 /* the allocation that counts: one line = all hours there */
 function allocOf(p){ var L=lines(), ks=L.map(function(x){return x.k;}), h=hrsOf(p);
   var al=(p.alloc||[]).filter(function(a){ return ks.indexOf(a.k)>-1; });
-  if(!al.length&&L.length===1) return [{k:L[0].k,st:h.st,ot:h.ot}];
-  if(al.length===1) return [{k:al[0].k,st:h.st,ot:h.ot}];
-  return al.map(function(a){ return {k:a.k,st:num(a.st),ot:num(a.ot)}; }); }
+  if(!al.length&&L.length===1) return [{k:L[0].k,st:h.st,ot:h.ot,dt:h.dt}];
+  if(al.length===1) return [{k:al[0].k,st:h.st,ot:h.ot,dt:h.dt}];
+  return al.map(function(a){ return {k:a.k,st:num(a.st),ot:num(a.ot),dt:num(a.dt)}; }); }
 function splitMsg(p){ var al=allocOf(p), h=hrsOf(p); if(al.length<2) return "";
-  var st=0,ot=0; al.forEach(function(a){ st+=a.st; ot+=a.ot; });
-  return (r2(st)!==r2(h.st)||r2(ot)!==r2(h.ot))?"Split adds to "+r2(st)+" std / "+r2(ot)+" OT — needs to be "+r2(h.st)+" / "+r2(h.ot)+".":"✓ Split matches."; }
-function allocBad(p){ var h=hrsOf(p); if(!(h.st>0||h.ot>0)) return ""; var al=allocOf(p); if(!al.length) return "pick the WA / WO";
-  if(al.length>1){ var st=0,ot=0; al.forEach(function(a){ st+=a.st; ot+=a.ot; }); if(r2(st)!==r2(h.st)||r2(ot)!==r2(h.ot)) return "fix the WA / WO split"; } return ""; }
+  var st=0,ot=0,dt=0; al.forEach(function(a){ st+=a.st; ot+=a.ot; dt+=a.dt; }); var D=h.dt>0||dt>0;
+  return (r2(st)!==r2(h.st)||r2(ot)!==r2(h.ot)||r2(dt)!==r2(h.dt))?"Split adds to "+r2(st)+" std / "+r2(ot)+" OT"+(D?" / "+r2(dt)+" DT":"")+" — needs to be "+r2(h.st)+" / "+r2(h.ot)+(D?" / "+r2(h.dt):"")+".":"✓ Split matches."; }
+function allocBad(p){ var h=hrsOf(p); if(!(h.st>0||h.ot>0||h.dt>0)) return ""; var al=allocOf(p); if(!al.length) return "pick the WA / WO";
+  if(al.length>1){ var st=0,ot=0,dt=0; al.forEach(function(a){ st+=a.st; ot+=a.ot; dt+=a.dt; }); if(r2(st)!==r2(h.st)||r2(ot)!==r2(h.ot)||r2(dt)!==r2(h.dt)) return "fix the WA / WO split"; } return ""; }
 function woHtml(p,i){ var L=lines();
   if(!L.length) return '<div class="lines"><small>WA / WO</small><div class="msgl bad">Fill in the WA and WO lines in section 3 first.</div></div>';
   var al=(p.alloc||[]).filter(function(a){ return L.some(function(x){return x.k===a.k;}); }), sel={}; al.forEach(function(a){ sel[a.k]=a; });
-  var hasH=num(p.std)>0||num(p.ot)>0, one=L.length===1;
+  var hasH=num(p.std)>0||num(p.ot)>0||num(p.dt)>0, one=L.length===1;
   var h='<div class="lines"><small>Hours went to'+(one?'':' — tap one, or more to split')+'</small><div class="chips">'+L.map(function(x){ var on=!!sel[x.k]||one;
     return '<button type="button" class="chip'+(on?' on':'')+(hasH&&!al.length&&!one?' need':'')+'" data-chip="'+i+'" data-k="'+esc(x.k)+'">'+(on?'&#10003; ':'')+esc(lineLbl(x))+'</button>'; }).join("")+'</div>';
   if(al.length>1){ h+=al.map(function(a,j){ var x=L.filter(function(y){return y.k===a.k;})[0];
-      return '<div class="sr"><span>'+esc(lineLbl(x))+'</span><input type="number" inputmode="decimal" step="0.25" min="0" placeholder="Std" data-al="'+i+'" data-j="'+j+'" data-af="st" value="'+esc(a.st)+'"><input type="number" inputmode="decimal" step="0.25" min="0" placeholder="OT" data-al="'+i+'" data-j="'+j+'" data-af="ot" value="'+esc(a.ot)+'"></div>'; }).join("");
+      return '<div class="sr"><span>'+esc(lineLbl(x))+'</span><input type="number" inputmode="decimal" step="0.25" min="0" placeholder="Std" data-al="'+i+'" data-j="'+j+'" data-af="st" value="'+esc(a.st)+'"><input type="number" inputmode="decimal" step="0.25" min="0" placeholder="OT" data-al="'+i+'" data-j="'+j+'" data-af="ot" value="'+esc(a.ot)+'"><input type="number" inputmode="decimal" step="0.25" min="0" placeholder="DT" data-al="'+i+'" data-j="'+j+'" data-af="dt" value="'+esc(a.dt||"")+'"></div>'; }).join("");
     var m=splitMsg(p); h+='<div class="msgl '+(/^✓/.test(m)?'ok':'bad')+'" id="alsum'+i+'">'+esc(m)+'</div>'; }
   if(i>0&&!one) h+='<div style="margin-top:6px"><a href="#" data-same="'+i+'">Same as '+esc((CREW[i-1].name||"person above").split(/[ ,]/)[0])+'</a></div>';
   return h+'</div>'; }
@@ -273,7 +274,7 @@ function wireWo(){ var box=E("crew");
     p.alloc=(p.alloc||[]).filter(function(a){ return L.some(function(x){return x.k===a.k;}); });
     var at=p.alloc.map(function(a){return a.k;}).indexOf(k);
     if(at>-1) p.alloc.splice(at,1);
-    else { if(p.alloc.length===1){ p.alloc[0].st=p.std||""; p.alloc[0].ot=p.ot||""; } p.alloc.push({k:k,st:p.alloc.length?"":(p.std||""),ot:p.alloc.length?"":(p.ot||"")}); }
+    else { if(p.alloc.length===1){ p.alloc[0].st=p.std||""; p.alloc[0].ot=p.ot||""; p.alloc[0].dt=p.dt||""; } p.alloc.push({k:k,st:p.alloc.length?"":(p.std||""),ot:p.alloc.length?"":(p.ot||""),dt:p.alloc.length?"":(p.dt||"")}); }
     renderCrew(); if(window.VMDraft) VMDraft.touch(); }; });
   box.querySelectorAll("[data-al]").forEach(function(el){ var upd=function(){ var p=CREW[+el.getAttribute("data-al")]; p.alloc[+el.getAttribute("data-j")][el.getAttribute("data-af")]=el.value;
       var m=E("alsum"+el.getAttribute("data-al")); if(m){ var t=splitMsg(p); m.textContent=t; m.className="msgl "+(/^✓/.test(t)?"ok":"bad"); } if(window.VMDraft) VMDraft.touch(); };
@@ -281,14 +282,14 @@ function wireWo(){ var box=E("crew");
   box.querySelectorAll("[data-same]").forEach(function(a){ a.onclick=function(e){ e.preventDefault(); var i=+a.getAttribute("data-same"), p=CREW[i], q=CREW[i-1], qa=allocOf(q), h=hrsOf(p), hq=hrsOf(q);
     if(!qa.length){ alert("Pick the WA / WO for "+(q.name||"the person above")+" first."); return; }
     var sc=function(v,tot,ptot){ return ptot?Math.round(v/ptot*tot*4)/4:0; };
-    p.alloc=qa.map(function(x){ return {k:x.k,st:String(sc(x.st,h.st,hq.st)),ot:String(sc(x.ot,h.ot,hq.ot))}; });
-    if(p.alloc.length>1){ var st=0,ot=0; p.alloc.forEach(function(x,j){ if(j<p.alloc.length-1){ st+=num(x.st); ot+=num(x.ot); } }); var last=p.alloc[p.alloc.length-1]; last.st=String(r2(h.st-st)); last.ot=String(r2(h.ot-ot)); }
+    p.alloc=qa.map(function(x){ return {k:x.k,st:String(sc(x.st,h.st,hq.st)),ot:String(sc(x.ot,h.ot,hq.ot)),dt:String(sc(x.dt,h.dt,hq.dt))}; });
+    if(p.alloc.length>1){ var st=0,ot=0,dt=0; p.alloc.forEach(function(x,j){ if(j<p.alloc.length-1){ st+=num(x.st); ot+=num(x.ot); dt+=num(x.dt); } }); var last=p.alloc[p.alloc.length-1]; last.st=String(r2(h.st-st)); last.ot=String(r2(h.ot-ot)); last.dt=String(r2(h.dt-dt)); }
     renderCrew(); if(window.VMDraft) VMDraft.touch(); }; }); }
 /* if a WA/WO is edited after people picked it, move their hours to the new number */
 function rekey(oldK,newK){ if(!oldK||oldK===newK) return; CREW.forEach(function(p){ (p.alloc||[]).forEach(function(a){ if(a.k===oldK) a.k=newK; }); }); }
 function woHours(){ var L=lines(), by={}; L.forEach(function(x){ by[x.k]=x; });
-  return CREW.filter(function(p){ return (p.name||"").trim()&&(num(p.std)>0||num(p.ot)>0); }).map(function(p){
-    return {name:p.name.trim(),cls:p.cls||"",alloc:allocOf(p).map(function(a){ var x=by[a.k]||{wa:"",wo:""}; return {wa:x.wa,wo:x.wo,st:r2(a.st),ot:r2(a.ot)}; }).filter(function(a){ return a.st>0||a.ot>0; })}; }); }
+  return CREW.filter(function(p){ return (p.name||"").trim()&&(num(p.std)>0||num(p.ot)>0||num(p.dt)>0); }).map(function(p){
+    return {name:p.name.trim(),cls:p.cls||"",alloc:allocOf(p).map(function(a){ var x=by[a.k]||{wa:"",wo:""}; return {wa:x.wa,wo:x.wo,st:r2(a.st),ot:r2(a.ot),dt:r2(a.dt)}; }).filter(function(a){ return a.st>0||a.ot>0||a.dt>0; })}; }); }
 /* ===== rentals used today ===== */
 var RENT_ITEMS=[["Pump Trailer","Daily"],["Sewer Camera","Daily"],["Power Snake","Daily"],["Stake Bed","Daily"],["Pressure Washer","Daily"],["Connex","Monthly"],["Van","Monthly"],["Truck","Daily"],["UTV","Monthly"],["Other","Daily"]];
 var K_RU="vm_bechtel_rentunits_v1", RENT={};
@@ -306,11 +307,11 @@ var RENT_OTHER="";
 function rentalsUsed(){ var out=[]; RENT_ITEMS.forEach(function(x){ var r=RENT[x[0]]; if(!r||!r.on) return; var nm=x[0]==="Other"?("Other"+(RENT_OTHER.trim()?": "+RENT_OTHER.trim():"")):x[0];
     out.push({item:nm,unit:r.unit,qty:r.unit==="Hourly"?r2(num(r.hrs)):1}); }); return out; }
 function rentTxt(x){ return x.item+(x.unit==="Hourly"?" ("+x.qty+" hrs)":x.unit==="Monthly"?" (monthly)":""); }
-function totals(){ var s=0,o=0,ns=0,no=0; CREW.forEach(function(p){ var a=num(p.std), b=num(p.ot); s+=a; o+=b; if(a>0) ns++; if(b>0) no++; });
-  E("tot").innerHTML='<span>Standard: <b>'+ns+'</b> people · <b>'+r2(s)+'</b> MHrs</span><span>OT: <b>'+no+'</b> people · <b>'+r2(o)+'</b> MHrs</span>'; }
+function totals(){ var s=0,o=0,d=0,ns=0,no=0,nd=0; CREW.forEach(function(p){ var a=num(p.std), b=num(p.ot), c=num(p.dt); s+=a; o+=b; d+=c; if(a>0) ns++; if(b>0) no++; if(c>0) nd++; });
+  E("tot").innerHTML='<span>Standard: <b>'+ns+'</b> people · <b>'+r2(s)+'</b> MHrs</span><span>OT: <b>'+no+'</b> people · <b>'+r2(o)+'</b> MHrs</span>'+(d?'<span>DT: <b>'+nd+'</b> people · <b>'+r2(d)+'</b> MHrs</span>':''); }
 E("iniReq").checked=!!lsGet(K_INI);
 E("iniReq").addEventListener("change",function(){ lsSet(K_INI,E("iniReq").checked); renderCrew(); if(window.VMDraft) VMDraft.touch(); });
-E("addPerson").onclick=function(){ CREW.push({cls:"Journeyman",name:"",std:"",ot:"",asg:""}); renderCrew(); if(window.VMDraft) VMDraft.touch(); };
+E("addPerson").onclick=function(){ CREW.push({cls:"Journeyman",name:"",std:"",ot:"",dt:"",asg:""}); renderCrew(); if(window.VMDraft) VMDraft.touch(); };
 
 /* ===== work orders ===== */
 function renderWork(){
@@ -338,7 +339,7 @@ var SIG=(function(){ var c=E("sig"), g=c.getContext("2d"), on=false, used=false;
 /* ===== the form, laid out like Bechtel's paper Subcontractor Daily Report ===== */
 function formData(){ var h=getHdr();
   return {date:E("rDate").value, reportNo:E("reportNo").value.trim(), weather:E("weather").value, hdr:h,
-    crew:CREW.filter(function(p){return p.name||p.cls;}).map(function(p){ return {cls:p.cls||"",name:p.name||"",std:r2(num(p.std)),ot:r2(num(p.ot)),asg:(p.asg||"").trim(),ini:iniOn()?String(p.ini||"").trim().toUpperCase():"",ppe:String(p.ppe||"")}; }), iniReq:iniOn(),
+    crew:CREW.filter(function(p){return p.name||p.cls;}).map(function(p){ return {cls:p.cls||"",name:p.name||"",std:r2(num(p.std)),ot:r2(num(p.ot)),dt:r2(num(p.dt)),asg:(p.asg||"").trim(),ini:iniOn()?String(p.ini||"").trim().toUpperCase():"",ppe:String(p.ppe||"")}; }), iniReq:iniOn(),
     work:WORK.filter(function(w){return (w.mp||w.wa||w.wo||w.desc||"").trim();}).map(function(w){ return {mp:(w.mp||"").trim(),wa:(w.wa||"").trim(),wo:(w.wo||"").trim(),desc:(w.desc||"").trim()}; }),
     used:(function(){ var ru=rentalsUsed(), has=function(n){ return ru.filter(function(x){return x.item===n;})[0]; }, ex=ru.filter(function(x){ return ["Pump Trailer","Power Snake","Sewer Camera"].indexOf(x.item)<0; }).map(rentTxt);
       [["Pump Trailer"],["Power Snake"],["Sewer Camera"]].forEach(function(n){ var x=has(n[0]); if(x&&x.unit!=="Daily") ex.unshift(rentTxt(x)); });
@@ -348,7 +349,7 @@ function formHTML(a){
   var B="border:1px solid #444;", TAN="background:#f3d3a4;", ORG="background:#eea36a;", BLU="background:#a9d6f5;", GLD="background:#f5d77a;",
       td="padding:3px 6px;font-size:11.5px;"+B, lab="padding:3px 6px;font-size:11.5px;font-weight:700;color:#3b2a14;"+B+TAN;
   var box=function(on){ return '<span style="display:inline-block;width:11px;height:11px;border:1.4px solid #111;vertical-align:-1px;text-align:center;line-height:10px;font-size:10px;font-weight:800;background:#fff">'+(on?'&#10003;':'')+'</span>'; };
-  var IN=!!a.iniReq, h=a.hdr, s=0,o=0,ns=0,no=0; a.crew.forEach(function(p){ s+=p.std; o+=p.ot; if(p.std>0) ns++; if(p.ot>0) no++; });
+  var IN=!!a.iniReq, h=a.hdr, s=0,o=0,d=0,ns=0,no=0,nd=0; a.crew.forEach(function(p){ s+=p.std; o+=p.ot; d+=(p.dt||0); if(p.std>0) ns++; if(p.ot>0) no++; if(p.dt>0) nd++; }); var DT=d>0;
   var H='<div style="font-family:Calibri,Arial,Helvetica,sans-serif;color:#111;width:100%">';
   H+='<div style="text-align:right;font-size:11px;margin-bottom:3px">Pg <u>&nbsp;1&nbsp;</u> of <u>&nbsp;1&nbsp;</u></div>';
   H+='<table style="border-collapse:collapse;width:100%;table-layout:fixed">'+
@@ -362,15 +363,15 @@ function formHTML(a){
      '<tr><td style="'+lab+'">Subcontractor:</td><td style="'+td+'">'+esc(h.subcontractor)+'</td><td style="'+lab+'">STR(s):</td><td style="'+td+'">'+esc(h.str1)+'</td><td style="'+lab+'text-align:center">Weather:</td></tr>'+
      '<tr><td style="'+lab+'">Subcontract No.:</td><td style="'+td+'">'+esc(h.subNo)+'</td><td style="'+lab+'"></td><td style="'+td+'">'+esc(h.str2)+'</td><td style="'+td+'text-align:center">'+esc(a.weather)+'</td></tr></table>';
   H+='<table style="border-collapse:collapse;width:100%;table-layout:fixed;margin-top:6px">'+
-     '<colgroup><col style="width:17%"><col style="width:18%"><col style="width:7%"><col style="width:8%"><col style="width:7%"><col style="width:8%"><col style="width:5%"><col style="width:'+(IN?'22':'30')+'%">'+(IN?'<col style="width:8%">':'')+'</colgroup>'+
-     '<tr><td colspan="2" rowspan="2" style="'+td+ORG+'font-weight:700;vertical-align:top">Subcontract Forces</td><td colspan="2" style="'+td+ORG+'font-weight:700;text-align:center">Standard</td><td colspan="2" style="'+td+ORG+'font-weight:700;text-align:center">OT</td><td rowspan="2" style="'+td+ORG+'font-weight:700;text-align:center;vertical-align:middle">PPE</td><td rowspan="2" style="'+td+ORG+'font-weight:700;text-align:center;vertical-align:middle">Assignment</td>'+(IN?'<td rowspan="2" style="'+td+ORG+'font-weight:700;text-align:center;vertical-align:middle">Initials</td>':'')+'</tr>'+
-     '<tr><td style="'+td+ORG+'font-weight:700;text-align:center">No.</td><td style="'+td+ORG+'font-weight:700;text-align:center">MHrs.</td><td style="'+td+ORG+'font-weight:700;text-align:center">No.</td><td style="'+td+ORG+'font-weight:700;text-align:center">MHrs.</td></tr>';
+     '<colgroup><col style="width:17%"><col style="width:18%"><col style="width:7%"><col style="width:8%"><col style="width:7%"><col style="width:8%">'+(DT?'<col style="width:6%"><col style="width:7%">':'')+'<col style="width:5%"><col style="width:'+((IN?22:30)-(DT?13:0))+'%">'+(IN?'<col style="width:8%">':'')+'</colgroup>'+
+     '<tr><td colspan="2" rowspan="2" style="'+td+ORG+'font-weight:700;vertical-align:top">Subcontract Forces</td><td colspan="2" style="'+td+ORG+'font-weight:700;text-align:center">Standard</td><td colspan="2" style="'+td+ORG+'font-weight:700;text-align:center">OT</td>'+(DT?'<td colspan="2" style="'+td+ORG+'font-weight:700;text-align:center">DT</td>':'')+'<td rowspan="2" style="'+td+ORG+'font-weight:700;text-align:center;vertical-align:middle">PPE</td><td rowspan="2" style="'+td+ORG+'font-weight:700;text-align:center;vertical-align:middle">Assignment</td>'+(IN?'<td rowspan="2" style="'+td+ORG+'font-weight:700;text-align:center;vertical-align:middle">Initials</td>':'')+'</tr>'+
+     '<tr><td style="'+td+ORG+'font-weight:700;text-align:center">No.</td><td style="'+td+ORG+'font-weight:700;text-align:center">MHrs.</td><td style="'+td+ORG+'font-weight:700;text-align:center">No.</td><td style="'+td+ORG+'font-weight:700;text-align:center">MHrs.</td>'+(DT?'<td style="'+td+ORG+'font-weight:700;text-align:center">No.</td><td style="'+td+ORG+'font-weight:700;text-align:center">MHrs.</td>':'')+'</tr>';
   var rows=a.crew.slice(); while(rows.length<12) rows.push(null);
   rows.forEach(function(p){ var c='text-align:center;';
     H+='<tr><td style="'+td+'height:17px'+(p&&p.cls==="Superintendent"?';font-weight:700':'')+'">'+(p?esc(p.cls):'')+'</td><td style="'+td+(p&&p.cls==="Superintendent"?'font-weight:700':'')+'">'+(p?esc(p.name):'')+'</td>'+
-       '<td style="'+td+c+'">'+(p&&p.std>0?'1':'')+'</td><td style="'+td+c+'">'+(p&&p.std>0?p.std:'')+'</td><td style="'+td+c+'">'+(p&&p.ot>0?'1':'')+'</td><td style="'+td+c+'">'+(p&&p.ot>0?p.ot:'')+'</td><td style="'+td+c+'font-weight:700">'+(p&&p.ppe?esc(p.ppe):'')+'</td><td style="'+td+'">'+(p?esc(p.asg):'')+'</td>'+(IN?'<td style="'+td+'text-align:center;font-weight:700;font-family:\'Segoe Script\',\'Brush Script MT\',cursive">'+(p?esc(p.ini):'')+'</td>':'')+'</tr>'; });
-  H+='<tr><td colspan="2" style="'+td+'text-align:right;font-weight:700">Total</td><td style="'+td+'text-align:center;font-weight:700">'+(ns||'')+'</td><td style="'+td+'text-align:center;font-weight:700">'+(s?r2(s):'')+'</td><td style="'+td+'text-align:center;font-weight:700">'+(no||'')+'</td><td style="'+td+'text-align:center;font-weight:700">'+(o?r2(o):'')+'</td><td style="'+td+'"></td><td'+(IN?' colspan="2"':'')+' style="'+td+'"></td></tr>';
-  H+='<tr><td style="'+td+BLU+'font-weight:700">Used Today:</td><td style="'+td+BLU+'">Pump Cart &nbsp;'+box(a.used.pump)+'</td><td colspan="2" style="'+td+BLU+'">Snake &nbsp;'+box(a.used.snake)+'</td><td colspan="2" style="'+td+BLU+'">Camera &nbsp;'+box(a.used.camera)+'</td><td colspan="'+(IN?3:2)+'" style="'+td+BLU+'">Other: '+esc(a.used.otherText)+' <span style="float:right">'+box(a.used.other)+'</span></td></tr></table>';
+       '<td style="'+td+c+'">'+(p&&p.std>0?'1':'')+'</td><td style="'+td+c+'">'+(p&&p.std>0?p.std:'')+'</td><td style="'+td+c+'">'+(p&&p.ot>0?'1':'')+'</td><td style="'+td+c+'">'+(p&&p.ot>0?p.ot:'')+'</td>'+(DT?'<td style="'+td+c+'">'+(p&&p.dt>0?'1':'')+'</td><td style="'+td+c+'">'+(p&&p.dt>0?p.dt:'')+'</td>':'')+'<td style="'+td+c+'font-weight:700">'+(p&&p.ppe?esc(p.ppe):'')+'</td><td style="'+td+'">'+(p?esc(p.asg):'')+'</td>'+(IN?'<td style="'+td+'text-align:center;font-weight:700;font-family:\'Segoe Script\',\'Brush Script MT\',cursive">'+(p?esc(p.ini):'')+'</td>':'')+'</tr>'; });
+  H+='<tr><td colspan="2" style="'+td+'text-align:right;font-weight:700">Total</td><td style="'+td+'text-align:center;font-weight:700">'+(ns||'')+'</td><td style="'+td+'text-align:center;font-weight:700">'+(s?r2(s):'')+'</td><td style="'+td+'text-align:center;font-weight:700">'+(no||'')+'</td><td style="'+td+'text-align:center;font-weight:700">'+(o?r2(o):'')+'</td>'+(DT?'<td style="'+td+'text-align:center;font-weight:700">'+(nd||'')+'</td><td style="'+td+'text-align:center;font-weight:700">'+r2(d)+'</td>':'')+'<td style="'+td+'"></td><td'+(IN?' colspan="2"':'')+' style="'+td+'"></td></tr>';
+  H+='<tr><td style="'+td+BLU+'font-weight:700">Used Today:</td><td style="'+td+BLU+'">Pump Cart &nbsp;'+box(a.used.pump)+'</td><td colspan="2" style="'+td+BLU+'">Snake &nbsp;'+box(a.used.snake)+'</td><td colspan="2" style="'+td+BLU+'">Camera &nbsp;'+box(a.used.camera)+'</td><td colspan="'+((IN?3:2)+(DT?2:0))+'" style="'+td+BLU+'">Other: '+esc(a.used.otherText)+' <span style="float:right">'+box(a.used.other)+'</span></td></tr></table>';
   H+='<table style="border-collapse:collapse;width:100%;table-layout:fixed;border-left:1px solid #444;border-right:1px solid #444"><colgroup><col style="width:8%"><col style="width:11%"><col style="width:15%"><col style="width:66%"></colgroup>'+
      '<tr><td style="padding:3px 6px;font-size:11px;border-right:1px solid #444">MP</td><td style="padding:3px 6px;font-size:11px">WA</td><td style="padding:3px 6px;font-size:11px">WO</td><td style="padding:3px 6px;font-size:11px">Description</td></tr>';
   var wl=a.work.slice(); while(wl.length<14) wl.push(null);
@@ -389,21 +390,21 @@ E("printBtn").onclick=function(){ var w=window.open("","_blank"); if(!w){ alert(
 /* ===== submit ===== */
 function submitReport(){
   var msg=E("msg"), btn=E("submitBtn"), a=formData();
-  var miss=[]; if(!a.date) miss.push("date"); if(!a.crew.some(function(p){return p.std>0||p.ot>0;})) miss.push("hours for at least one person"); if(!a.reportedBy) miss.push("reported by");
+  var miss=[]; if(!a.date) miss.push("date"); if(!a.crew.some(function(p){return p.std>0||p.ot>0||p.dt>0;})) miss.push("hours for at least one person"); if(!a.reportedBy) miss.push("reported by");
   if(WORK.some(function(w){ return (w.mp||w.wa||w.wo||w.desc||"").trim()&&!lineOk(w); })) miss.push("a WA and WO on every work line");
   if(!lines().length) miss.push("at least one WA / WO line");
   else CREW.forEach(function(p){ if(!(p.name||"").trim()) return; var bad=allocBad(p); if(bad) miss.push(bad+" for "+p.name); });
-  var noPpe=CREW.filter(function(p){ return (p.name||"").trim()&&(num(p.std)>0||num(p.ot)>0)&&!p.ppe; }).map(function(p){ return p.name; }); if(noPpe.length) miss.push("PPE level for "+noPpe.join(", "));
-  if(iniOn()){ var noIni=CREW.filter(function(p){ return (p.name||"").trim()&&(num(p.std)>0||num(p.ot)>0)&&!String(p.ini||"").trim(); }).map(function(p){ return p.name; }); if(noIni.length) miss.push("initials from "+noIni.join(", ")); }
+  var noPpe=CREW.filter(function(p){ return (p.name||"").trim()&&(num(p.std)>0||num(p.ot)>0||num(p.dt)>0)&&!p.ppe; }).map(function(p){ return p.name; }); if(noPpe.length) miss.push("PPE level for "+noPpe.join(", "));
+  if(iniOn()){ var noIni=CREW.filter(function(p){ return (p.name||"").trim()&&(num(p.std)>0||num(p.ot)>0||num(p.dt)>0)&&!String(p.ini||"").trim(); }).map(function(p){ return p.name; }); if(noIni.length) miss.push("initials from "+noIni.join(", ")); }
   if(miss.length){ msg.className="msg err"; msg.textContent="Still needed: "+miss.join(", ")+"."; return; }
-  var s=0,o=0,n=0; a.crew.forEach(function(p){ s+=p.std; o+=p.ot; if(p.std>0||p.ot>0) n++; });
+  var s=0,o=0,dd=0,n=0; a.crew.forEach(function(p){ s+=p.std; o+=p.ot; dd+=(p.dt||0); if(p.std>0||p.ot>0||p.dt>0) n++; });
   var fname="Bechtel Daily Report - "+a.date+(a.reportNo?" - "+a.reportNo:"");
   var used=rentalsUsed().map(rentTxt).join(", ");
   if(rentalsUsed().some(function(x){ return x.unit==="Hourly"&&!(x.qty>0); })) { msg.className="msg err"; msg.textContent="Enter the hours for each rental marked Hourly."; return; }
   var fields={Title:a.date+" | "+(a.reportNo||"no report #")+" | "+a.reportedBy, ReportDate:a.date+"T12:00:00Z", ReportDateText:a.date, ReportNumber:a.reportNo, Weather:a.weather,
     Contractor:a.hdr.contractor, Subcontractor:a.hdr.subcontractor, SubcontractNo:a.hdr.subNo, Project:a.hdr.project, STR1:a.hdr.str1, STR2:a.hdr.str2,
     Crew:JSON.stringify(a.crew), WorkLines:JSON.stringify(a.work), UsedToday:used, SpecialComments:a.comments, ReportedBy:a.reportedBy,
-    StdHours:r2(s), OTHours:r2(o), Headcount:n, SubmittedBy:a.loginEmail, LoginEmail:a.loginEmail, SubmittedAt:a.submittedAt, FileName:fname, ReportHTML:formHTML(a), WOHours:JSON.stringify(woHours()), RentalsUsed:JSON.stringify(rentalsUsed())};
+    StdHours:r2(s), OTHours:r2(o), DTHours:r2(dd), Headcount:n, SubmittedBy:a.loginEmail, LoginEmail:a.loginEmail, SubmittedAt:a.submittedAt, FileName:fname, ReportHTML:formHTML(a), WOHours:JSON.stringify(woHours()), RentalsUsed:JSON.stringify(rentalsUsed())};
   if(navigator.onLine===false){ msg.className="msg err"; msg.textContent="You’re offline right now — move to better signal and tap Submit again."; return; }
   btn.disabled=true; msg.className="msg ok"; msg.textContent="Submitting…";
   token().catch(function(){ msal_i.acquireTokenRedirect({scopes:[GRAPH_SCOPE]}); return new Promise(function(){}); })
@@ -412,8 +413,8 @@ function submitReport(){
         .then(function(c){ if(c&&c.value&&c.value.length){ var ok={}; c.value.forEach(function(x){ if(!x.readOnly) ok[x.name]=1; }); Object.keys(fields).forEach(function(k){ if(k!=="Title"&&!ok[k]) delete fields[k]; }); }
           return vmPostRetry(GRAPH+LIST+"/items",t,{fields:fields}); }); })
     .then(function(){ if(window.VMDraft) VMDraft.clear("vm_bechtel_draft_v1");
-      lsSet(K_HDR,a.hdr); lsSet(K_CREW,a.crew.map(function(p){ return {cls:p.cls,name:p.name,asg:p.asg,ppe:p.ppe,h:(p.std>0||p.ot>0)?1:0}; }));
-      var nb=ROSTER?a.crew.filter(function(p){ return (p.std>0||p.ot>0)&&!onRoster(p.name); }).map(function(p){ return p.name; }):[];
+      lsSet(K_HDR,a.hdr); lsSet(K_CREW,a.crew.map(function(p){ return {cls:p.cls,name:p.name,asg:p.asg,ppe:p.ppe,h:(p.std>0||p.ot>0||p.dt>0)?1:0}; }));
+      var nb=ROSTER?a.crew.filter(function(p){ return (p.std>0||p.ot>0||p.dt>0)&&!onRoster(p.name); }).map(function(p){ return p.name; }):[];
       msg.className="msg ok"; msg.textContent="Submitted. The PDF is on its way to you ("+a.loginEmail+") and reports@visionmech.net — forward or print it for Bechtel."+(nb.length?" Not on the billing list yet: "+nb.join(", ")+". The office will see them flagged on Bechtel Billing.":""); btn.textContent="Submitted"; })
     .catch(function(e){ msg.className="msg err"; msg.textContent="Could not submit yet ("+e.message+"). Move to better signal and tap Submit again."; btn.disabled=false; });
 }
@@ -441,7 +442,7 @@ async function showApp(a){
     /* someone typed in on the last report (worked, not on billing yet) stays until billing adds or they stop working */
     last.forEach(function(p){ if(p.h&&p.name&&!onRoster(p.name)&&!base.some(function(b){ return nrm(b.name)===nrm(p.name); })) base.push(p); }); }
   else base=last.length?last:CREW_DEF.map(function(c){ return {cls:c[0],name:c[1],asg:""}; });
-  CREW=base.map(function(p){ return {cls:p.cls,name:p.name,std:"",ot:"",asg:p.asg||"",ppe:p.ppe||""}; });
+  CREW=base.map(function(p){ return {cls:p.cls,name:p.name,std:"",ot:"",dt:"",asg:p.asg||"",ppe:p.ppe||""}; });
   WORK=[{mp:"",wa:"",wo:"",desc:""},{mp:"",wa:"",wo:"",desc:""},{mp:"",wa:"",wo:"",desc:""}];
   rentReset(); renderRent();
   E("reportedBy").value=loginName;
