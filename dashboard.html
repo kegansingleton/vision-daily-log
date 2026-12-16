@@ -521,15 +521,15 @@ async function loadShop(){
 /* ===== Most missed time: top 10 field employees (missedtime.js); full 30/60/90 report on Timecard Admin ===== */
 var MISSD=null, MISSW=30;
 async function loadMissed(){ await section("cMissed","Most missed time","/tcadmin.html?missed=1",async function(){
-  var end=VMMissed.yesterday(), from=VMMissed.add(end,-89);
+  var end=VMMissed.lastDay(), from=VMMissed.payStart(VMMissed.add(end,-89));
   var emps=VMMissed.fieldEmps(await pullAll(EMP,"EmployeeNumber,EmployeeName,Active,OfficeStaff")), ents=await getRange(TC,"WorkDate",from,end,"WorkDate,EmployeeNumber,EmployeeName,PayType,Hours");
   MISSD=VMMissed.compute(emps,ents,end,[30,60,90]); renderMissed(); });}
-function renderMissed(){ if(!MISSD) return; var W=MISSW, top=MISSD.rows.filter(function(r){ return r.w[W].missed>0||r.w[W].nodays>0; })
-    .sort(function(a,b){ return b.w[W].missed-a.w[W].missed||b.w[W].nodays-a.w[W].nodays; }).slice(0,10);
+function renderMissed(){ if(!MISSD) return; var W=MISSW, top=MISSD.rows.filter(function(r){ return r.w[W].missed>0; })
+    .sort(function(a,b){ return b.w[W].missed-a.w[W].missed||b.w[W].short-a.w[W].short; }).slice(0,10);
   var tg=[30,60,90].map(function(n){ return '<button class="tbtn'+(n===W?' on':'')+'" data-mw="'+n+'"'+(n===W?' style="background:var(--vm,#8b1e1e);color:#fff"':'')+'>'+n+' days</button>'; }).join(" ");
   E("cMissed").innerHTML=head("Most missed time — last "+W+" days","/tcadmin.html?missed=1","Full report",'<span style="display:flex;gap:4px">'+tg+'</span>')+
-    (top.length?'<div class="rows">'+top.map(function(r,i){ var x=r.w[W]; return '<a class="r" href="/tcadmin.html?missed=1"><span class="m"><b>'+(i+1)+'. '+esc(r.name)+'</b></span><span class="x'+(x.missed>=W*2/3?' crit':'')+'">'+fmt(x.missed)+' hrs missed · '+x.nodays+' day'+(x.nodays===1?'':'s')+' no time'+((x.sick||x.vac)?' · sick/vac '+fmt(x.sick+x.vac)+' hrs':'')+'</span></a>'; }).join("")+'</div>':'<div class="note">Nobody under 40 in the last '+W+' days.</div>')+
-    '<div class="note">Field employees vs a 4x10 week (Mon–Thu, 40 hrs), through '+shortD(MISSD.end)+'. Missed = hours under 40 each week; "no time" = Mon–Thu days with no timecard at all.'+(MISSD.none.length?' '+MISSD.none.length+' active field employee'+(MISSD.none.length===1?' has':'s have')+' no timecards in 90 days (see the full report).':'')+'</div>';
+    (top.length?'<div class="rows">'+top.map(function(r,i){ var x=r.w[W]; return '<a class="r" href="/tcadmin.html?missed=1"><span class="m"><b>'+(i+1)+'. '+esc(r.name)+'</b></span><span class="x'+(x.missed>=W*4/3?' crit':'')+'">'+fmt(x.missed)+' hrs missed · '+x.short+' of '+x.weeks+' weeks under 40'+((x.sick||x.vac)?' · sick/vac '+fmt(x.sick+x.vac)+' hrs':'')+'</span></a>'; }).join("")+'</div>':'<div class="note">Nobody under 40 in the last '+W+' days.</div>')+
+    '<div class="note">Field employees, 40 hrs per pay week (Wed–Tue), completed weeks through '+shortD(MISSD.end)+'. Missed = hours under 40 each week; sick and vacation shown but still count as missed.'+(MISSD.none.length?' '+MISSD.none.length+' active field employee'+(MISSD.none.length===1?' has':'s have')+' no timecards in 90 days (see the full report).':'')+'</div>';
   E("cMissed").querySelectorAll("[data-mw]").forEach(function(b){ b.onclick=function(){ MISSW=+b.getAttribute("data-mw"); renderMissed(); }; }); }
 
 /* ===== 4. Safety & compliance ===== */
