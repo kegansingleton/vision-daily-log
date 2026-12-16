@@ -30,6 +30,15 @@ header.app .sub{font-size:12px;opacity:.9;margin-top:2px}
 #rfrom,#rto{font-size:13px;border:1.5px solid var(--line);border-radius:8px;padding:7px}
 .rangebox{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.3px}
 .note{font-size:12px;color:var(--muted);margin:6px 2px 0}
+#missPanel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+#missPanel h2{font-size:17px;margin:0 0 4px}
+#missPanel table{border-collapse:collapse;width:100%;font-size:13.5px;margin-top:10px}
+#missPanel th,#missPanel td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap}
+#missPanel th{background:#f8fafc;cursor:pointer;user-select:none;font-size:12.5px}
+#missPanel th.grp{cursor:default;text-align:center;background:#eef2f7}
+#missPanel td:first-child,#missPanel th:first-child{text-align:left}
+#missPanel td.hi{color:#b91c1c;font-weight:700}
+#missPanel .mtop{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .gridwrap{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);overflow-x:auto;margin-top:12px}
 table.grid{border-collapse:collapse;width:100%;min-width:900px;font-size:13.5px}
 table.grid th,table.grid td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
@@ -67,6 +76,7 @@ td.hasot{background:#fffbeb}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
 <script src="/roles.js"></script>
+<script src="/missedtime.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/favicon-32.png">
@@ -101,7 +111,9 @@ td.hasot{background:#fffbeb}
     <input type="text" id="filter" class="filter" placeholder="Find an employee…">
     <button class="btn gold" id="csvBtn">&#11015; Download CSV (Viewpoint)</button>
     <a class="btn red" href="/payroll.html" style="text-decoration:none">&#128203; Payroll sheet</a>
+    <button class="btn ghost" id="missBtn">&#9201; Missed time (30/60/90)</button>
   </div>
+  <div id="missPanel" style="display:none"></div>
   <div class="note">Pay week runs Wednesday–Tuesday. Click any employee's name to open their entries and edit (date, employee, job, phase/line, hours, pay type) or delete. Jobs &amp; phase codes come from your lists — if one's missing, add it in Job Setup / Add Phase Codes first.</div>
   <div class="gridwrap" id="grid"><div class="loading">Loading…</div></div>
   <div id="otJobs"></div>
@@ -137,7 +149,7 @@ async function afterLogin(acct){
   if(!(await vmIsAdmin(loginEmail))){ vmDenied(loginEmail,"Timecard Admin"); return; }  /* was a fixed 5-person list; now the Admin toggle */
   E("app").style.display="block"; E("who").textContent=loginEmail;
   weekStart=payWeek(new Date()).start;
-  loadRef(); loadWeek();
+  loadRef(); loadWeek(); if(/[?&]missed=1/.test(location.search)) loadMissed();
 }
 async function getToken(){ try{var r=await msalApp.acquireTokenSilent({scopes:[SCOPE],account:account});return r.accessToken;}catch(e){msalApp.acquireTokenRedirect({scopes:[SCOPE]});throw e;} }
 
@@ -397,6 +409,40 @@ function setWeek(ws){ weekStart=ws; RS=ws; RE=addDays(ws,6); openEmp=null; E("rf
 E("prev").onclick=function(){ setWeek(addDays(weekStart,-7)); };
 E("next").onclick=function(){ setWeek(addDays(weekStart,7)); };
 E("thisWk").onclick=function(){ setWeek(payWeek(new Date()).start); };
+/* ===== Missed time report: field employees vs a 4x10 week (Mon-Thu, 10 h), last 30 / 60 / 90 days (see missedtime.js) ===== */
+var MISS=null, MSORT={k:"m30",d:-1};
+async function fetchTC(from,to){ var token=await getToken(), out=[];
+  var base=GRAPH+TC+"/items?$expand=fields($select=WorkDate,EmployeeNumber,EmployeeName,PayType,Hours)&$top=2000";
+  async function page(url,hdr){ while(url){ var j=await fetch(url,{headers:hdr}).then(function(r){return r.json();}); if(j.error) throw new Error(j.error.message); (j.value||[]).forEach(function(it){ if(it.fields) out.push(it.fields); }); url=j["@odata.nextLink"]||null; } }
+  try{ await page(base+"&$filter=fields/WorkDate ge '"+from+"T00:00:00Z' and fields/WorkDate le '"+to+"T23:59:59Z'",{Authorization:"Bearer "+token,Prefer:"HonorNonIndexedQueriesWarningMayFailRandomly"}); }
+  catch(e){ out.length=0; await page(base,{Authorization:"Bearer "+token}); }
+  return out.filter(function(r){ var d=dkey(r.WorkDate); return d>=from&&d<=to; }); }
+async function loadMissed(){ var P=E("missPanel"); P.style.display="block"; P.innerHTML='<div class="loading">Reading 90 days of timecards…</div>';
+  try{ var end=VMMissed.yesterday(), from=VMMissed.add(end,-89);
+    var emps=VMMissed.fieldEmps(await pull(EMPL,"EmployeeNumber,EmployeeName,Active,OfficeStaff")), ents=await fetchTC(from,end);
+    MISS=VMMissed.compute(emps,ents,end,[30,60,90]); renderMissed(); }
+  catch(e){ P.innerHTML='<div class="empty">Could not build the report: '+esc(e.message||e)+'</div>'; } }
+function mval(r,k){ if(k==="name") return r.name; var W=+k.slice(1); return k[0]==="m"?r.w[W].missed:k[0]==="d"?r.w[W].nodays:k==="sv90"?r.w[90].sick+r.w[90].vac:0; }
+function renderMissed(){ var P=E("missPanel"); if(!MISS) return; var q=(E("filter").value||"").toLowerCase().trim();
+  var rows=MISS.rows.filter(function(r){ return !q||r.name.toLowerCase().indexOf(q)>-1; }).sort(function(a,b){ var x=mval(a,MSORT.k), y=mval(b,MSORT.k); return (typeof x==="string"?x.localeCompare(y):(x-y))*MSORT.d||a.name.localeCompare(b.name); });
+  var th=function(k,t){ return '<th data-ms="'+k+'">'+t+(MSORT.k===k?(MSORT.d<0?" &#9660;":" &#9650;"):"")+'</th>'; };
+  var cell=function(v,hi){ return '<td'+(hi?' class="hi"':'')+'>'+(v?v:'<span style="color:#9ca3af">0</span>')+'</td>'; };
+  P.innerHTML='<div class="mtop"><h2 style="flex:1">Missed time, field employees</h2><button class="btn ghost" id="missCsv">&#11015; CSV</button><button class="btn ghost" id="missClose">Close</button></div>'+
+    '<div class="note">Through '+shortD(MISS.end)+'. Expected week is 4 x 10s (Mon–Thu, 40 hrs). <b>Missed hrs</b> = hours under 40 each week (worked + holiday count; sick and vacation show separately but are still under 40). <b>Days no time</b> = Mon–Thu days with no timecard at all. New hires count from their first timecard. Office staff are left out. Click a column to sort; the Find box filters.</div>'+
+    '<table><thead><tr><th class="grp"></th><th class="grp" colspan="2">Last 30 days</th><th class="grp" colspan="2">Last 60 days</th><th class="grp" colspan="2">Last 90 days</th><th class="grp"></th></tr><tr>'+
+    th("name","Employee")+th("m30","Missed hrs")+th("d30","Days no time")+th("m60","Missed hrs")+th("d60","Days no time")+th("m90","Missed hrs")+th("d90","Days no time")+th("sv90","Sick / vac (90)")+'</tr></thead><tbody>'+
+    rows.map(function(r){ return '<tr><td>'+esc(r.name)+(r.first>VMMissed.add(MISS.end,-89)?' <span style="color:#6b7280;font-size:11.5px">(from '+shortD(r.first)+')</span>':'')+'</td>'+
+      cell(r.w[30].missed,r.w[30].missed>=20)+cell(r.w[30].nodays,r.w[30].nodays>=3)+cell(r.w[60].missed,r.w[60].missed>=40)+cell(r.w[60].nodays)+cell(r.w[90].missed,r.w[90].missed>=60)+cell(r.w[90].nodays)+
+      '<td>'+((r.w[90].sick||r.w[90].vac)?(r.w[90].sick+" / "+r.w[90].vac):'<span style="color:#9ca3af">—</span>')+'</td></tr>'; }).join("")+'</tbody></table>'+
+    (MISS.none.length?'<div class="note" style="margin-top:10px"><b>No timecards at all in the last 90 days ('+MISS.none.length+'):</b> '+MISS.none.map(function(n){return esc(n.name);}).join(", ")+'. If they no longer work here, mark them inactive in Employee Setup.</div>':'');
+  P.querySelectorAll("[data-ms]").forEach(function(h){ h.onclick=function(){ var k=h.getAttribute("data-ms"); MSORT=MSORT.k===k?{k:k,d:-MSORT.d}:{k:k,d:k==="name"?1:-1}; renderMissed(); }; });
+  E("missClose").onclick=function(){ P.style.display="none"; };
+  E("missCsv").onclick=function(){ var L=[["Employee","Missed hrs 30","Days no time 30","Missed hrs 60","Days no time 60","Missed hrs 90","Days no time 90","Sick hrs 90","Vacation hrs 90","Counting from"]];
+    MISS.rows.forEach(function(r){ L.push([r.name,r.w[30].missed,r.w[30].nodays,r.w[60].missed,r.w[60].nodays,r.w[90].missed,r.w[90].nodays,r.w[90].sick,r.w[90].vac,r.w[90].from]); });
+    var csv=L.map(function(a){ return a.map(function(x){ x=String(x); return /[",\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x; }).join(","); }).join("\r\n");
+    var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download="Missed Time O-"+MISS.end.slice(2).replace(/-/g,"")+".csv"; document.body.appendChild(a); a.click(); a.remove(); }; }
+E("missBtn").onclick=function(){ var P=E("missPanel"); if(P.style.display==="block"&&MISS){ P.style.display="none"; return; } if(MISS){ P.style.display="block"; renderMissed(); } else loadMissed(); };
+E("filter").addEventListener("input",function(){ if(MISS&&E("missPanel").style.display==="block") renderMissed(); });
 E("apply").onclick=function(){ var f=E("rfrom").value,t=E("rto").value; if(!f||!t){ alert("Pick both a From and To date."); return; } if(t<f){ alert("The To date must be on or after From."); return; } RS=parseISO(f); RE=parseISO(t); openEmp=null; loadWeek(); };
 E("filter").oninput=function(){ renderView(); };
 </script>

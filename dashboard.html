@@ -131,6 +131,7 @@ table.tv th{color:var(--ink2);font-weight:700}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
 <script src="/roles.js"></script>
+<script src="/missedtime.js"></script>
 <script src="/fuel.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -161,6 +162,7 @@ table.tv th{color:var(--ink2);font-weight:700}
     <div class="card c3" id="cHours"></div>
     <div class="card c3" id="cLogs"></div>
     <div class="card c6" id="cJobs"></div>
+    <div class="card c12" id="cMissed"></div>
   </div></section>
 
   <section class="sec"><h2>Open work</h2><div class="grid">
@@ -171,8 +173,8 @@ table.tv th{color:var(--ink2);font-weight:700}
   </div></section>
 
   <section class="sec"><h2>Shop</h2><div class="grid">
-    <div class="card c7" id="cShopSM"></div>
-    <div class="card c5" id="cShopPipe"></div>
+    <div class="card c6" id="cShopSM"></div>
+    <div class="card c6" id="cShopPipe"></div>
   </div></section>
 
   <section class="sec"><h2>Safety &amp; compliance</h2><div class="grid">
@@ -200,7 +202,6 @@ table.tv th{color:var(--ink2);font-weight:700}
     <div class="card c4" id="cPrice"></div>
     <div class="card c6" id="cSpendV"></div>
     <div class="card c6" id="cSpendC"></div>
-    <div class="card c12" id="cSpendM"></div>
   </div></section>
 </div>
 <div id="tip" role="tooltip"></div>
@@ -356,10 +357,10 @@ async function start(a){
 async function loadAll(){
   if(BUSY) return; BUSY=true; document.body.classList.add("busy"); E("refresh").disabled=true; E("refresh").textContent="Loading…";
   LISTS=null; TIPS=[];
-  if(!E("cHours").innerHTML) ["cHours","cLogs","cJobs","cActions","cFit","cTM","cShopSM","cShopPipe","cInc","cCert","cFleet","cPTP","cPM","cSU","cRent","cClose","cOrd","cPO","cFuel","cFuelCmp"].forEach(function(id){ E(id).innerHTML='<div class="note">Loading…</div>'; });
+  if(!E("cHours").innerHTML) ["cHours","cLogs","cJobs","cMissed","cActions","cFit","cTM","cShopSM","cShopPipe","cInc","cCert","cFleet","cPTP","cPM","cSU","cRent","cClose","cOrd","cPO","cFuel","cFuelCmp"].forEach(function(id){ E(id).innerHTML='<div class="note">Loading…</div>'; });
   if(EMPS.length===0){ try{ EMPS=await pullAll(EMP,"EmployeeName,LoginEmail,Admin,Active,Foreman"); }catch(e){} }
   try{ var jt=await pullAll(JOBTASKS,"JobNo,JobName"); JOBNAMES={}; jt.forEach(function(x){ var n=String(x.JobNo||"").trim(); if(n&&!JOBNAMES[n]&&x.JobName) JOBNAMES[n]=String(x.JobName).trim(); }); }catch(e){}
-  await Promise.all([loadField(),loadOverdue(),loadActions(),loadFittings(),loadTM(),loadShop(),loadIncidents(),loadCerts(),loadFleet(),loadPTP(),loadPM(),loadSU(),loadRentals(),loadCloseout(),loadOrders(),loadFuel()].map(function(p){ return p.catch(function(e){ console.warn(e); }); }));
+  await Promise.all([loadField(),loadOverdue(),loadActions(),loadFittings(),loadTM(),loadShop(),loadMissed(),loadIncidents(),loadCerts(),loadFleet(),loadPTP(),loadPM(),loadSU(),loadRentals(),loadCloseout(),loadOrders(),loadFuel()].map(function(p){ return p.catch(function(e){ console.warn(e); }); }));
   E("asof").textContent="as of "+new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
   document.body.classList.remove("busy"); E("refresh").disabled=false; E("refresh").textContent="Refresh"; BUSY=false;
 }
@@ -449,8 +450,7 @@ async function loadTM(){ await section("cTM","T&M tickets","/adminreview.html?ta
   var old=uns.filter(function(r){return okDate(r.WorkDate)&&daysBetween(dkey(r.WorkDate),today)>7;});
   var m30=rows.filter(function(r){return okDate(r.WorkDate)&&daysBetween(dkey(r.WorkDate),today)<=30;}).length;
   E("cTM").innerHTML=head("T&M tickets","/adminreview.html?tab=tm","Review")+'<div class="stats">'+
-    stat("Unsigned",fmt(uns.length),"/adminreview.html?tab=tm",uns.length?badge("warn","Need signature"):badge("good","All signed"))+stat("Unsigned > 7 days",fmt(old.length),"/adminreview.html?tab=tm",old.length?badge("crit","Aging"):"")+stat("Written last 30 days",fmt(m30),"/adminreview.html?tab=tm")+'</div>'+
-    (uns.length?'<div class="rows">'+uns.slice(0,5).map(function(r){ return '<a class="r" href="/adminreview.html?tab=tm"><span class="m"><b>'+esc(r.TicketNo||"—")+'</b> '+esc(jobLabel(r.JobNo,r.JobName))+'</span><span class="x">'+(okDate(r.WorkDate)?shortD(r.WorkDate)+' · '+daysBetween(dkey(r.WorkDate),today)+'d':'')+'</span></a>'; }).join("")+'</div>':'');
+    stat("Unsigned",fmt(uns.length),"/adminreview.html?tab=tm",uns.length?badge("warn","Need signature"):badge("good","All signed"))+stat("Unsigned > 7 days",fmt(old.length),"/adminreview.html?tab=tm",old.length?badge("crit","Aging"):"")+stat("Written last 30 days",fmt(m30),"/adminreview.html?tab=tm")+'</div>';
 });}
 
 /* ===== Purchasing (Order Log). Spend & price watch are % only, and only for people SharePoint lets read "Order Costs" ===== */
@@ -479,7 +479,7 @@ async function loadOrders(){ await section("cOrd","Order log","/orders.html",asy
   var ys=Object.keys(byY).sort().slice(-5).reverse(), maxY=Math.max.apply(null,ys.map(function(y){return byY[y];}).concat([1])), ch=ly?Math.round((ytd/ly-1)*100):null;
   E("cPO").innerHTML=head("POs written","/orders.html?tab=ins","Insights")+'<div class="stats">'+stat("This year",fmt(ytd),"/orders.html?tab=ins",ch==null?"":badge("none",(ch>=0?"▲ ":"▼ ")+Math.abs(ch)+"% vs last year to date"))+stat("By this date last year",fmt(ly),"/orders.html?tab=ins")+'</div>'+
     pbars(ys.map(function(y){ return {label:y===yr?y+" so far":y,v:byY[y]/maxY*100,txt:fmt(byY[y]),sub:"POs"}; }),"/orders.html?tab=ins");
-  var costCards=["cPrice","cSpendV","cSpendC","cSpendM"];
+  var costCards=["cPrice","cSpendV","cSpendC"];
   if(!O.costs){ costCards.forEach(function(id){ E(id).style.display="none"; }); bindTips(E("cOrd").parentNode); return; }
   costCards.forEach(function(id){ E(id).style.display=""; });
   var Y=rows.filter(function(r){ return d(r).slice(0,4)===yr&&r.t>0; }), tot=Y.reduce(function(s,r){return s+r.t;},0);
@@ -488,8 +488,6 @@ async function loadOrders(){ await section("cOrd","Order log","/orders.html",asy
     return top.map(function(x){ var p=tot?x.v/tot*100:0; return {label:x.k,v:p,txt:(p>0&&p<1?"<1":Math.round(p))+"%",sub:"of "+yr+" spend"}; }); }
   E("cSpendV").innerHTML=head("Spend by vendor · "+yr+" so far","/orders.html?tab=ins","Insights")+(tot?pbars(pct(function(r){return r.v;},10,"All other vendors"),"/orders.html?tab=ins"):'<div class="note">No priced orders yet this year.</div>');
   E("cSpendC").innerHTML=head("Spend by category · "+yr+" so far","/orders.html?tab=ins","Insights")+(tot?pbars(pct(function(r){return r.cat;},0,""),"/orders.html?tab=ins"):'<div class="note">No priced orders yet this year.</div>');
-  var mm={}; Y.forEach(function(r){ var k=d(r).slice(0,7); mm[k]=(mm[k]||0)+r.t; }); var mx=Math.max.apply(null,Object.keys(mm).map(function(k){return mm[k];}).concat([1]));
-  E("cSpendM").innerHTML=head("Spend by month · share of "+yr+" so far","/orders.html?tab=ins","Insights")+(tot?pbars(Object.keys(mm).sort().map(function(k){ var a=k.split("-"), p=mm[k]/tot*100; return {label:new Date(+a[0],+a[1]-1,1).toLocaleDateString([], {month:"long"}),v:mm[k]/mx*100,txt:Math.round(p)+"%",sub:"of "+yr+" spend"}; }),"/orders.html?tab=ins"):'');
   /* price watch: latest vs usual (median), bought 3+ times, last 12 months, skip 4x+ unit mix-ups */
   var pg={}; rows.forEach(function(r){ if(!(r.u>0)) return; var k=r.item.toUpperCase().replace(/\s+/g," ").trim(); (pg[k]=pg[k]||{n:r.item,u:[]}).u.push({d:d(r),u:r.u}); });
   var d365=iso(addDays(new Date(),-365));
@@ -513,19 +511,26 @@ async function loadShop(){
   var smSeries=[{k:"duct",name:"Duct (1230)",color:cssv("--s1")},{k:"fit",name:"Fittings (1250)",color:cssv("--s2")}], pSeries=[{k:"pipe",name:"Pipe (18xx)",color:cssv("--s3")}];
   function dtxt(a,b,u){ var d=a-b; return '<span class="'+(d>0?"up":d<0?"down":"flat")+'" style="font-weight:700">'+(d>0?"&#9650; +":d<0?"&#9660; ":"")+fmt(d)+' '+u+'</span> vs last week'; }
   var smT=cur.duct+cur.fit, smP=prev.duct+prev.fit;
-  E("cShopSM").innerHTML=head("Sheet metal fabbed — lbs per pay week","/shopdash.html","Shop dashboard",'<button class="tbtn" id="tbSM">Table</button>')+
+  E("cShopSM").innerHTML=head("Sheet metal fabbed — lbs per pay week","/shopdash.html","Shop dashboard")+
     '<div class="stats" style="margin-bottom:10px">'+stat("This week",fmt(smT),"/shopdash.html",'<div class="badge">'+dtxt(smT,smP,"lbs")+'</div>',"lbs")+stat("Duct",fmt(cur.duct),"/shopdash.html","","lbs")+stat("Fittings",fmt(cur.fit),"/shopdash.html","","lbs")+'</div>'+
-    '<div class="legend">'+smSeries.map(function(s){return '<span><i style="background:'+s.color+'"></i>'+esc(s.name)+'</span>';}).join("")+'</div><div class="svgc" id="svgSM"></div>'+
-    '<div class="tvw" id="tvSM"><table class="tv"><thead><tr><th>Week of</th><th>Duct lbs</th><th>Fittings lbs</th><th>Total</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.full+'</td><td>'+fmt(d.vals.duct)+'</td><td>'+fmt(d.vals.fit)+'</td><td>'+fmt(d.vals.duct+d.vals.fit)+'</td></tr>';}).join("")+'</tbody></table></div>'+
     '<div class="note">Pay weeks (Wed–Tue), last 8 plus this week. Other sheet-metal phases (pre-assembly, welded) not included.</div>';
-  E("cShopPipe").innerHTML=head("Pipe fabbed — feet per pay week","/shopdash.html","Shop dashboard",'<button class="tbtn" id="tbP">Table</button>')+
+  E("cShopPipe").innerHTML=head("Pipe fabbed — feet per pay week","/shopdash.html","Shop dashboard")+
     '<div class="stats" style="margin-bottom:10px">'+stat("This week",fmt(cur.pipe),"/shopdash.html",'<div class="badge">'+dtxt(cur.pipe,prev.pipe,"ft")+'</div>',"ft")+stat("9-week avg",fmt(data.reduce(function(s,d){return s+d.vals.pipe;},0)/data.length),"/shopdash.html","","ft")+'</div>'+
-    '<div class="svgc" id="svgP"></div>'+
-    '<div class="tvw" id="tvP"><table class="tv"><thead><tr><th>Week of</th><th>Pipe ft</th></tr></thead><tbody>'+data.map(function(d){return '<tr><td>'+d.full+'</td><td>'+fmt(d.vals.pipe)+'</td></tr>';}).join("")+'</tbody></table></div>'+
     '<div class="note">Phases 1810–1850 (steel, copper, PVC, cast iron, Aquatherm).</div>';
-  CHARTS.sm=function(){ columns(E("svgSM"),smSeries,data,"lbs"); }; CHARTS.p=function(){ columns(E("svgP"),pSeries,data,"ft"); };
-  CHARTS.sm(); CHARTS.p(); tableToggle("tbSM","tvSM"); tableToggle("tbP","tvP");
 }
+/* ===== Most missed time: top 10 field employees (missedtime.js); full 30/60/90 report on Timecard Admin ===== */
+var MISSD=null, MISSW=30;
+async function loadMissed(){ await section("cMissed","Most missed time","/tcadmin.html?missed=1",async function(){
+  var end=VMMissed.yesterday(), from=VMMissed.add(end,-89);
+  var emps=VMMissed.fieldEmps(await pullAll(EMP,"EmployeeNumber,EmployeeName,Active,OfficeStaff")), ents=await getRange(TC,"WorkDate",from,end,"WorkDate,EmployeeNumber,EmployeeName,PayType,Hours");
+  MISSD=VMMissed.compute(emps,ents,end,[30,60,90]); renderMissed(); });}
+function renderMissed(){ if(!MISSD) return; var W=MISSW, top=MISSD.rows.filter(function(r){ return r.w[W].missed>0||r.w[W].nodays>0; })
+    .sort(function(a,b){ return b.w[W].missed-a.w[W].missed||b.w[W].nodays-a.w[W].nodays; }).slice(0,10);
+  var tg=[30,60,90].map(function(n){ return '<button class="tbtn'+(n===W?' on':'')+'" data-mw="'+n+'"'+(n===W?' style="background:var(--vm,#8b1e1e);color:#fff"':'')+'>'+n+' days</button>'; }).join(" ");
+  E("cMissed").innerHTML=head("Most missed time — last "+W+" days","/tcadmin.html?missed=1","Full report",'<span style="display:flex;gap:4px">'+tg+'</span>')+
+    (top.length?'<div class="rows">'+top.map(function(r,i){ var x=r.w[W]; return '<a class="r" href="/tcadmin.html?missed=1"><span class="m"><b>'+(i+1)+'. '+esc(r.name)+'</b></span><span class="x'+(x.missed>=W*2/3?' crit':'')+'">'+fmt(x.missed)+' hrs missed · '+x.nodays+' day'+(x.nodays===1?'':'s')+' no time'+((x.sick||x.vac)?' · sick/vac '+fmt(x.sick+x.vac)+' hrs':'')+'</span></a>'; }).join("")+'</div>':'<div class="note">Nobody under 40 in the last '+W+' days.</div>')+
+    '<div class="note">Field employees vs a 4x10 week (Mon–Thu, 40 hrs), through '+shortD(MISSD.end)+'. Missed = hours under 40 each week; "no time" = Mon–Thu days with no timecard at all.'+(MISSD.none.length?' '+MISSD.none.length+' active field employee'+(MISSD.none.length===1?' has':'s have')+' no timecards in 90 days (see the full report).':'')+'</div>';
+  E("cMissed").querySelectorAll("[data-mw]").forEach(function(b){ b.onclick=function(){ MISSW=+b.getAttribute("data-mw"); renderMissed(); }; }); }
 
 /* ===== 4. Safety & compliance ===== */
 async function loadIncidents(){ await section("cInc","Incidents","/incident.html",async function(){
