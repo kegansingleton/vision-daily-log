@@ -14,6 +14,9 @@
   R.isOwner=function(e){ return R.owners.indexOf(String(e||"").toLowerCase())>-1; };
   R.isPM=function(e){ return R.pms.indexOf(String(e||"").toLowerCase())>-1; };
   R.isSvc=function(e){ return R.svc.indexOf(String(e||"").toLowerCase())>-1; };
+  /* STRATUS page: PMs, owners and admins, plus these people who aren't PMs (Kegan 12/17: Roger in CAD, STRATUS page only) */
+  R.stratus=["reidal@visionmech.net"];
+  R.isStratusViewer=function(e){ e=String(e||"").toLowerCase(); return R.isPM(e)||R.isOwner(e)||R.stratus.indexOf(e)>-1; };
   /* pages that already read the Employee Master can hand their rows in to keep the cache fresh */
   R.store=function(rows){ try{
     var y=function(v){ return v===true||v==="Yes"||v==="true"; }, out={owners:[],pms:[],svc:[],t:Date.now()};

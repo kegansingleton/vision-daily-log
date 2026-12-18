@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vision Mechanical — STRATUS Packages</title>
+<style>
+:root{--vm:#c0392b;--vm2:#7f1d1d;--bg:#0f1419;--card:#171d24;--card2:#1e2630;--line:#2a333f;--text:#e8edf2;--muted:#9aa7b4;--good:#34d399;--warn:#fbbf24;--orange:#fb923c;--bad:#f87171;--shadow:0 6px 24px rgba(0,0,0,.35);}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.45}
+.wrap{max-width:1280px;margin:0 auto;padding:0 16px 60px}
+header.app{background:linear-gradient(120deg,#2a0d0d 0%,var(--vm2) 55%,var(--vm) 100%);color:#fff;padding:20px 16px;box-shadow:var(--shadow)}
+header.app .inner{max-width:1280px;margin:0 auto;display:flex;align-items:center;gap:16px}
+header.app img.logo{height:48px;background:#fff;border-radius:12px;padding:6px 10px}
+header.app h1{margin:0;font-size:23px;font-weight:800}
+header.app .sub{font-size:13px;opacity:.9;margin-top:2px}
+header.app a.home{color:#fff;font-size:13px;text-decoration:none;opacity:.85;border:1px solid rgba(255,255,255,.4);border-radius:9px;padding:6px 10px}
+#who{font-size:12px;opacity:.85;margin-left:auto;text-align:right}
+.gate{position:fixed;inset:0;background:linear-gradient(135deg,#2a0d0d,var(--vm2));color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;text-align:center;padding:20px}
+.gate img{height:78px;background:#fff;border-radius:14px;padding:9px 13px;margin-bottom:18px}
+.gate button{margin-top:18px;font-size:16px;font-weight:700;border:none;border-radius:11px;padding:13px 24px;background:#fff;color:var(--vm2);cursor:pointer}
+.sync{margin:16px 0 0;padding:10px 14px;border-radius:12px;font-size:13px;background:var(--card);border:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sync.stale{border-color:#92400e;background:#2a1d0c;color:#fde68a}
+.sync.bad{border-color:#7f1d1d;background:#2a1212;color:#fecaca}
+.sync b{font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.chips button{background:var(--card);border:1px solid var(--line);color:var(--text);font-size:13px;font-weight:700;padding:8px 14px;border-radius:999px;cursor:pointer}
+.chips button.on{background:var(--vm);border-color:var(--vm)}
+.chips button small{color:var(--muted);font-weight:600;margin-left:4px}
+.chips button.on small{color:#fde2e2}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-top:14px}
+.kpi{background:linear-gradient(160deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:16px;padding:15px 16px;box-shadow:var(--shadow);cursor:default}
+.kpi.click{cursor:pointer}.kpi.click:hover{border-color:#4b5563}
+.kpi .v{font-size:30px;font-weight:800;line-height:1.05;letter-spacing:-.5px}
+.kpi .v small{font-size:14px;color:var(--muted);font-weight:700;margin-left:3px}
+.kpi .l{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-top:7px;font-weight:700}
+.kpi .s{font-size:12px;color:var(--muted);margin-top:3px}
+.kpi.bad .v{color:var(--bad)}.kpi.orange .v{color:var(--orange)}.kpi.warn .v{color:var(--warn)}.kpi.good .v{color:var(--good)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);margin-top:16px;padding:16px}
+.panel h2{margin:0 0 2px;font-size:16px}
+.panel .cap{font-size:12px;color:var(--muted);margin-bottom:10px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.filters select,.filters input{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:13px}
+.filters input{min-width:200px}
+.filters label{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer}
+.count{font-size:12px;color:var(--muted);margin-left:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th,.tbl td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.tbl th{color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;position:sticky;top:0;background:var(--card)}
+.tbl td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl tr.jobrow{cursor:pointer}.tbl tr.jobrow:hover td{background:#1b232c}
+.pkg{font-weight:700}
+.bldg{font-size:11.5px;color:var(--muted)}
+.badge{display:inline-block;font-size:10.5px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px;border:1px solid var(--line);color:var(--muted)}
+.badge.fo{border-color:#6b4f1d;color:#fbbf24}.badge.ns{opacity:.8}.badge.stock{border-color:#334155}
+.stage{font-size:11.5px;color:var(--muted)}
+.flag{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;margin:1px 3px 1px 0;white-space:nowrap}
+.f-red{background:#3b1414;color:#fca5a5}.f-orange{background:#3a2410;color:#fdba74}.f-yellow{background:#3a3210;color:#fde68a}
+.f-green{background:#0f2e22;color:#86efac}.f-grey{background:#252d37;color:#cbd5e1}.f-done{background:#13261f;color:#6ee7b7}
+.bar{height:6px;border-radius:4px;background:var(--line);overflow:hidden;width:70px;margin-top:4px}
+.bar>div{height:100%;background:var(--good)}
+.days{font-size:11.5px;color:var(--muted)}
+.days.late{color:var(--bad);font-weight:700}
+.hold{font-size:12px;color:#fca5a5;font-weight:700}
+.parthold{font-size:11.5px;color:var(--warn)}
+.loading{padding:50px;text-align:center;color:var(--muted)}
+.note{font-size:12px;color:var(--muted);margin-top:14px;line-height:1.6}
+.note b{color:var(--text)}
+.empty{padding:26px;text-align:center;color:var(--muted)}
+.footer{text-align:center;font-size:11px;color:var(--muted);margin-top:24px}
+@media (max-width:700px){.hide-sm{display:none}.kpi .v{font-size:24px}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/roles.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/favicon-32.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vision">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+</head>
+<body>
+
+<div class="gate" id="gate">
+<img src="https://img1.wsimg.com/isteam/ip/758c2db3-5548-4484-9c69-07d1b4315f5e/logo%20main%20jpg.jpg/:/rs=h:150,m/qt=q:92" alt="Vision Mechanical">
+<div style="font-size:18px">Vision Mechanical — STRATUS Packages</div>
+<button id="signin">Sign in with Microsoft</button>
+<div id="gateMsg" style="margin-top:12px;font-size:13px;opacity:.9"></div>
+</div>
+
+<header class="app"><div class="inner">
+<img class="logo" src="https://img1.wsimg.com/isteam/ip/758c2db3-5548-4484-9c69-07d1b4315f5e/logo%20main%20jpg.jpg/:/rs=h:120,m/qt=q:92" alt="Vision Mechanical">
+<div><h1>STRATUS Packages</h1><div class="sub">Fabrication &amp; field status from STRATUS &bull; read-only &bull; updated hourly</div></div>
+<div id="who"></div>
+<a class="home" href="/portal.html">Portal</a>
+</div></header>
+
+<div class="wrap" id="app" style="display:none">
+  <div class="sync" id="sync">Loading…</div>
+  <div class="chips" id="jobs"></div>
+  <div class="kpis" id="kpis"></div>
+  <div id="main"><div class="loading">Loading STRATUS packages…</div></div>
+  <div class="note">
+    <b>How to read this.</b> STRATUS is the source; change things there, not here. <b>Shop backlog</b> = shop-built packages at 03–06
+    (sheet metal in lbs from Estimated Duct Weight, pipe in feet; never added together). <b>Built, not shipped</b> = 07–08.
+    <b>Work days</b> are STRATUS's Mon–Thu days, shown as STRATUS counts them. A blank date means none was entered.
+    <b>Tracking %</b> is how far the parts have moved through the status list, not physical % complete; <b>Installed</b> is
+    parts at 11–14 as the field has scanned them (not audited). A <b>part hold</b> is a part or assembly on hold inside a
+    package whose own status isn't on hold: STRATUS doesn't flag it, so it's shown here. Test jobs (A1234, A26123) are hidden.
+  </div>
+</div>
+
+<div class="footer">Vision Mechanical &bull; STRATUS Packages &bull; PMs, owners, admins &amp; CAD.</div>
+
+<script>
+/* ===== Config ===== */
+var SITE_ID="visionmech.sharepoint.com,ccfe4256-b2bf-4a3b-8e37-50f8021bb3b2,acce7714-1643-4364-86e0-8641745e0281";
+var GRAPH="https://graph.microsoft.com/v1.0/sites/"+SITE_ID+"/lists";
+var SCOPE="https://graph.microsoft.com/Sites.ReadWrite.All";
+var FEED_LIST="STRATUS Feed";
+var MSAL_CONFIG={auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+"/auth.html")},cache:{cacheLocation:"localStorage"}};
+var STALE_MIN=150;   /* the job runs hourly on workdays; older than 2.5 h during work hours = stale */
+
+/* ===== Auth ===== */
+var msalApp=new msal.PublicClientApplication(MSAL_CONFIG);
+var account=null;
+function E(id){return document.getElementById(id);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+async function getToken(){ try{var r=await msalApp.acquireTokenSilent({scopes:[SCOPE],account:account});return r.accessToken;}catch(e){msalApp.acquireTokenRedirect({scopes:[SCOPE]});throw e;} }
+function vmDenied(email){ document.body.innerHTML='<div style="max-width:440px;margin:60px auto;text-align:center;font-family:-apple-system,Segoe UI,sans-serif;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:30px"><h2 style="color:#7f1d1d">Not authorized</h2><p>STRATUS Packages is for PMs, owners, admins and CAD. Signed in as <b>'+esc(email)+'</b>. Ask Kegan if you need it.</p></div>'; }
+function vmAutoEmail(n){var p=String(n||"").trim().split(/\s+/).filter(Boolean);if(!p.length)return "";var fi=(p[0][0]||"").toLowerCase(),ln=p[p.length-1].toLowerCase().replace(/[^a-z0-9]/g,"");return (fi&&ln)?(fi+ln+"@visionmech.net"):"";}
+async function vmIsAdmin(email){
+  email=String(email||"").toLowerCase().trim(); if(VMR.owners.indexOf(email)>-1) return true;
+  try{ var token=await getToken(), url=GRAPH+"/537b8d9b-e666-43d1-9441-efc2bed48d73/items?$expand=fields($select=EmployeeName,LoginEmail,Admin,Active)&$top=999", ok=false;
+    while(url&&!ok){ var j=await fetch(url,{headers:{Authorization:"Bearer "+token}}).then(function(r){return r.json();}); if(j.error) break;
+      (j.value||[]).forEach(function(it){ var f=it.fields||{}; if((f.Active||"Yes")==="No") return; var a=(f.Admin===true||f.Admin==="Yes"||f.Admin==="true"); var e=(f.LoginEmail||"").toLowerCase().trim()||vmAutoEmail(f.EmployeeName); if(a&&e===email) ok=true; });
+      url=j["@odata.nextLink"]||null; }
+    return ok; }catch(e){ return false; }
+}
+async function afterLogin(acct){ account=acct; msalApp.setActiveAccount(acct); E("gate").style.display="none";
+  var em=String(acct.username||"").toLowerCase();
+  if(!VMR.isStratusViewer(em)&&!(await vmIsAdmin(em))){ vmDenied(acct.username); return; }
+  E("app").style.display="block"; E("who").textContent=acct.name||acct.username; load(); }
+E("signin").onclick=function(){ msalApp.loginRedirect({scopes:[SCOPE]}); };
+msalApp.handleRedirectPromise().then(function(resp){ var a=resp&&resp.account?resp.account:(msalApp.getActiveAccount()||msalApp.getAllAccounts()[0]||null); if(a) afterLogin(a); }).catch(function(e){ E("gateMsg").textContent="Sign-in error: "+e.message; });
+
+/* ===== Data ===== */
+var STATUS={}, JOBS={}, SEL=null, F={stage:"",flagged:false,q:""};
+async function gjson(url){ var t=await getToken(); var r=await fetch(url,{headers:{Authorization:"Bearer "+t,Prefer:"HonorNonIndexedQueriesWarningMayFailRandomly"}}); var j=await r.json(); if(j.error) throw new Error(j.error.message||"Graph error"); return j; }
+async function load(){
+  try{
+    var lists=await gjson(GRAPH+"?$select=id,displayName&$top=999"), lid=null;
+    (lists.value||[]).forEach(function(l){ if(String(l.displayName).toLowerCase()===FEED_LIST.toLowerCase()) lid=l.id; });
+    if(!lid){ E("sync").className="sync bad"; E("sync").innerHTML="<b>Not set up yet.</b> The STRATUS Feed list isn't on the portal site (setup_lists.sh / setup_stratus.sh)."; E("main").innerHTML=""; return; }
+    var url=GRAPH+"/"+lid+"/items?$expand=fields($select=Title,JobNo,Data,SyncedAt)&$top=999", items=[];
+    while(url){ var j=await gjson(url); items=items.concat(j.value||[]); url=j["@odata.nextLink"]||null; }
+    var extra=[]; JOBS={};
+    items.forEach(function(it){ var f=it.fields||{}, d=null; try{ d=JSON.parse(f.Data||"{}"); }catch(e){ return; }
+      var t=String(f.Title||""); if(t==="_status") STATUS=d; else if(t.indexOf("|")>-1) extra.push(d); else if(!d.gone) JOBS[t]=d; });
+    extra.forEach(function(d){ var b=JOBS[d.job]; if(b&&d.syncedAt===b.syncedAt&&d.packages&&d.packages.length) b.packages=(b.packages||[]).concat(d.packages); });
+    var q=new URLSearchParams(location.search).get("job"); if(q&&JOBS[q]) SEL=q;
+    render();
+  }catch(e){ E("sync").className="sync bad"; E("sync").textContent="Couldn't load STRATUS data: "+e.message; E("main").innerHTML=""; }
+}
+
+/* ===== Helpers ===== */
+function fmtWhen(iso){ if(!iso) return "never"; var d=new Date(iso); if(isNaN(d)) return iso; var now=new Date(), same=d.toDateString()===now.toDateString();
+  return (same?"today ":(d.getMonth()+1)+"/"+d.getDate()+" ")+d.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}); }
+function workHours(d){ var day=d.getDay(), h=d.getHours(); return day>=1&&day<=5&&h>=7&&h<=17; }
+function md(iso){ if(!iso) return ""; var p=iso.split("-"); return (+p[1])+"/"+(+p[2])+"/"+p[0].slice(2); }
+function n0(v){ return v==null?"":Math.round(v).toLocaleString(); }
+function n1(v){ return v==null?"":(Math.round(v*10)/10).toLocaleString(); }
+function pct(v){ return v==null?"":(Math.round(v*10)/10)+"%"; }
+var FLAG_CLASS={"ACTION REQUIRED":"f-red","FABRICATION OVERDUE":"f-red","FIELD OVERDUE":"f-red","SCHEDULE AT RISK":"f-orange","FIELD AT RISK":"f-orange",
+  "FABRICATION DUE SOON":"f-yellow","FIELD DUE SOON":"f-yellow","FABRICATION ON SCHEDULE":"f-green","FIELD ON SCHEDULE":"f-green",
+  "REQUIRED DATE MISSING":"f-grey","FIELD DATE MISSING":"f-grey","FABRICATED":"f-done","FIELD COMPLETE":"f-done"};
+var FLAG_LABEL={"FABRICATION OVERDUE":"Delivery overdue","SCHEDULE AT RISK":"Delivery at risk","FABRICATION DUE SOON":"Delivery due soon","FABRICATION ON SCHEDULE":"Delivery on schedule",
+  "REQUIRED DATE MISSING":"No required date","FIELD DATE MISSING":"No field date","ACTION REQUIRED":"On hold / CO","FABRICATED":"Fabricated","FIELD COMPLETE":"Field complete",
+  "FIELD OVERDUE":"Field overdue","FIELD AT RISK":"Field at risk","FIELD DUE SOON":"Field due soon","FIELD ON SCHEDULE":"Field on schedule"};
+var QUIET={"FABRICATION ON SCHEDULE":1,"FIELD ON SCHEDULE":1,"FABRICATED":1,"FIELD COMPLETE":1,"REQUIRED DATE MISSING":0,"FIELD DATE MISSING":0};
+function flagged(p){ return p.held||(p.partsHeld>0)||(p.flags||[]).some(function(f){ return !QUIET[f]&&!/MISSING$/.test(f); }); }
+function rank(p){ var f=p.flags||[]; if(p.held) return 0; if(f.indexOf("FABRICATION OVERDUE")>-1||f.indexOf("FIELD OVERDUE")>-1) return 1; if(f.indexOf("SCHEDULE AT RISK")>-1||f.indexOf("FIELD AT RISK")>-1) return 2;
+  if(f.indexOf("FABRICATION DUE SOON")>-1||f.indexOf("FIELD DUE SOON")>-1) return 3; if(p.partsHeld>0) return 4; return 5; }
+var KIND={shop:"",nonshop:'<span class="badge ns">not shop</span>',stock:'<span class="badge stock">stock</span>',fieldorder:'<span class="badge fo">field order</span>'};
+function sumAll(){ var s={packages:0,backlog:{packages:0,lbs:0,ft:0},staged:{packages:0,lbs:0,ft:0},onHold:0,partHolds:0,fabOverdue:0,atRisk:0,dueSoon:0,fieldOverdue:0,fieldAtRisk:0,parts:0,partsInstalled:0};
+  Object.keys(JOBS).forEach(function(k){ var x=JOBS[k].summary||{}; s.packages+=x.packages||0; ["backlog","staged"].forEach(function(g){ var y=x[g]||{}; s[g].packages+=y.packages||0; s[g].lbs+=y.lbs||0; s[g].ft+=y.ft||0; });
+    ["onHold","partHolds","fabOverdue","atRisk","dueSoon","fieldOverdue","fieldAtRisk","parts","partsInstalled"].forEach(function(f){ s[f]+=x[f]||0; }); });
+  s.installedPct=s.parts?Math.round(1000*s.partsInstalled/s.parts)/10:null; return s; }
+
+/* ===== Render ===== */
+function render(){
+  /* sync bar */
+  var sb=E("sync"), lg=STATUS.lastGood, mins=lg?(Date.now()-new Date(lg).getTime())/60000:1e9, cls="sync", msg;
+  msg="Synced from STRATUS <b>"+esc(fmtWhen(lg))+"</b>";
+  if(STATUS.ok===false){ cls+=" bad"; msg+=" &bull; <b>Last try "+esc(fmtWhen(STATUS.lastAttempt))+" failed:</b> "+esc(STATUS.problem||"unknown problem")+" Showing the last good data."; }
+  else if(mins>STALE_MIN&&workHours(new Date())){ cls+=" stale"; msg+=" &bull; <b>Stale:</b> no sync in "+Math.round(mins/60)+" h. The numbers below may be out of date."; }
+  if(STATUS.warnings&&STATUS.warnings.length) msg+=" &bull; "+STATUS.warnings.map(esc).join(" &bull; ");
+  sb.className=cls; sb.innerHTML=msg;
+  /* job chips */
+  var keys=Object.keys(JOBS).sort();
+  if(!keys.length){ E("jobs").innerHTML=""; E("kpis").innerHTML=""; E("main").innerHTML='<div class="panel empty">No STRATUS packages yet.'+(lg?"":" The first sync hasn't run.")+'</div>'; return; }
+  E("jobs").innerHTML='<button data-j="" class="'+(SEL?"":"on")+'">All jobs <small>'+keys.length+'</small></button>'+keys.map(function(k){ var x=JOBS[k];
+    var hot=(x.packages||[]).filter(function(p){ return p.held||(p.flags||[]).some(function(f){ return /OVERDUE$/.test(f); }); }).length;
+    return '<button data-j="'+esc(k)+'" class="'+(SEL===k?"on":"")+'">'+esc(k)+' <small>'+esc(shortName(x.jobName,k))+(hot?' · '+hot+' late/held':'')+'</small></button>'; }).join("");
+  E("jobs").querySelectorAll("button").forEach(function(b){ b.onclick=function(){ SEL=b.getAttribute("data-j")||null; F={stage:"",flagged:false,q:""}; history.replaceState(null,"",SEL?"?job="+encodeURIComponent(SEL):location.pathname); render(); }; });
+  var s=SEL?(JOBS[SEL].summary||{}):sumAll();
+  kpis(s);
+  if(SEL) jobView(JOBS[SEL]); else allView(keys);
+}
+function shortName(n,k){ n=String(n||""); if(n.toUpperCase().indexOf(k.toUpperCase())===0) n=n.slice(k.length).replace(/^[\s\-–]+/,""); return n.length>26?n.slice(0,25)+"…":n; }
+function kpi(v,l,s,c,act){ return '<div class="kpi '+(c||"")+(act?' click" data-act="'+act:'')+'"><div class="v">'+v+'</div><div class="l">'+l+'</div>'+(s?'<div class="s">'+s+'</div>':'')+'</div>'; }
+function kpis(s){
+  var b=s.backlog||{}, st=s.staged||{};
+  E("kpis").innerHTML=
+    kpi(n0(b.lbs)+'<small>lbs</small>',"Sheet metal backlog",(b.packages||0)+" shop packages at 03–06","") +
+    kpi(n1(b.ft)+'<small>ft</small>',"Pipe backlog","same packages, pipe feet","") +
+    kpi(st.packages||0,"Built, not shipped",(st.packages?n0(st.lbs)+" lbs · "+n1(st.ft)+" ft":"07–08"),st.packages?"warn":"") +
+    kpi(s.fabOverdue||0,"Delivery overdue","past the required delivery date",(s.fabOverdue?"bad":""),SEL?"late":"") +
+    kpi((s.atRisk||0)+" / "+(s.dueSoon||0),"At risk / due soon","0–4 / 5–8 work days",(s.atRisk?"orange":(s.dueSoon?"warn":"")),SEL?"late":"") +
+    kpi(s.onHold||0,"On hold / CO",(s.partHolds?s.partHolds+" more with a part hold":"package status"),(s.onHold?"bad":(s.partHolds?"warn":"")),SEL?"late":"") +
+    kpi(s.fieldOverdue||0,"Field overdue",(s.fieldAtRisk||0)+" at risk",(s.fieldOverdue?"bad":"")) +
+    kpi(s.installedPct==null?"—":pct(s.installedPct),"Parts installed",n0(s.partsInstalled)+" of "+n0(s.parts)+" (field scans)",(s.installedPct>=90?"good":""));
+  E("kpis").querySelectorAll(".kpi.click").forEach(function(k){ k.onclick=function(){ F.flagged=true; render(); }; });
+}
+function allView(keys){
+  var h='<div class="panel"><h2>By job</h2><div class="cap">Click a job for its packages.</div><div style="overflow-x:auto"><table class="tbl"><tr><th>Job</th><th class="num">Packages</th><th class="num">SM backlog</th><th class="num">Pipe backlog</th><th class="num hide-sm">Built, not shipped</th><th class="num">Overdue</th><th class="num">At risk / soon</th><th class="num">Held</th><th class="num hide-sm">Field overdue</th><th class="num hide-sm">Installed</th></tr>';
+  keys.forEach(function(k){ var x=JOBS[k], s=x.summary||{}, b=s.backlog||{}, st=s.staged||{};
+    h+='<tr class="jobrow" data-j="'+esc(k)+'"><td><span class="pkg">'+esc(k)+'</span><div class="bldg">'+esc(shortName(x.jobName,k)||x.jobName)+'</div></td><td class="num">'+(s.packages||0)+'</td>'+
+      '<td class="num">'+(b.lbs?n0(b.lbs)+" lbs":"—")+'</td><td class="num">'+(b.ft?n1(b.ft)+" ft":"—")+'</td><td class="num hide-sm">'+(st.packages||"—")+'</td>'+
+      '<td class="num">'+(s.fabOverdue?'<span class="flag f-red">'+s.fabOverdue+'</span>':"—")+'</td><td class="num">'+((s.atRisk||s.dueSoon)?(s.atRisk||0)+" / "+(s.dueSoon||0):"—")+'</td>'+
+      '<td class="num">'+(s.onHold?'<span class="flag f-red">'+s.onHold+'</span>':"—")+(s.partHolds?' <span class="parthold">+'+s.partHolds+' part</span>':'')+'</td>'+
+      '<td class="num hide-sm">'+(s.fieldOverdue||"—")+'</td><td class="num hide-sm">'+(s.installedPct==null?"—":pct(s.installedPct))+'</td></tr>'; });
+  E("main").innerHTML=h+'</table></div></div>';
+  E("main").querySelectorAll("tr.jobrow").forEach(function(r){ r.onclick=function(){ SEL=r.getAttribute("data-j"); history.replaceState(null,"","?job="+encodeURIComponent(SEL)); render(); }; });
+}
+function jobView(x){
+  var pk=(x.packages||[]).slice(), stages={};
+  pk.forEach(function(p){ stages[p.stage]=1; });
+  var order=["Design/VDC","Released to shop","In fabrication","Fab complete / staged","Shipped","Delivered to site","Installed","On hold","Other"];
+  var h='<div class="panel"><h2>'+esc(x.job)+' — '+esc(shortName(x.jobName,x.job)||x.jobName)+'</h2><div class="cap">'+(x.packages||[]).length+' packages. Late and held first, then by required delivery date.</div>'+
+    '<div class="filters"><select id="fStage"><option value="">All stages</option>'+order.filter(function(o){ return stages[o]; }).map(function(o){ return '<option'+(F.stage===o?" selected":"")+'>'+esc(o)+'</option>'; }).join("")+'</select>'+
+    '<label><input type="checkbox" id="fFlag"'+(F.flagged?" checked":"")+'> Late, at risk or held only</label>'+
+    '<input id="fQ" placeholder="Find a package or building…" value="'+esc(F.q)+'"><span class="count" id="cnt"></span></div><div id="tblBox" style="overflow-x:auto"></div></div>';
+  E("main").innerHTML=h;
+  E("fStage").onchange=function(){ F.stage=this.value; table(x); };
+  E("fFlag").onchange=function(){ F.flagged=this.checked; table(x); };
+  E("fQ").oninput=function(){ F.q=this.value; table(x); };
+  table(x);
+}
+function dayCell(iso,days){ if(!iso) return '<span class="days">—</span>'; var late=days!=null&&days<0;
+  return md(iso)+'<div class="days'+(late?' late':'')+'">'+(days==null?"":(late?Math.abs(days)+" wk day"+(Math.abs(days)===1?"":"s")+" late":days+" wk day"+(days===1?"":"s")))+'</div>'; }
+function table(x){
+  var q=F.q.trim().toLowerCase();
+  var pk=(x.packages||[]).filter(function(p){ return (!F.stage||p.stage===F.stage)&&(!F.flagged||flagged(p))&&(!q||(p.pkg+" "+p.bldg).toLowerCase().indexOf(q)>-1); });
+  pk.sort(function(a,b){ var r=rank(a)-rank(b); if(r) return r; var ad=a.req||"9999", bd=b.req||"9999"; return ad<bd?-1:ad>bd?1:String(a.pkg).localeCompare(b.pkg); });
+  E("cnt").textContent=pk.length+" of "+(x.packages||[]).length;
+  if(!pk.length){ E("tblBox").innerHTML='<div class="empty">No packages match.</div>'; return; }
+  var h='<table class="tbl"><tr><th>Package</th><th>Status</th><th class="num">Tracking</th><th class="num">Installed</th><th>Req. delivery</th><th class="hide-sm">Field complete</th><th>Flags</th><th class="num">Lbs / ft</th></tr>';
+  pk.forEach(function(p){
+    var flags=(p.flags||[]).map(function(f){ return '<span class="flag '+(FLAG_CLASS[f]||"f-grey")+'">'+esc(FLAG_LABEL[f]||f)+'</span>'; }).join("");
+    var hold=p.held?'<div class="hold">'+esc(p.status)+(p.reason?": "+esc(p.reason):" (no reason picked)")+'</div>':"";
+    var ph=(!p.held&&p.partsHeld)?'<div class="parthold">'+p.partsHeld+' part'+(p.partsHeld===1?"":"s")+' on hold</div>':"";
+    var w=[]; if(p.lbs) w.push(n0(p.lbs)+" lbs"); if(p.ft) w.push(n1(p.ft)+" ft");
+    h+='<tr><td><span class="pkg">'+esc(p.pkg)+'</span>'+(KIND[p.kind]||"")+'<div class="bldg">'+esc(p.bldg)+'</div></td>'+
+      '<td>'+esc(p.status)+'<div class="stage">'+esc(p.stage)+'</div>'+hold+'</td>'+
+      '<td class="num">'+pct(p.trk)+'<div class="bar"><div style="width:'+Math.max(0,Math.min(100,p.trk||0))+'%"></div></div></td>'+
+      '<td class="num">'+(p.parts?pct(p.fld)+'<div class="days">'+(p.inst||0)+" of "+p.parts+'</div>':'<span class="days">no parts</span>')+'</td>'+
+      '<td>'+dayCell(p.req,p.fabDays)+'</td><td class="hide-sm">'+dayCell(p.fieldEnd,p.fieldDays)+'</td>'+
+      '<td>'+flags+ph+'</td><td class="num">'+(w.join("<br>")||'<span class="days">—</span>')+'</td></tr>'; });
+  E("tblBox").innerHTML=h+'</table>';
+}
+</script>
+</body>
+</html>
