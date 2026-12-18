@@ -44,6 +44,7 @@ input[type=search]{width:100%;padding:10px;font-size:15px;border:1.5px solid #9c
 .gate button{background:#fff;color:var(--vm2);border:none;border-radius:10px;padding:13px 22px;font-size:15px;font-weight:700;cursor:pointer}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/autorefresh.js"></script>
 <script src="/roles.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -103,7 +104,9 @@ async function start(a){
     if(!l){ E("list").innerHTML='<div class="empty">The “Fitting Tickets” list isn\'t set up in SharePoint yet.</div>'; return; }
     LIST_ID=l.id; var c=await gfetch(GRAPH+LIST_ID+"/columns?$select=name,readOnly"); (c.value||[]).forEach(function(x){ if(!x.readOnly) COLS[x.name]=1; });
   }catch(e){ E("list").innerHTML='<div class="empty">Couldn\'t load ('+esc(e.message)+').</div>'; return; }
-  E("q").oninput=render; await load(); setInterval(function(){ if(!OPEN) load(); },120000);
+  E("q").oninput=render; await load();
+  if(window.VMAutoRefresh) VMAutoRefresh.start({refresh:load, minutes:2, watch:E("list"), busy:"#det"});
+  else setInterval(function(){ if(!OPEN) load(); },120000);
 }
 async function load(){
   var sel="TicketNo,JobNo,JobName,RequestedBy,LoginEmail,SubmittedDate,NeededBy,Priority,Status,DeliverTo,Notes,ItemCount,PieceCount,EstLbs,GaugeSummary,Items,ShopNotes,StatusLog,CompletedDate,DeliveredDate,FabRunLogged,BilledOut,SupplyCount,StratusPkg";

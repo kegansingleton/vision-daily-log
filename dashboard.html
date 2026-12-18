@@ -130,6 +130,7 @@ table.tv th{color:var(--ink2);font-weight:700}
 .denied h2{margin:0 0 8px;color:var(--crittxt)}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/autorefresh.js"></script>
 <script src="/roles.js"></script>
 <script src="/missedtime.js"></script>
 <script src="/fuel.js"></script>
@@ -348,7 +349,8 @@ async function start(a){
   if(!admin){ E("denied").style.display="block"; E("denied").innerHTML='<div class="denied"><h2>Admins only</h2><p>This dashboard is limited to portal admins. Signed in as <b>'+esc(loginEmail)+'</b>.</p><p><a href="/" style="color:var(--link);font-weight:700">Back to the portal</a></p></div>'; return; }
   E("app").style.display="block"; E("refresh").style.display="inline-block";
   E("refresh").onclick=function(){ loadAll(); };
-  setInterval(function(){ loadAll(); },REFRESH_MS);
+  if(window.VMAutoRefresh) VMAutoRefresh.start({refresh:loadAll, minutes:5, button:E("refresh"), label:false});
+  else setInterval(function(){ loadAll(); },REFRESH_MS);
   var rt; window.addEventListener("resize",function(){ clearTimeout(rt); rt=setTimeout(function(){ Object.keys(CHARTS).forEach(function(k){ try{ CHARTS[k](); }catch(e){} }); },150); });
   loadAll();
 }

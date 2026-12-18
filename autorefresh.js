@@ -3,6 +3,7 @@
      refresh: async function(){...},   // reloads the page's data and re-renders (required)
      minutes: 3,                       // how often (default 3)
      button: element,                  // an existing Refresh button to reuse; otherwise one is added to the header
+     label:  false,                    // leave out the "Updated h:mm" line (the page shows its own time)
      watch:  element,                  // the part of the page a refresh redraws: typed text in it means "wait"
      busy:   ".upbox.open,.mvbox.open" // CSS for open edit boxes etc.: if any is on the page, wait
    });
@@ -76,7 +77,7 @@
       if(S) return S;
       S={refresh:o.refresh, ms:Math.max(1,o.minutes||3)*60000, watch:o.watch||null, busy:o.busy||"", last:Date.now(), touched:0, running:false};
       S.btn=o.button||addButton();
-      S.lbl=addLabel(S.btn); label("Updated "+fmt(new Date()));
+      S.lbl=(o.label===false)?null:addLabel(S.btn); label("Updated "+fmt(new Date()));
       S.btn.onclick=function(){ run(true); };
       ["pointerdown","keydown","wheel","touchstart"].forEach(function(ev){ document.addEventListener(ev,function(){ S.touched=Date.now(); },{passive:true,capture:true}); });
       document.addEventListener("visibilitychange",function(){ if(document.visibilityState==="visible") { S.touched=0; tick(); } });
