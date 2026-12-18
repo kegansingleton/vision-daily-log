@@ -7,6 +7,7 @@
 <title>Vision Mechanical — Order Log</title>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="icon" type="image/png" href="/favicon-32.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Vision"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/autorefresh.js"></script>
 <script src="/roles.js"></script>
 <style>
 :root{--vm:#c0392b;--vm2:#7f1d1d;--page:#f4f5f7;--surface:#fff;--ink:#111827;--ink2:#4b5563;--muted:#6b7280;--line:#e5e7eb;--wash:#f9fafb;
@@ -565,6 +566,7 @@ async function start(a){
   if(SETUP_USERS.indexOf(me)>-1) E("tabAdm").style.display="";
   var QP=new URLSearchParams(location.search); if(QP.get("chip")) OF.chip=QP.get("chip");
   fillFilters(); render();
+  if(window.VMAutoRefresh) VMAutoRefresh.start({minutes:3, refresh:async function(){ await load(); fillFilters(); render(); }});
   var qt=QP.get("tab"); if(qt){ var tb=document.querySelector('#tabs [data-t="'+qt+'"]'); if(tb&&tb.style.display!=="none") tb.click(); }
 }
 </script>

@@ -152,6 +152,7 @@ table.wk2 td.lbl{font-weight:700;color:var(--vm2);font-size:11.5px;white-space:n
 .noaccess{background:#fff;border:1px solid var(--line);border-radius:12px;padding:24px;margin:24px 0;text-align:center;color:var(--mut)}.noaccess b{color:var(--vm2)}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/autorefresh.js"></script>
 <script src="/roles.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -288,6 +289,8 @@ async function showApp(a){
     Array.prototype.forEach.call(E("groupSeg").querySelectorAll("button"),function(b){ b.classList.toggle("on",b.getAttribute("data-g")===GROUP); b.onclick=function(){ GROUP=b.getAttribute("data-g"); try{ localStorage.setItem("vm_ai_group",GROUP); }catch(e){} Array.prototype.forEach.call(E("groupSeg").querySelectorAll("button"),function(x){ x.classList.toggle("on",x===b); }); render(); }; });
     E("formToggle").onclick=function(){ var b=E("formBody"); var hid=b.style.display==="none"; b.style.display=hid?"block":"none"; E("formCaret").innerHTML=hid?"&#9650; hide":"&#9660; assign"; };
     loadJobs(); loadItems();
+    if(window.VMAutoRefresh) VMAutoRefresh.start({minutes:3, watch:E("jobs"), busy:".mvbox.open,.upbox.open,.qadd.open",
+      refresh:async function(){ var rows=await pullItems(); ITEMS=rows; render(); addSectionOptions(); loadJobFlags(); }});
   }catch(e){ E("denied").style.display="block"; E("denied").innerHTML='<b>Could not load.</b><br>'+esc(e.message||e); }
 }
 

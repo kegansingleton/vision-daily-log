@@ -72,6 +72,7 @@ header .rf{margin-left:auto;background:rgba(255,255,255,.18);border:1px solid rg
 .foot a{color:var(--vm2);font-weight:700;text-decoration:none}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/autorefresh.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/favicon-32.png">
@@ -149,6 +150,7 @@ function showApp(a){
   window.addEventListener("online",netState); window.addEventListener("offline",netState); netState();
   document.addEventListener("visibilitychange",function(){ if(document.visibilityState==="visible" && navigator.onLine!==false) load(); });
   load();
+  if(window.VMAutoRefresh) VMAutoRefresh.start({refresh:load, button:E("refresh"), watch:E("list"), minutes:3});
 }
 function netState(){ E("offline").style.display=(navigator.onLine===false)?"block":"none"; }
 
