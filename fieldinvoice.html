@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Vision Mechanical — Field Invoice</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/favicon-32.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--vm:#c0392b;--vm2:#7f1d1d;--bg:#f4f5f7;--line:#e5e7eb;--text:#1f2937;--muted:#6b7280;--ok:#15803d;--amb:#b45309;--ambbg:#fef3c7;--red:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.45;padding-bottom:90px}
+header{background:linear-gradient(135deg,var(--vm),var(--vm2));color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;flex:1}header a{color:#fff;font-size:13px}
+.wrap{max-width:760px;margin:0 auto;padding:10px}
+.gate{position:fixed;inset:0;background:linear-gradient(135deg,var(--vm),var(--vm2));color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:99;text-align:center;padding:20px}
+.gate button{margin-top:16px;font-size:16px;font-weight:600;border:none;border-radius:10px;padding:12px 22px;background:#fff;color:var(--vm2);cursor:pointer}
+.banner{background:#fff7ed;border:2px solid #f59e0b;color:#7c2d12;border-radius:12px;padding:10px 12px;font-weight:800;font-size:13.5px;margin:8px 0 10px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.card h2{font-size:15px;margin:0 0 8px;color:var(--vm2);text-transform:uppercase;letter-spacing:.3px}
+label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:8px 0 3px;text-transform:uppercase;letter-spacing:.3px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;border:1.5px solid var(--line);border-radius:9px;padding:9px 10px;background:#fff}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--vm)}
+textarea{min-height:90px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{font-size:15px;font-weight:700;border:none;border-radius:10px;padding:10px 14px;cursor:pointer;background:var(--vm);color:#fff}
+.btn.ghost{background:#fff;color:var(--text);border:1.5px solid var(--line)}.btn.sm{font-size:13px;padding:6px 10px}
+.lab{display:grid;grid-template-columns:1fr 90px 62px 62px 34px;gap:6px;align-items:end;margin-bottom:6px}
+.lab small{display:block;font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase}
+.lab input,.lab select{padding:7px;font-size:15px}
+.x{background:none;border:1.5px solid var(--line);border-radius:8px;height:38px;cursor:pointer;font-size:18px;color:var(--muted)}
+.res{border:1px solid var(--line);border-radius:10px;max-height:280px;overflow:auto;margin-top:6px;display:none;background:#fff}
+.res div{padding:9px 10px;border-bottom:1px solid #f1f2f4;cursor:pointer;display:flex;gap:8px}
+.res div:hover{background:#f9fafb}.res .m{flex:1}.res .c{font-size:11.5px;color:var(--muted)}.res .p{font-weight:800;white-space:nowrap}.res .p.miss{color:var(--amb);font-weight:700;font-size:12.5px}
+.ln{display:grid;grid-template-columns:1fr 70px 86px 34px;gap:6px;align-items:center;padding:7px 0;border-bottom:1px solid #f1f2f4}
+.ln .n{font-weight:600}.ln .n small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.ln input{padding:6px;font-size:15px;text-align:right}
+.flag{display:inline-block;background:var(--ambbg);color:var(--amb);font-size:11.5px;font-weight:800;border-radius:999px;padding:1px 8px;margin-top:2px}
+.amt{text-align:right;font-weight:800;white-space:nowrap}
+.tot{display:flex;justify-content:space-between;padding:4px 0;font-size:15px}.tot.big{font-size:19px;font-weight:900;color:var(--vm2);border-top:2px solid var(--line);margin-top:4px;padding-top:8px}
+canvas#sig{width:100%;height:170px;border:2px dashed #cbd5e1;border-radius:10px;background:#fff;touch-action:none}
+.msg{font-size:14px;margin:8px 0;min-height:18px}.msg.ok{color:var(--ok)}.msg.err{color:var(--red)}
+.flags{background:var(--ambbg);border:1px solid #f59e0b;border-radius:10px;padding:8px 10px;color:#7c2d12;font-size:13.5px;margin-top:8px}
+.foot{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;z-index:5}
+.foot .t{flex:1;font-weight:900;font-size:18px;color:var(--vm2)}.foot .t small{display:block;font-size:11px;color:var(--muted);font-weight:700}
+.chk{display:flex;gap:8px;align-items:center;font-size:15px;margin:8px 0}.chk input{width:auto}
+</style>
+</head>
+<body>
+<div class="gate" id="gate"><h1>Field Invoice</h1><p>Sign in with your Vision Microsoft account.</p><button id="signin">Sign in</button><p id="gateMsg"></p></div>
+<header><h1>Field Invoice</h1><a href="/portal.html">Portal</a></header>
+<div class="wrap" id="app" style="display:none">
+  <div class="banner" id="banner"></div>
+  <div class="card"><h2>Customer</h2>
+    <label>Service site</label><select id="fSite"><option value="">— Pick a site, or type the customer below —</option></select>
+    <label>Customer</label><input id="fCust" autocomplete="off">
+    <label>Site / address</label><input id="fAddr" autocomplete="off">
+    <div class="row2"><div><label>Contact name</label><input id="fCon"></div><div><label>Contact email (gets a copy)</label><input id="fEmail" type="email" inputmode="email" placeholder="name@customer.com"></div></div>
+    <div class="row2"><div><label>Customer PO / WO #</label><input id="fWO"></div><div><label>Date</label><input id="fDate" type="date"></div></div>
+  </div>
+  <div class="card"><h2>Work performed</h2><textarea id="fWork" placeholder="What was wrong and what you did"></textarea></div>
+  <div class="card"><h2>Labor</h2><div id="labor"></div><button class="btn ghost sm" id="addLab">+ Person</button>
+    <div class="row2" style="margin-top:8px"><div><label id="tripLbl">Trip / truck charges</label><input id="fTrip" type="number" inputmode="numeric" min="0" step="1"></div><div></div></div></div>
+  <div class="card"><h2>Materials &amp; equipment</h2>
+    <input id="fFind" placeholder="Search parts — e.g. capacitor 45/5, contactor, R-410A, wire nut" autocomplete="off"><div class="res" id="res"></div>
+    <div id="lines"></div><button class="btn ghost sm" id="addCustom" style="margin-top:8px">+ Item not in the list</button>
+    <label class="chk"><input type="checkbox" id="fExempt"> Customer is tax exempt</label></div>
+  <div class="card"><h2>Total</h2><div id="tots"></div><div id="flagBox"></div></div>
+  <div class="card"><h2>Customer signature</h2><canvas id="sig"></canvas><div style="display:flex;gap:8px;margin-top:6px"><button class="btn ghost sm" id="sigClr">Clear</button></div>
+    <label>Printed name</label><input id="fSigName">
+    <label class="chk"><input type="checkbox" id="fNoSig"> Customer not available to sign</label><input id="fNoSigWhy" placeholder="Why not? (e.g. after hours, no one on site)" style="display:none"></div>
+  <div class="msg" id="msg"></div><div id="after"></div>
+</div>
+<div class="foot" id="foot" style="display:none"><div class="t" id="footT"></div><button class="btn" id="submit">Review &amp; submit</button></div>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+<script src="/roles.js"></script>
+<script src="/svcbill-core.js"></script>
+<script>
+var C=SVB, E=function(id){ return document.getElementById(id); }, esc=C.esc, money=C.money, r2=C.r2;
+var BOOK=null, SITES=[], EMPS=[], ST=null, DKEY="vm_fieldinv_draft_v1", SIGDIRTY=false, DONE=false;
+E("banner").textContent=C.BANNER;
+E("signin").onclick=C.signIn;
+C.init(async function(){ E("gate").style.display="none"; var em=C.email(), admin=await C.isAdmin();
+  if(!admin&&(C.ADMIN_ONLY||!(VMR.isSvc(em)||VMR.isOwner(em)))){ C.denied("Field Invoice",C.ADMIN_ONLY?"is being tested by the office and isn't open to techs yet.":"is for service techs."); return; }
+  E("app").style.display="block"; E("foot").style.display="flex";
+  try{ BOOK=await C.getJSON(C.BOOK); }catch(e){ BOOK=null; }
+  if(!BOOK){ E("app").innerHTML='<div class="card"><h2>Price book not published yet</h2><p>The office needs to open <a href="/svcbilling.html">Service Billing</a> and press <b>Save price book</b> once.</p></div>'; E("foot").style.display="none"; return; }
+  E("tripLbl").textContent=(BOOK.rates&&BOOK.rates.tripLbl)||"Trip / truck charges";
+  loadSites(); loadEmps(); start(); },function(e){ E("gateMsg").textContent="Sign-in error: "+e.message; });
+
+function blank(){ return {date:C.today(),siteId:"",customer:"",addr:"",contact:"",email:"",wo:"",jobNo:"",work:"",labor:[{name:C.name()||"",role:"Tech",reg:"",ot:""}],trip:"1",lines:[],exempt:false,sigName:"",noSig:false,noSigWhy:"",sig:""}; }
+function start(){ try{ ST=JSON.parse(localStorage.getItem(DKEY)||"null"); }catch(e){ ST=null; } if(!ST) ST=blank(); bindHead(); renderLabor(); renderLines(); sigInit(); totals(); }
+function save(){ if(DONE) return; try{ localStorage.setItem(DKEY,JSON.stringify(ST)); }catch(e){} }
+function bindHead(){ var m={fCust:"customer",fAddr:"addr",fCon:"contact",fEmail:"email",fWO:"wo",fDate:"date",fWork:"work",fTrip:"trip",fSigName:"sigName",fNoSigWhy:"noSigWhy"};
+  Object.keys(m).forEach(function(id){ E(id).value=ST[m[id]]||""; E(id).oninput=function(){ ST[m[id]]=this.value; save(); if(id==="fTrip") totals(); }; });
+  E("fExempt").checked=!!ST.exempt; E("fExempt").onchange=function(){ ST.exempt=this.checked; save(); totals(); };
+  E("fNoSig").checked=!!ST.noSig; E("fNoSigWhy").style.display=ST.noSig?"":"none"; E("fNoSig").onchange=function(){ ST.noSig=this.checked; E("fNoSigWhy").style.display=this.checked?"":"none"; save(); }; }
+async function loadSites(){ try{ var t=await C.token(), j=await fetch(C.SITEU+"/lists?$filter="+encodeURIComponent("displayName eq 'Service Sites'")+"&$select=id",{headers:{Authorization:"Bearer "+t}}).then(function(r){ return r.json(); });
+    var id=j.value&&j.value[0]&&j.value[0].id; if(!id) return; SITES=(await C.pullAll(id,"Title,Customer,Address,City,ContactName,ContactEmail,JobNo,Active")).filter(function(s){ return (s.Active||"Yes")!=="No"; }).sort(function(a,b){ return String(a.Title||"").localeCompare(String(b.Title||"")); });
+    E("fSite").innerHTML='<option value="">— Pick a site, or type the customer below —</option>'+SITES.map(function(s){ return '<option value="'+esc(s._id)+'"'+(s._id===ST.siteId?' selected':'')+'>'+esc(s.Title)+(s.Customer&&s.Customer!==s.Title?" — "+esc(s.Customer):"")+'</option>'; }).join("");
+    E("fSite").onchange=function(){ var s=SITES.filter(function(x){ return x._id===E("fSite").value; })[0]; ST.siteId=s?s._id:""; if(s){ ST.customer=s.Customer||s.Title||""; ST.addr=[s.Title!==s.Customer?s.Title:"",s.Address,s.City].filter(Boolean).join(", "); if(s.ContactName) ST.contact=s.ContactName; if(s.ContactEmail) ST.email=s.ContactEmail; ST.jobNo=s.JobNo||""; bindHead(); } save(); }; }catch(e){} }
+async function loadEmps(){ try{ EMPS=(await C.pullAll(C.EMP,"EmployeeName,Active,OfficeStaff")).filter(function(f){ return (f.Active||"Yes")!=="No"&&f.EmployeeName; }).map(function(f){ return String(f.EmployeeName).trim(); }).sort();
+    var dl=document.createElement("datalist"); dl.id="empList"; dl.innerHTML=EMPS.map(function(n){ return '<option value="'+esc(n)+'">'; }).join(""); document.body.appendChild(dl); }catch(e){} }
+
+/* ---- labor ---- */
+function rate(role,ot){ var r=BOOK.rates||{}, v=role==="Helper"?(ot?r.helperOt:r.helper):(ot?r.ot:r.reg); return (v!==""&&v!=null&&+v>0)?+v:null; }
+function renderLabor(){ E("labor").innerHTML=ST.labor.map(function(p,i){ return '<div class="lab"><div><small>Name</small><input data-l="'+i+'" data-f="name" list="empList" value="'+esc(p.name)+'"></div>'+
+    '<div><small>Role</small><select data-l="'+i+'" data-f="role"><option'+(p.role==="Tech"?" selected":"")+'>Tech</option><option'+(p.role==="Helper"?" selected":"")+'>Helper</option></select></div>'+
+    '<div><small>Reg hrs</small><input data-l="'+i+'" data-f="reg" type="number" inputmode="decimal" step="0.25" min="0" value="'+esc(p.reg)+'"></div><div><small>OT hrs</small><input data-l="'+i+'" data-f="ot" type="number" inputmode="decimal" step="0.25" min="0" value="'+esc(p.ot)+'"></div>'+
+    '<button class="x" data-lx="'+i+'" title="Remove">&times;</button></div>'; }).join("")+'<div class="note" style="font-size:12px;color:var(--muted)">OT = overtime / after-hours rate.</div>';
+  E("labor").querySelectorAll("[data-l]").forEach(function(inp){ var ev=inp.tagName==="SELECT"?"onchange":"oninput"; inp[ev]=function(){ ST.labor[+inp.getAttribute("data-l")][inp.getAttribute("data-f")]=inp.value; save(); totals(); }; });
+  E("labor").querySelectorAll("[data-lx]").forEach(function(b){ b.onclick=function(){ ST.labor.splice(+b.getAttribute("data-lx"),1); renderLabor(); save(); totals(); }; }); }
+E("addLab").onclick=function(){ ST.labor.push({name:"",role:"Helper",reg:"",ot:""}); renderLabor(); save(); };
+
+/* ---- materials ---- */
+function priceOf(id){ var it=BOOK.items.filter(function(i){ return i.id===id; })[0]; return it?it:null; }
+E("fFind").oninput=function(){ var q=this.value.toLowerCase().trim(), R=E("res"); if(q.length<2){ R.style.display="none"; return; }
+  var words=q.split(/\s+/), hits=BOOK.items.filter(function(i){ var s=(i.n+" "+i.cat).toLowerCase(); return words.every(function(w){ return s.indexOf(w)>-1; }); }).slice(0,40);
+  R.innerHTML=hits.length?hits.map(function(i){ return '<div data-add="'+esc(i.id)+'"><span class="m">'+esc(i.n)+'<span class="c"> · '+esc(i.cat)+'</span></span><span class="p'+(i.sell==null?' miss':'')+'">'+(i.quote?'office prices':(i.sell==null?'no price':money(i.sell)+'/'+esc(i.u)))+'</span></div>'; }).join(""):'<div style="cursor:default;color:var(--muted)">No match. Use "+ Item not in the list".</div>';
+  R.style.display="block"; R.querySelectorAll("[data-add]").forEach(function(d){ d.onclick=function(){ addLine(d.getAttribute("data-add")); }; }); };
+function addLine(id){ var it=priceOf(id); if(!it) return; var ex=ST.lines.filter(function(l){ return l.id===id; })[0];
+  if(ex) ex.qty=String((+ex.qty||0)+1); else ST.lines.push({id:id,n:it.n,u:it.u,qty:"1"}); E("fFind").value=""; E("res").style.display="none"; renderLines(); save(); totals(); }
+E("addCustom").onclick=function(){ var n=prompt("Item name (what you used):"); if(!n||!n.trim()) return; ST.lines.push({id:"",n:n.trim(),u:"ea",qty:"1",custom:true}); renderLines(); save(); totals(); };
+function lineInfo(l){ if(l.custom) return {price:null,flag:"Not in price book — office will price"}; var it=priceOf(l.id);
+  if(!it) return {price:null,flag:"Removed from price book — office will price"}; if(it.quote) return {price:null,flag:"Equipment — office will price"}; if(it.sell==null) return {price:null,flag:"No price set — office will price"}; return {price:it.sell,flag:""}; }
+function renderLines(){ E("lines").innerHTML=ST.lines.length?ST.lines.map(function(l,i){ var x=lineInfo(l), q=+l.qty||0;
+    return '<div class="ln"><div class="n">'+esc(l.n)+'<small>'+(x.price!=null?money(x.price)+' / '+esc(l.u):'')+'</small>'+(x.flag?'<span class="flag">'+esc(x.flag)+'</span>':'')+'</div>'+
+      '<input data-q="'+i+'" type="number" inputmode="decimal" step="any" min="0" value="'+esc(l.qty)+'"><div class="amt">'+(x.price!=null?money(q*x.price):'—')+'</div><button class="x" data-lnx="'+i+'">&times;</button></div>'; }).join(""):'<p style="color:var(--muted);font-size:14px;margin:8px 0 0">No materials added.</p>';
+  E("lines").querySelectorAll("[data-q]").forEach(function(inp){ inp.oninput=function(){ ST.lines[+inp.getAttribute("data-q")].qty=inp.value; save(); totals(); var x=lineInfo(ST.lines[+inp.getAttribute("data-q")]); inp.nextElementSibling.textContent=x.price!=null?money((+inp.value||0)*x.price):"—"; }; });
+  E("lines").querySelectorAll("[data-lnx]").forEach(function(b){ b.onclick=function(){ ST.lines.splice(+b.getAttribute("data-lnx"),1); renderLines(); save(); totals(); }; }); }
+
+/* ---- totals: invoice lines + flags ---- */
+function compute(){ var L=[], flags=[], lab=0, mat=0;
+  ST.labor.forEach(function(p){ var nm=p.name||p.role; [["reg",false,"regular"],["ot",true,"OT / after hours"]].forEach(function(k){ var h=+p[k[0]]||0; if(!(h>0)) return; var r=rate(p.role,k[1]);
+      var ln={kind:"labor",n:"Labor — "+p.role+", "+k[2]+" ("+nm+")",qty:h,u:"hr",price:r,amt:r==null?null:r2(h*r),flag:r==null?"No "+p.role.toLowerCase()+" "+k[2]+" rate set":""}; if(r!=null) lab+=ln.amt; else flags.push(ln.flag+" — "+nm); L.push(ln); }); });
+  var tr=+ST.trip||0; if(tr>0){ var trp=(BOOK.rates&&+BOOK.rates.trip>0)?+BOOK.rates.trip:null; L.push({kind:"trip",n:(BOOK.rates&&BOOK.rates.tripLbl)||"Trip / truck charge",qty:tr,u:"ea",price:trp,amt:trp==null?null:r2(tr*trp),flag:trp==null?"No trip charge set":""}); if(trp!=null) lab+=r2(tr*trp); else flags.push("No trip charge set"); }
+  ST.lines.forEach(function(l){ var x=lineInfo(l), q=+l.qty||0; if(!(q>0)) return; var ln={kind:"mat",id:l.id,n:l.n,qty:q,u:l.u,price:x.price,amt:x.price==null?null:r2(q*x.price),flag:x.flag}; if(x.price!=null) mat+=ln.amt; else flags.push(l.n+": "+x.flag.toLowerCase()); L.push(ln); });
+  var tax=ST.exempt?0:r2(mat*((+BOOK.tax||0)/100)); return {lines:L,flags:flags,totals:{labor:r2(lab),mat:r2(mat),tax:tax,total:r2(lab+mat+tax)}}; }
+function totals(){ var c=compute(), t=c.totals;
+  E("tots").innerHTML='<div class="tot"><span>Labor &amp; trip</span><b>'+money(t.labor)+'</b></div><div class="tot"><span>Materials</span><b>'+money(t.mat)+'</b></div>'+(+BOOK.tax?'<div class="tot"><span>Tax'+(ST.exempt?' (exempt)':' ('+BOOK.tax+'%)')+'</span><b>'+money(t.tax)+'</b></div>':'')+'<div class="tot big"><span>Field total</span><span>'+money(t.total)+'</span></div>';
+  E("flagBox").innerHTML=c.flags.length?'<div class="flags"><b>The office will price '+c.flags.length+' line'+(c.flags.length===1?'':'s')+':</b><br>'+c.flags.map(esc).join("<br>")+'<br><span style="font-size:12px">The total above doesn\'t include them.</span></div>':'';
+  E("footT").innerHTML='<small>FIELD TOTAL — SUBJECT TO REVIEW</small>'+money(t.total)+(c.flags.length?' <span class="flag">+'+c.flags.length+' unpriced</span>':''); }
+
+/* ---- signature ---- */
+function sigInit(){ var cv=E("sig"), ctx=cv.getContext("2d"), down=false, last=null;
+  function fit(){ var r=cv.getBoundingClientRect(), d=window.devicePixelRatio||1, keep=SIGDIRTY?cv.toDataURL():null; cv.width=r.width*d; cv.height=r.height*d; ctx.scale(d,d); ctx.lineWidth=2.4; ctx.lineCap="round"; ctx.strokeStyle="#111";
+    var src=keep||ST.sig; if(src){ var im=new Image(); im.onload=function(){ ctx.drawImage(im,0,0,r.width,r.height); }; im.src=src; SIGDIRTY=!!src; } }
+  fit(); window.addEventListener("resize",function(){ fit(); });
+  var pt=function(e){ var r=cv.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top}; };
+  cv.onpointerdown=function(e){ down=true; last=pt(e); cv.setPointerCapture(e.pointerId); };
+  cv.onpointermove=function(e){ if(!down) return; var p=pt(e); ctx.beginPath(); ctx.moveTo(last.x,last.y); ctx.lineTo(p.x,p.y); ctx.stroke(); last=p; SIGDIRTY=true; };
+  cv.onpointerup=cv.onpointercancel=function(){ if(!down) return; down=false; var r=cv.getBoundingClientRect(), t=document.createElement("canvas"); t.width=Math.min(600,Math.round(r.width)); t.height=Math.round(t.width*r.height/r.width); var tc=t.getContext("2d"); tc.fillStyle="#fff"; tc.fillRect(0,0,t.width,t.height); tc.drawImage(cv,0,0,t.width,t.height); ST.sig=t.toDataURL("image/png"); save(); };
+  E("sigClr").onclick=function(){ ctx.clearRect(0,0,cv.width,cv.height); SIGDIRTY=false; ST.sig=""; save(); }; }
+
+/* ---- PDF ---- */
+function buildPDF(inv){ var J=window.jspdf.jsPDF, d=new J({unit:"pt",format:"letter"}), W=d.internal.pageSize.getWidth(), M=40, y=44;
+  d.setFont("helvetica","bold"); d.setFontSize(16); d.setTextColor(127,29,29); d.text("Vision Mechanical",M,y); d.setFontSize(9); d.setFont("helvetica","normal"); d.setTextColor(80);
+  d.text("5 William White Blvd., Pueblo, CO 81001  ·  (719) 547-0218",M,y+14);
+  d.setFont("helvetica","bold"); d.setFontSize(13); d.setTextColor(20); d.text("FIELD TICKET "+inv.no,W-M,y,{align:"right"}); d.setFontSize(9); d.setFont("helvetica","normal"); d.text("Date: "+inv.date,W-M,y+14,{align:"right"});
+  y+=30; d.setDrawColor(245,158,11); d.setFillColor(255,247,237); d.setFont("helvetica","bold"); d.setFontSize(9); var bl=d.splitTextToSize(C.BANNER,W-2*M-20); d.roundedRect(M,y,W-2*M,bl.length*11+12,4,4,"FD"); d.setTextColor(124,45,18); d.setFont("helvetica","bold"); d.setFontSize(9); d.text(bl,M+8,y+14); y+=bl.length*11+24;
+  d.setTextColor(20); d.setFontSize(10); var kv=[["Customer",inv.customer],["Site",inv.site],["Contact",[inv.contact,inv.custEmail].filter(Boolean).join("  ·  ")],["PO / WO #",inv.wo],["Technician",inv.techName]].filter(function(x){ return x[1]; });
+  kv.forEach(function(x){ d.setFont("helvetica","bold"); d.text(x[0]+":",M,y); d.setFont("helvetica","normal"); d.text(d.splitTextToSize(String(x[1]),W-2*M-80),M+80,y); y+=14; });
+  if(inv.work){ y+=4; d.setFont("helvetica","bold"); d.text("Work performed",M,y); y+=12; d.setFont("helvetica","normal"); var wl=d.splitTextToSize(inv.work,W-2*M); d.text(wl,M,y); y+=wl.length*12; }
+  d.autoTable({startY:y+8,margin:{left:M,right:M},head:[["Description","Qty","Unit","Price","Amount"]],headStyles:{fillColor:[127,29,29]},styles:{fontSize:9,cellPadding:4},columnStyles:{1:{halign:"right",cellWidth:40},2:{cellWidth:40},3:{halign:"right",cellWidth:70},4:{halign:"right",cellWidth:80}},
+    body:inv.lines.map(function(l){ return [l.n+(l.flag?"\n* "+l.flag:""),String(l.qty),l.u||"",l.price==null?"office":money(l.price),l.price==null?"—":money(l.amt)]; })});
+  y=d.lastAutoTable.finalY+12; var t=inv.totals, row=function(a,b,bold){ d.setFont("helvetica",bold?"bold":"normal"); d.text(a,W-M-120,y,{align:"right"}); d.text(b,W-M,y,{align:"right"}); y+=14; };
+  d.setFontSize(10); row("Labor & trip",money(t.labor)); row("Materials",money(t.mat)); if(t.tax||inv.taxExempt) row("Tax"+(inv.taxExempt?" (exempt)":""),money(t.tax)); d.setFontSize(12); row("Field total",money(t.total),true);
+  if(inv.flags.length){ d.setFontSize(8.5); d.setTextColor(124,45,18); var fl=d.splitTextToSize("* Not included in the field total; the office will price: "+inv.flags.join("; "),W-2*M); if(y+fl.length*10>740){ d.addPage(); y=50; } d.text(fl,M,y); y+=fl.length*10+6; d.setTextColor(20); }
+  if(y>640){ d.addPage(); y=50; } y+=10; d.setFontSize(10); d.setFont("helvetica","bold"); d.text("Customer signature",M,y); y+=6;
+  if(inv.sig){ try{ d.addImage(inv.sig,"PNG",M,y,200,70); }catch(e){} y+=74; d.setFont("helvetica","normal"); d.text((inv.signedName||"")+"   "+inv.date,M,y+10); }
+  else { d.setFont("helvetica","normal"); d.text("Not signed"+(inv.noSigReason?": "+inv.noSigReason:""),M,y+14); }
+  d.setFontSize(8); d.setTextColor(110); d.text("By signing, the customer acknowledges the work and materials listed. Final pricing is set by Vision Mechanical on office review.",M,770);
+  return d; }
+
+/* ---- submit ---- */
+E("submit").onclick=async function(){ var c=compute(), m=E("msg"), miss=[];
+  if(!ST.customer.trim()) miss.push("customer"); if(!ST.work.trim()) miss.push("work performed"); if(!c.lines.length) miss.push("labor or materials");
+  if(!ST.noSig&&!SIGDIRTY) miss.push("customer signature (or check 'not available')"); if(!ST.noSig&&SIGDIRTY&&!ST.sigName.trim()) miss.push("printed name"); if(ST.noSig&&!ST.noSigWhy.trim()) miss.push("why it isn't signed");
+  if(miss.length){ m.className="msg err"; m.textContent="Still need: "+miss.join(", ")+"."; m.scrollIntoView({behavior:"smooth",block:"center"}); return; }
+  if(!confirm("Submit this field ticket for "+money(c.totals.total)+(c.flags.length?" (+"+c.flags.length+" unpriced line"+(c.flags.length===1?"":"s")+" for the office)":"")+"?"+(ST.email?"\nA copy goes to "+ST.email+".":""))) return;
+  var b=E("submit"); b.disabled=true; m.className="msg"; m.textContent="Saving…";
+  var me=C.name()||C.email(), ini=me.split(/\s+/).map(function(w){ return w[0]||""; }).join("").toUpperCase().slice(0,3), now=new Date();
+  var no="FI-"+ST.date.slice(2).replace(/-/g,"")+"-"+ini+"-"+String(now.getHours()).padStart(2,"0")+String(now.getMinutes()).padStart(2,"0");
+  var inv={v:1,no:no,date:ST.date,customer:ST.customer.trim(),site:ST.addr.trim(),siteId:ST.siteId,contact:ST.contact.trim(),custEmail:ST.email.trim(),wo:ST.wo.trim(),jobNo:ST.jobNo||"",work:ST.work.trim(),
+    techName:me,techEmail:C.email(),labor:ST.labor,lines:c.lines,flags:c.flags,totals:c.totals,taxRate:+BOOK.tax||0,taxExempt:!!ST.exempt,sig:ST.noSig?"":ST.sig,signedName:ST.noSig?"":ST.sigName.trim(),noSigReason:ST.noSig?ST.noSigWhy.trim():"",
+    status:"Pending",submittedAt:now.toISOString(),priceBookAt:BOOK.at||""};
+  var dir=C.INV+"/"+ST.date.slice(0,4), pdf, blob;
+  try{ pdf=buildPDF(inv); blob=pdf.output("blob"); }catch(e){ m.className="msg err"; m.textContent="Couldn't build the PDF: "+e.message; b.disabled=false; return; }
+  try{ await C.putFile(dir+"/"+no+".pdf",blob,"application/pdf"); await C.putJSON(dir+"/"+no+".json",inv); }
+  catch(e){ m.className="msg err"; m.textContent="Couldn't save it (nothing was sent): "+e.message+". Your entries are kept on this phone; try again."; b.disabled=false; return; }
+  DONE=true; localStorage.removeItem(DKEY);
+  var notes=["Saved for office review."];
+  try{ var rev=BOOK.review||"kegan.singleton@visionmech.net", due=new Date(); due.setDate(due.getDate()+1);
+    await C.gx("POST",C.GRAPH+C.ACTIONS+"/items",{fields:{Title:("Review field invoice "+no+" — "+inv.customer).slice(0,250),JobNo:inv.jobNo||"",JobName:inv.customer,AssignedTo:rev,AssignedToName:rev,DueDate:due.toISOString().slice(0,10)+"T12:00:00Z",
+      Priority:c.flags.length?"High":"Medium",Status:"Open",Details:"Field total "+money(c.totals.total)+" by "+me+(c.flags.length?"\nOffice to price: "+c.flags.join("; "):"")+"\nOpen Service Billing to review.",CreatedByEmail:C.email(),CreatedByName:me}}); notes.push("The office has an action item to review it."); }
+  catch(e){ notes.push("(The office action item didn't go through — let the office know.)"); }
+  m.className="msg ok"; m.textContent=notes.join(" ")+" Sending the copy…";
+  var sent=false, to=[inv.custEmail].filter(Boolean), cc=[BOOK.office,C.email()].filter(function(x,i,a){ return x&&a.indexOf(x)===i&&to.indexOf(x)<0; });
+  try{ var b64=pdf.output("datauristring").split(",")[1], tok=await C.mailToken();
+    var r=await fetch("https://graph.microsoft.com/v1.0/me/sendMail",{method:"POST",headers:{Authorization:"Bearer "+tok,"Content-Type":"application/json"},body:JSON.stringify({saveToSentItems:true,message:{
+      subject:"Vision Mechanical field ticket "+no+" — "+inv.customer,
+      body:{contentType:"HTML",content:"<p>Thank you for calling Vision Mechanical. Attached is the field ticket for today's service at "+esc(inv.site||inv.customer)+".</p><p><b>"+esc(C.BANNER)+"</b></p><p>Field total: <b>"+money(c.totals.total)+"</b>"+(c.flags.length?" (plus items the office will price)":"")+"</p><p>"+esc(me)+"<br>Vision Mechanical · (719) 547-0218</p>"},
+      toRecipients:(to.length?to:cc.splice(0,1)).map(function(a){ return {emailAddress:{address:a}}; }),ccRecipients:cc.map(function(a){ return {emailAddress:{address:a}}; }),
+      attachments:[{"@odata.type":"#microsoft.graph.fileAttachment",name:no+".pdf",contentType:"application/pdf",contentBytes:b64}]}})});
+    if(!r.ok){ var j={}; try{ j=await r.json(); }catch(x){} throw new Error((j.error&&j.error.message)||("HTTP "+r.status)); } sent=true; }
+  catch(e){ console.warn("sendMail",e); }
+  m.textContent=notes.join(" ")+(sent?(" Copy emailed"+(inv.custEmail?" to "+inv.custEmail:"")+" from your Outlook."):" The email didn't go out from here — use Share or Download below to send the customer their copy.");
+  var url=URL.createObjectURL(blob);
+  E("after").innerHTML='<div class="card"><h2>'+esc(no)+'</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn ghost" href="'+url+'" download="'+esc(no)+'.pdf">Download PDF</a>'+(navigator.canShare?'<button class="btn ghost" id="shareBtn">Share PDF</button>':'')+'<button class="btn" id="newBtn">New field invoice</button></div></div>';
+  if(E("shareBtn")) E("shareBtn").onclick=function(){ var f=new File([blob],no+".pdf",{type:"application/pdf"}); if(navigator.canShare({files:[f]})) navigator.share({files:[f],title:no}).catch(function(){}); else alert("This phone can't share files from the browser; use Download."); };
+  E("newBtn").onclick=function(){ DONE=false; ST=blank(); save(); location.reload(); };
+  E("foot").style.display="none"; E("after").scrollIntoView({behavior:"smooth"}); };
+</script>
+</body>
+</html>

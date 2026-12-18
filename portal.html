@@ -106,6 +106,8 @@ var T={
  tm:{h:"/tmticket.html",i:"&#9997;&#65039;",n:"T&M Ticket",s:"Extra work, signed by the customer"},
  mysubs:{h:"/mysubmissions.html",i:"&#128203;",n:"My Submissions",s:"Your timecards, logs & reports"},
  service:{h:"/servicereport.html",i:"&#128295;",n:"Service Report",s:"Service ticket / daily report"},
+ fieldinv:{h:"/fieldinvoice.html",i:"&#129534;",n:"Field Invoice",s:"Bill a service call on the spot — testing (admins only)",w:"admin"},
+ svcbill:{h:"/svcbilling.html",i:"&#128181;",n:"Service Billing",s:"Review field invoices · price book · labor rates",w:"admin"},
  pmvisit:{h:"/pmvisit.html",i:"&#128736;&#65039;",n:"PM Visit",s:"Pick the site — units load pre-filled"},
  startup:{h:"/startupreport.html",i:"&#9881;&#65039;",n:"Start-Up Report",s:"New equipment start-up checklists"},
  bechtel:{h:"/bechtel.html",i:"&#127981;",n:"Bechtel Daily Report",s:"PCAPP / SDC subcontractor daily",w:"svcadm"},
@@ -171,12 +173,12 @@ var T={
 var SECTIONS=[
  ["Field",["timecard","dailylog","lookahead","pretask","fq","tm","req","recv","rentals","fitting","fuel","returns","checkout","mysubs"]],
  ["Equipment & quality",["inspect","dvir","hotwork","weldlog","firestop"]],
- ["Service",["service","pmvisit","startup","equip","siteeval","bechtel"]],
+ ["Service",["service","fieldinv","pmvisit","startup","equip","siteeval","bechtel"]],
  ["Safety & training",["toolbox","incident","closecall","training","certs"]],
  ["Jobs & quality",["curjobs","joblogs","mytasks","actions","tasksched","punch","orders","pressure","transmittal","files","valvetags","otrain","closeout"]],
  ["Shop",["shopqueue","fabrun","billout","shoplog","shopdash"]],
  ["HR & documents",["absence","expense","sop","sds","writeup"]],
- ["Management",["dashboard","bbill","fleetfuel","lareview","weekly","manpower","bids","compliance","adminreview"]],
+ ["Management",["dashboard","bbill","svcbill","fleetfuel","lareview","weekly","manpower","bids","compliance","adminreview"]],
  ["Office setup",["jobsetup","jobck","phasecodes","employees","onboard","tcadmin"]]
 ];
 var MIN_SECTION=3;   /* a section showing fewer tools than this folds into "More tools" — no 1- or 2-button headings */

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vision Mechanical — Service Billing</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/favicon-32.png">
+<style>
+:root{--vm:#c0392b;--vm2:#7f1d1d;--bg:#f4f5f7;--line:#e5e7eb;--text:#1f2937;--muted:#6b7280;--ok:#15803d;--amb:#b45309;--ambbg:#fef3c7;--red:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.45}
+header{background:linear-gradient(135deg,var(--vm),var(--vm2));color:#fff;padding:14px 16px;display:flex;align-items:center;gap:12px}
+header h1{font-size:19px;margin:0;flex:1}header a{color:#fff;font-size:13px}
+.wrap{max-width:1200px;margin:0 auto;padding:12px}
+.gate{position:fixed;inset:0;background:linear-gradient(135deg,var(--vm),var(--vm2));color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:99;text-align:center;padding:20px}
+.gate button{margin-top:16px;font-size:16px;font-weight:600;border:none;border-radius:10px;padding:12px 22px;background:#fff;color:var(--vm2);cursor:pointer}
+.tabs{display:flex;gap:6px;margin:4px 0 12px;flex-wrap:wrap}
+.tabs button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px;cursor:pointer;color:var(--text)}
+.tabs button.on{background:var(--vm2);border-color:var(--vm2);color:#fff}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.card h2{font-size:17px;margin:0 0 6px;color:var(--vm2)}
+.note{font-size:12.5px;color:var(--muted);margin:4px 0}
+.btn{font-size:14px;font-weight:700;border:none;border-radius:9px;padding:9px 14px;cursor:pointer;background:var(--vm);color:#fff}
+.btn.ghost{background:#fff;color:var(--text);border:1.5px solid var(--line)}
+.btn.ok{background:var(--ok)}.btn.sm{font-size:12.5px;padding:5px 10px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+input,select,textarea{font:inherit;font-size:14px;border:1.5px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--vm)}
+table.g{border-collapse:collapse;width:100%;font-size:13.5px}
+table.g th{position:sticky;top:0;background:#f8fafc;text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.3px;color:var(--vm2);padding:7px 6px;border-bottom:1px solid var(--line);z-index:1}
+table.g td{border-bottom:1px solid #f1f2f4;padding:4px 6px;vertical-align:middle}
+table.g td input{width:100%;padding:5px 6px;font-size:13.5px}
+table.g td.num input{text-align:right;max-width:92px}
+table.g tr.cat td{background:#f3f4f6;font-weight:800;color:var(--vm2);padding:8px 6px}
+.sell{font-weight:800;text-align:right;white-space:nowrap}
+.sell.miss{color:var(--amb);font-weight:700}
+.pill{display:inline-block;font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 9px}
+.pill.pend{background:var(--ambbg);color:var(--amb)}.pill.ok{background:#dcfce7;color:var(--ok)}.pill.chg{background:#fee2e2;color:var(--red)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.grid2 label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+.grid2 label input{text-transform:none;font-weight:400;color:var(--text)}
+.msg{font-size:13.5px;margin:6px 0;min-height:18px}.msg.ok{color:var(--ok)}.msg.err{color:var(--red)}
+.scroll{max-height:70vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.dirty{background:#fffbeb}
+</style>
+</head>
+<body>
+<div class="gate" id="gate"><h1>Service Billing</h1><p>Sign in with your Vision Microsoft account.</p><button id="signin">Sign in</button><p id="gateMsg"></p></div>
+<header><h1>Service Billing</h1><a href="/fieldinvoice.html">Field Invoice →</a><a href="/portal.html">Portal</a></header>
+<div class="wrap" id="app" style="display:none">
+  <div class="tabs"><button data-t="inv" class="on">Field invoices to review</button><button data-t="book">Price book</button><button data-t="set">Rates &amp; settings</button></div>
+  <div id="vInv"></div><div id="vBook" style="display:none"></div><div id="vSet" style="display:none"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/roles.js"></script>
+<script src="/svcbill-core.js"></script>
+<script>
+var C=SVB, E=function(id){ return document.getElementById(id); }, esc=C.esc;
+var BOOK=null, DIRTY=false, TAB="inv", INVS=[], CATF="", Q="";
+E("signin").onclick=C.signIn;
+C.init(async function(){ E("gate").style.display="none";
+  if(!(await C.isAdmin())){ C.denied("Service Billing","is limited to admins (set in Employee Setup)."); return; }
+  E("app").style.display="block";
+  try{ BOOK=await C.getJSON(C.BOOK_OFFICE); }catch(e){ BOOK=null; }
+  if(!BOOK){ BOOK=C.seedBook(); DIRTY=true; }
+  BOOK.cats=BOOK.cats||{}; BOOK.rates=BOOK.rates||{};
+  show("inv"); loadInvoices(); },function(e){ E("gateMsg").textContent="Sign-in error: "+e.message; });
+document.querySelectorAll(".tabs button").forEach(function(b){ b.onclick=function(){ show(b.getAttribute("data-t")); }; });
+function show(t){ TAB=t; document.querySelectorAll(".tabs button").forEach(function(b){ b.classList.toggle("on",b.getAttribute("data-t")===t); });
+  E("vInv").style.display=t==="inv"?"":"none"; E("vBook").style.display=t==="book"?"":"none"; E("vSet").style.display=t==="set"?"":"none";
+  if(t==="book") renderBook(); if(t==="set") renderSet(); if(t==="inv") renderInv(); }
+window.addEventListener("beforeunload",function(e){ if(DIRTY){ e.preventDefault(); e.returnValue=""; } });
+function setDirty(v){ DIRTY=v; var m=document.querySelectorAll(".saveMsg"); m.forEach(function(x){ x.className="msg saveMsg"+(v?"":" ok"); x.textContent=v?"Unsaved changes — press Save price book.":""; }); }
+
+/* ================= Price book ================= */
+function cats(){ var o=[]; BOOK.items.forEach(function(i){ if(o.indexOf(i.cat)<0) o.push(i.cat); }); return o; }
+function renderBook(){ var cs=cats(), q=Q.toLowerCase(), noPrice=BOOK.items.filter(function(i){ return i.on!==false&&!i.quote&&C.sellOf(i,BOOK)==null; }).length;
+  var h='<div class="card"><h2>Price book</h2><div class="note">Type your <b>cost</b>; the sell price = cost + markup (the item\'s markup, else its category\'s, else the default '+esc(BOOK.markup)+'%). Or type a <b>sell override</b> for a flat price. <b>Office prices</b> = equipment the tech can pick but you price on review. Techs only ever see the sell price. '+noPrice+' active item'+(noPrice===1?'':'s')+' have no price yet (the tech sees them flagged).</div>'+
+    '<div class="bar"><input id="bkQ" placeholder="Find an item" value="'+esc(Q)+'" style="flex:1;min-width:180px"><select id="bkCat"><option value="">All categories</option>'+cs.map(function(c){ return '<option'+(c===CATF?' selected':'')+'>'+esc(c)+'</option>'; }).join("")+'</select>'+
+    '<button class="btn ghost" id="bkAdd">+ Item</button><button class="btn ghost" id="bkCsv">&#11015; Vendor sheet (CSV)</button><label class="btn ghost" style="cursor:pointer">&#11014; Import prices (CSV)<input type="file" id="bkImp" accept=".csv,text/csv" style="display:none"></label><button class="btn" id="bkSave">Save price book</button></div><div class="msg saveMsg"></div>'+
+    '<div class="scroll"><table class="g"><thead><tr><th style="width:34%">Item</th><th>Unit</th><th>Cost</th><th>Markup %</th><th>Sell override</th><th style="text-align:right">Sell</th><th>Office prices</th><th>Active</th><th></th></tr></thead><tbody>';
+  cs.filter(function(c){ return !CATF||c===CATF; }).forEach(function(c){ var rows=BOOK.items.map(function(it,ix){ return {it:it,ix:ix}; }).filter(function(x){ return x.it.cat===c&&(!q||x.it.n.toLowerCase().indexOf(q)>-1); }); if(!rows.length) return;
+    h+='<tr class="cat"><td colspan="9">'+esc(c)+' <span style="font-weight:400;color:#6b7280;font-size:12px">· category markup <input data-catmk="'+esc(c)+'" value="'+esc(BOOK.cats[c]==null?"":BOOK.cats[c])+'" placeholder="'+esc(BOOK.markup)+'" style="width:60px;padding:3px 5px;font-size:12.5px"> %</span></td></tr>';
+    rows.forEach(function(x){ var it=x.it, s=C.sellOf(it,BOOK);
+      h+='<tr data-ix="'+x.ix+'"'+(it.on===false?' style="opacity:.5"':'')+'><td><input data-f="n" value="'+esc(it.n)+'"></td><td style="width:70px"><input data-f="u" value="'+esc(it.u)+'"></td>'+
+        '<td class="num"><input data-f="cost" inputmode="decimal" value="'+esc(it.cost)+'" placeholder="$"></td><td class="num"><input data-f="mk" inputmode="decimal" value="'+esc(it.mk)+'" placeholder="'+esc(BOOK.cats[c]!=null&&BOOK.cats[c]!==""?BOOK.cats[c]:BOOK.markup)+'"></td>'+
+        '<td class="num"><input data-f="sell" inputmode="decimal" value="'+esc(it.sell)+'" placeholder="$"></td><td class="sell'+(s==null?' miss':'')+'">'+(it.quote?'office':(s==null?'no price':C.money(s)))+'</td>'+
+        '<td style="text-align:center"><input type="checkbox" data-f="quote"'+(it.quote?' checked':'')+'></td><td style="text-align:center"><input type="checkbox" data-f="on"'+(it.on!==false?' checked':'')+'></td><td><button class="btn ghost sm" data-del="'+x.ix+'" title="Remove">&times;</button></td></tr>'; }); });
+  h+='</tbody></table></div></div>'; E("vBook").innerHTML=h; setDirty(DIRTY);
+  E("bkQ").oninput=function(){ Q=this.value; var pos=this.selectionStart; renderBook(); var i=E("bkQ"); i.focus(); i.setSelectionRange(pos,pos); };
+  E("bkCat").onchange=function(){ CATF=this.value; renderBook(); };
+  E("bkAdd").onclick=function(){ var c=CATF||prompt("Category for the new item:",cats()[0]||"Misc"); if(!c) return; BOOK.items.push({id:"p"+Date.now().toString(36),cat:c,n:"New item",u:"ea",cost:"",mk:"",sell:"",quote:false,on:true}); setDirty(true); Q=""; CATF=c; renderBook(); };
+  E("bkSave").onclick=saveBook; E("bkCsv").onclick=csvOut; E("bkImp").onchange=csvIn;
+  E("vBook").querySelectorAll("[data-catmk]").forEach(function(inp){ inp.onchange=function(){ var v=inp.value.trim(); if(v==="") delete BOOK.cats[inp.getAttribute("data-catmk")]; else BOOK.cats[inp.getAttribute("data-catmk")]=+v; setDirty(true); renderBook(); }; });
+  E("vBook").querySelectorAll("tr[data-ix]").forEach(function(tr){ var it=BOOK.items[+tr.getAttribute("data-ix")];
+    tr.querySelectorAll("[data-f]").forEach(function(inp){ inp.onchange=function(){ var f=inp.getAttribute("data-f");
+      if(inp.type==="checkbox") it[f]=inp.checked; else it[f]=(f==="cost"||f==="mk"||f==="sell")?inp.value.replace(/[$,\s]/g,""):inp.value;
+      setDirty(true); var s=C.sellOf(it,BOOK), td=tr.querySelector(".sell"); td.className="sell"+(s==null?" miss":""); td.textContent=it.quote?"office":(s==null?"no price":C.money(s)); tr.style.opacity=it.on===false?".5":""; }; }); });
+  E("vBook").querySelectorAll("[data-del]").forEach(function(b){ b.onclick=function(){ var it=BOOK.items[+b.getAttribute("data-del")]; if(!confirm("Remove \""+it.n+"\" from the price book?")) return; BOOK.items.splice(+b.getAttribute("data-del"),1); setDirty(true); renderBook(); }; }); }
+async function saveBook(){ var m=document.querySelector(".saveMsg")||{}; try{ m.className="msg saveMsg"; m.textContent="Saving…";
+    BOOK.savedAt=new Date().toISOString(); BOOK.savedBy=C.email();
+    await C.putJSON(C.BOOK_OFFICE,BOOK); await C.putJSON(C.BOOK,C.techBook(BOOK)); DIRTY=false;
+    document.querySelectorAll(".saveMsg").forEach(function(x){ x.className="msg saveMsg ok"; x.textContent="Saved. Techs get the new prices the next time they open Field Invoice."; }); }
+  catch(e){ document.querySelectorAll(".saveMsg").forEach(function(x){ x.className="msg saveMsg err"; x.textContent="Couldn't save: "+e.message; }); } }
+function csvCell(v){ v=String(v==null?"":v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+function csvOut(){ var L=[["ID","Category","Item","Unit","Cost","Markup %","Sell override","Sell (calculated)","Office prices","Active"]];
+  BOOK.items.forEach(function(i){ var s=C.sellOf(i,BOOK); L.push([i.id,i.cat,i.n,i.u,i.cost,i.mk,i.sell,i.quote?"":(s==null?"":s.toFixed(2)),i.quote?"Yes":"",i.on===false?"No":"Yes"]); });
+  var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([L.map(function(r){ return r.map(csvCell).join(","); }).join("\r\n")],{type:"text/csv"})); a.download="Service Price Book O-"+C.today().slice(2).replace(/-/g,"")+".csv"; document.body.appendChild(a); a.click(); a.remove(); }
+function parseCSV(t){ var rows=[], row=[], f="", q=false; for(var i=0;i<t.length;i++){ var c=t[i];
+    if(q){ if(c==='"'){ if(t[i+1]==='"'){ f+='"'; i++; } else q=false; } else f+=c; }
+    else if(c==='"') q=true; else if(c===","){ row.push(f); f=""; } else if(c==="\n"||c==="\r"){ if(c==="\r"&&t[i+1]==="\n") i++; row.push(f); rows.push(row); row=[]; f=""; } else f+=c; }
+  if(f!==""||row.length){ row.push(f); rows.push(row); } return rows.filter(function(r){ return r.some(function(x){ return String(x).trim(); }); }); }
+function csvIn(ev){ var file=ev.target.files[0]; if(!file) return; var rd=new FileReader(); rd.onload=function(){ var rows=parseCSV(String(rd.result||"")); if(rows.length<2){ alert("That file has no rows."); return; }
+    var H=rows[0].map(function(x){ return String(x).trim().toLowerCase(); }), col=function(n){ return H.indexOf(n); };
+    var iId=col("id"), iItem=col("item"), iCat=col("category"), iU=col("unit"), iCost=col("cost"), iMk=col("markup %"), iSell=col("sell override"), iQ=col("office prices"), iOn=col("active");
+    if(iItem<0&&iId<0){ alert('Need an "Item" or "ID" column (use the Vendor sheet as the template).'); return; }
+    var upd=0, added=0; rows.slice(1).forEach(function(r){ var id=iId>-1?String(r[iId]||"").trim():"", n=iItem>-1?String(r[iItem]||"").trim():"";
+      var it=(id&&BOOK.items.filter(function(x){ return x.id===id; })[0])||(n&&BOOK.items.filter(function(x){ return x.n.toLowerCase()===n.toLowerCase(); })[0]);
+      if(!it){ if(!n) return; it={id:"p"+Date.now().toString(36)+added,cat:(iCat>-1&&r[iCat])||"Misc",n:n,u:(iU>-1&&r[iU])||"ea",cost:"",mk:"",sell:"",quote:false,on:true}; BOOK.items.push(it); added++; } else upd++;
+      var num=function(i){ return i>-1?String(r[i]==null?"":r[i]).replace(/[$,\s%]/g,""):undefined; };
+      if(iCost>-1) it.cost=num(iCost); if(iMk>-1) it.mk=num(iMk); if(iSell>-1) it.sell=num(iSell);
+      if(iQ>-1) it.quote=/^y/i.test(String(r[iQ]||"")); if(iOn>-1&&String(r[iOn]||"").trim()) it.on=!/^n/i.test(String(r[iOn])); });
+    setDirty(true); renderBook(); alert("Imported: "+upd+" updated, "+added+" new. Check them, then press Save price book."); ev.target.value=""; };
+  rd.readAsText(file); }
+
+/* ================= Rates & settings ================= */
+function renderSet(){ var r=BOOK.rates, f=function(k,l,ph){ return '<label>'+l+'<input data-r="'+k+'" inputmode="decimal" value="'+esc(r[k]==null?"":r[k])+'" placeholder="'+(ph||"$ per hour")+'"></label>'; };
+  E("vSet").innerHTML='<div class="card"><h2>Labor rates</h2><div class="grid2">'+f("reg","Tech — regular")+f("ot","Tech — overtime / after hours")+f("helper","Helper / apprentice — regular")+f("helperOt","Helper — overtime / after hours")+f("trip","Trip / truck charge","$ each")+
+    '<label>Trip charge name on the invoice<input data-r="tripLbl" value="'+esc(r.tripLbl||"Trip / truck charge")+'"></label></div></div>'+
+    '<div class="card"><h2>Markup &amp; tax</h2><div class="grid2"><label>Default markup %<input id="sMk" inputmode="decimal" value="'+esc(BOOK.markup)+'"></label><label>Sales tax % on materials<input id="sTax" inputmode="decimal" value="'+esc(BOOK.tax)+'" placeholder="0 = none"></label></div>'+
+    '<div class="note">Category markups are set on the Price book tab. Techs can mark a ticket tax exempt.</div></div>'+
+    '<div class="card"><h2>Who gets field invoices</h2><div class="grid2"><label>Office reviewer (gets an action item)<input id="sRev" type="email" value="'+esc(BOOK.review)+'" placeholder="name@visionmech.net"></label><label>Office copy (cc on the customer email)<input id="sOff" type="email" value="'+esc(BOOK.office)+'" placeholder="service@visionmech.net"></label></div>'+
+    '<div class="note">Blank reviewer = the action item goes to Kegan.</div></div><div class="bar"><button class="btn" id="setSave">Save</button><span class="msg saveMsg"></span></div>';
+  E("vSet").querySelectorAll("[data-r]").forEach(function(i){ i.onchange=function(){ BOOK.rates[i.getAttribute("data-r")]=i.getAttribute("data-r")==="tripLbl"?i.value:i.value.replace(/[$,\s]/g,""); setDirty(true); }; });
+  E("sMk").onchange=function(){ BOOK.markup=+this.value||0; setDirty(true); }; E("sTax").onchange=function(){ BOOK.tax=+this.value||0; setDirty(true); };
+  E("sRev").onchange=function(){ BOOK.review=this.value.trim().toLowerCase(); setDirty(true); }; E("sOff").onchange=function(){ BOOK.office=this.value.trim().toLowerCase(); setDirty(true); };
+  E("setSave").onclick=saveBook; setDirty(DIRTY); }
+
+/* ================= Field invoices to review ================= */
+async function loadInvoices(){ E("vInv").innerHTML='<div class="card">Loading field invoices…</div>';
+  try{ var yrs=(await C.list(C.INV)).filter(function(x){ return x.folder; }).map(function(x){ return x.name; }).sort().reverse().slice(0,2), out=[];
+    for(var i=0;i<yrs.length;i++){ var fs=await C.list(C.INV+"/"+yrs[i]); var pdf={}; fs.forEach(function(f){ if(/\.pdf$/i.test(f.name)) pdf[f.name.replace(/\.pdf$/i,"")]=f.webUrl; });
+      var js=fs.filter(function(f){ return /\.json$/i.test(f.name); }).sort(function(a,b){ return a.lastModifiedDateTime<b.lastModifiedDateTime?1:-1; }).slice(0,200);
+      for(var j=0;j<js.length;j++){ try{ var o=await C.getJSON(C.INV+"/"+yrs[i]+"/"+js[j].name); if(o){ o._path=C.INV+"/"+yrs[i]+"/"+js[j].name; o._pdf=pdf[js[j].name.replace(/\.json$/i,"")]||""; out.push(o); } }catch(e){} } }
+    INVS=out.sort(function(a,b){ return (b.submittedAt||"")<(a.submittedAt||"")?-1:1; }); renderInv(); }
+  catch(e){ E("vInv").innerHTML='<div class="card msg err">Could not load field invoices: '+esc(e.message)+'</div>'; } }
+var INVF="pending";
+function renderInv(){ if(TAB!=="inv") return; var list=INVS.filter(function(o){ return INVF==="all"||(INVF==="pending"?(!o.status||o.status==="Pending"):o.status===INVF); });
+  var n=function(s){ return INVS.filter(function(o){ return s==="Pending"?(!o.status||o.status==="Pending"):o.status===s; }).length; };
+  E("vInv").innerHTML='<div class="card"><h2>Field invoices</h2><div class="note">Tickets techs wrote on site. Check every flagged line (no price, not in the price book, equipment the office prices) and anything the tech may have missed, then approve or send it back. Approving doesn\'t bill anything; enter the final invoice in Viewpoint as usual.</div>'+
+    '<div class="bar">'+[["pending","Waiting on review ("+n("Pending")+")"],["Approved","Approved ("+n("Approved")+")"],["Changes","Sent back ("+n("Changes")+")"],["all","All"]].map(function(x){ return '<button class="btn '+(INVF===x[0]?'':'ghost')+' sm" data-if="'+x[0]+'">'+x[1]+'</button>'; }).join("")+'<button class="btn ghost sm" id="invRe">Refresh</button></div>'+
+    (list.length?'<div class="scroll"><table class="g"><thead><tr><th>Ticket</th><th>Date</th><th>Customer</th><th>Tech</th><th style="text-align:right">Total</th><th>Flags</th><th>Status</th><th></th></tr></thead><tbody>'+
+      list.map(function(o){ var fl=(o.flags||[]).length, st=o.status||"Pending";
+        return '<tr><td><b>'+esc(o.no)+'</b></td><td>'+esc(o.date)+'</td><td>'+esc(o.customer)+(o.site&&o.site!==o.customer?'<div class="note" style="margin:0">'+esc(o.site)+'</div>':'')+'</td><td>'+esc(o.techName)+'</td><td class="sell">'+C.money(o.totals&&o.totals.total)+'</td>'+
+          '<td>'+(fl?'<span class="pill pend">'+fl+' to check</span>':'<span class="note">none</span>')+'</td><td><span class="pill '+(st==="Approved"?"ok":st==="Changes"?"chg":"pend")+'">'+esc(st==="Changes"?"Sent back":st)+'</span>'+(o.reviewNote?'<div class="note" style="margin:0">'+esc(o.reviewNote)+'</div>':'')+'</td>'+
+          '<td style="white-space:nowrap">'+(o._pdf?'<a class="btn ghost sm" href="'+esc(o._pdf)+'" target="_blank" rel="noopener">PDF</a> ':'')+'<button class="btn ghost sm" data-view="'+esc(o.no)+'">Details</button> '+(st!=="Approved"?'<button class="btn ok sm" data-ap="'+esc(o.no)+'">Approve</button> ':'')+'<button class="btn ghost sm" data-ch="'+esc(o.no)+'">Send back</button></td></tr>'; }).join("")+'</tbody></table></div>':'<p class="note">Nothing here.</p>')+'</div><div id="invDet"></div>';
+  E("vInv").querySelectorAll("[data-if]").forEach(function(b){ b.onclick=function(){ INVF=b.getAttribute("data-if"); renderInv(); }; });
+  E("invRe").onclick=loadInvoices;
+  var get=function(no){ return INVS.filter(function(o){ return o.no===no; })[0]; };
+  E("vInv").querySelectorAll("[data-ap]").forEach(function(b){ b.onclick=function(){ setStatus(get(b.getAttribute("data-ap")),"Approved",""); }; });
+  E("vInv").querySelectorAll("[data-ch]").forEach(function(b){ b.onclick=function(){ var o=get(b.getAttribute("data-ch")), note=prompt("What needs to change? (goes on the ticket)",o.reviewNote||""); if(note==null) return; setStatus(o,"Changes",note); }; });
+  E("vInv").querySelectorAll("[data-view]").forEach(function(b){ b.onclick=function(){ detail(get(b.getAttribute("data-view"))); }; }); }
+async function setStatus(o,st,note){ try{ o.status=st; o.reviewNote=note; o.reviewedBy=C.email(); o.reviewedAt=new Date().toISOString(); var p=o._path, pdf=o._pdf; delete o._path; delete o._pdf;
+    await C.putJSON(p,o); o._path=p; o._pdf=pdf; renderInv(); }catch(e){ alert("Couldn't update: "+e.message); } }
+function detail(o){ var t=o.totals||{};
+  E("invDet").innerHTML='<div class="card"><h2>'+esc(o.no)+' — '+esc(o.customer)+'</h2><div class="note">'+esc(o.date)+' · '+esc(o.techName)+(o.wo?' · WO/PO '+esc(o.wo):'')+(o.jobNo?' · Job '+esc(o.jobNo):'')+(o.custEmail?' · '+esc(o.custEmail):'')+'</div>'+
+    (o.flags&&o.flags.length?'<div class="msg" style="color:#b45309"><b>Check:</b> '+o.flags.map(esc).join("; ")+'</div>':'')+
+    '<p style="white-space:pre-wrap">'+esc(o.work)+'</p><table class="g"><thead><tr><th>Line</th><th>Qty</th><th>Unit</th><th style="text-align:right">Price</th><th style="text-align:right">Amount</th></tr></thead><tbody>'+
+    (o.lines||[]).map(function(l){ return '<tr><td>'+esc(l.n)+(l.flag?' <span class="pill pend">'+esc(l.flag)+'</span>':'')+'</td><td>'+esc(l.qty)+'</td><td>'+esc(l.u||"")+'</td><td class="sell">'+(l.price==null?'—':C.money(l.price))+'</td><td class="sell">'+(l.price==null?'—':C.money(l.amt))+'</td></tr>'; }).join("")+
+    '<tr><td colspan="4" style="text-align:right">Labor</td><td class="sell">'+C.money(t.labor)+'</td></tr><tr><td colspan="4" style="text-align:right">Materials</td><td class="sell">'+C.money(t.mat)+'</td></tr><tr><td colspan="4" style="text-align:right">Tax'+(o.taxExempt?' (exempt)':'')+'</td><td class="sell">'+C.money(t.tax)+'</td></tr><tr><td colspan="4" style="text-align:right"><b>Field total</b></td><td class="sell">'+C.money(t.total)+'</td></tr></tbody></table>'+
+    (o.sig?'<p class="note">Signed by '+esc(o.signedName||"")+'</p><img src="'+o.sig+'" style="max-width:280px;border:1px solid #e5e7eb;border-radius:8px">':'<p class="note">'+(o.noSigReason?'Not signed: '+esc(o.noSigReason):'Not signed')+'</p>')+'</div>';
+  E("invDet").scrollIntoView({behavior:"smooth"}); }
+</script>
+</body>
+</html>
