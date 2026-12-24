@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#7f1d1d">
+<title>Vision Mechanical — Customer Fab Requests</title>
+<link rel="stylesheet" href="/fitedit.css">
+<style>
+.wrap,header .row{max-width:1000px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.tabs button{padding:9px 14px;border-radius:20px;border:1.5px solid #cbd5e1;background:#fff;font-weight:800;font-size:13.5px;cursor:pointer;color:var(--gry)}.tabs button.on{background:var(--vm);border-color:var(--vm);color:#fff}
+.rq{display:flex;gap:12px;align-items:center;width:100%;text-align:left;font-family:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;cursor:pointer}.rq .m{flex:1;min-width:0}.rq .t{font-weight:800;font-size:15.5px}.rq .s{font-size:13px;color:var(--mut);margin-top:3px}
+.pill{font-size:11.5px;font-weight:800;border-radius:12px;padding:3px 9px;white-space:nowrap;background:var(--grybg);color:var(--gry)}.pill.act{background:var(--ambbg);color:var(--amb)}.pill.ok{background:var(--okbg);color:var(--ok)}.pill.no,.pill.rush{background:var(--redbg);color:var(--red)}
+table.pr{width:100%;border-collapse:collapse;font-size:14px}table.pr td{padding:5px 4px;border-bottom:1px solid #eef0f3}table.pr td:last-child{text-align:right;font-weight:700}
+.ex{display:flex;gap:6px;margin:6px 0}.ex input:first-child{flex:1}.ex input:nth-child(2){width:120px}
+.log{font-size:12.5px;color:var(--mut);line-height:1.6}.rep{overflow:auto}.rep img{max-width:100%}.lnk{word-break:break-all;font-size:12.5px;background:#f3f5f8;border-radius:8px;padding:8px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}button:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
+<script src="/autorefresh.js"></script>
+<script src="/roles.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/favicon-32.png">
+</head>
+<body>
+<div id="gate" class="gate"><div class="box"><h1>Customer Fab Requests</h1><p>Sign in with your Vision Mechanical account.</p><button id="signin">Sign in with Microsoft</button><div id="gateMsg" style="margin-top:14px;font-size:13px"></div></div></div>
+<header><div class="row">
+  <img src="https://img1.wsimg.com/isteam/ip/758c2db3-5548-4484-9c69-07d1b4315f5e/logo%20main%20jpg.jpg/:/rs=h:96,m/qt=q:92" alt="Vision Mechanical">
+  <div><h1>Customer Fab Requests</h1><div class="who" id="who"></div></div>
+</div></header>
+<div class="wrap" id="app" style="display:none">
+  <div class="msg" id="topMsg" role="status"></div>
+  <div id="vList"><div class="tabs" id="tabs"></div><div id="list"></div></div>
+  <div id="det" style="display:none">
+    <div class="acts" style="margin:0 0 10px"><button class="btn btn-g btn-s" id="bk">← All requests</button><button class="btn btn-g btn-s" id="orig">Show what the customer sent</button></div>
+    <div class="card"><h2><span id="dT"></span><span id="dS"></span></h2><div id="dI" style="font-size:14px"></div></div>
+    <div class="card rep" id="origBox" style="display:none"></div>
+    <div id="edit">
+      <div class="card"><h2>1. Ticket</h2>
+        <div class="g2"><div><label for="project">Project</label><input type="text" id="project" maxlength="120"></div><div><label for="po">Customer PO</label><input type="text" id="po" maxlength="60"></div>
+        <div><label for="contact">Contact</label><input type="text" id="contact" maxlength="80"></div><div><label for="need">Needed by</label><input type="date" id="need"></div></div>
+        <label>Priority</label><div class="seg" id="prio"><button data-v="Normal" class="on">Normal</button><button data-v="Rush" class="rush">Rush</button></div>
+        <label for="deliver">Pickup or delivery</label><input type="text" id="deliver" maxlength="200"><label for="notes">Notes</label><textarea id="notes" rows="2" maxlength="3000"></textarea></div>
+      <div class="card"><h2><span>2. Fittings <span id="cnt" style="color:#6b7280;font-size:13px"></span></span><button class="btn btn-p btn-s" id="addBtn">+ Add fitting</button></h2><div id="items"></div><div class="hint" id="barCnt"></div></div>
+      <div class="card"><h2><span>3. Hardware &amp; supplies <span id="supCnt" style="color:#6b7280;font-size:13px"></span></span><button class="btn btn-g btn-s" id="supAdd">+ Add item</button></h2><div id="sups"></div></div>
+      <div class="card" id="saveBox" style="display:none;border-color:var(--amb)"><b id="saveT"></b><div class="acts"><button class="btn btn-p" id="saveB">Save changes</button><button class="btn btn-g" id="undoB">Undo my changes</button></div></div>
+    </div>
+    <div class="card" id="priceBox"></div>
+    <div class="card" id="shopBox" style="display:none"></div>
+    <div class="msg" id="msg" role="status"></div>
+    <div class="card"><h2>History</h2><div class="log" id="hist"></div><div class="acts" id="ends"></div></div>
+  </div>
+</div>
+<script src="/fitedit.js"></script>
+<script>
+/* Customer fab requests (Kegan and Bill): adjust the ticket, price it, and once the customer approves, push it to the Shop Queue.
+   Requests and prices live in the vision-fab service, not SharePoint, so nobody else at Vision can see them.
+   The push makes an ordinary Fitting Ticket with your own sign-in; no price goes on it. */
+var API=window.VM_FAB_API||"https://vision-fab.thankfulpebble-e0927ebd.centralus.azurecontainerapps.io";
+var SCOPE="https://graph.microsoft.com/Sites.ReadWrite.All", SITEURL="https://graph.microsoft.com/v1.0/sites/visionmech.sharepoint.com,ccfe4256-b2bf-4a3b-8e37-50f8021bb3b2,acce7714-1643-4364-86e0-8641745e0281", GRAPH=SITEURL+"/lists/";
+var JOBTASKS="192b6fd5-5a12-47c1-9d1b-ba4b51e13371", JOBSL="836523ba-cd20-4736-98ce-5716668b8973";
+var msalApp=new msal.PublicClientApplication({auth:{clientId:"ece3c8e3-0f54-49dc-bf83-b46411ade0aa",authority:"https://login.microsoftonline.com/8d64d0b9-91ba-4959-a83c-2e7e8cf233b3",redirectUri:(window.location.origin+"/auth.html")},cache:{cacheLocation:"localStorage"}});
+var account=null, DB=null, TAB="act", CUR=null, BASE="", PRIO="Normal", PR=null, JOBS=null;
+var ST={"New":["Needs a price","act"],"Quoted":["Waiting on customer",""],"Change requested":["Change requested","act"],"Approved":["Approved — push to shop","act"],"In shop":["In shop","ok"],"Declined":["Declined","no"]};
+function money(n){ return "$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function wait(m){ showMsg("msg","info",m); } function bad(e){ showMsg(CUR?"msg":"topMsg","err",e.message||String(e)); }
+async function tokens(force){ try{ return await msalApp.acquireTokenSilent({scopes:[SCOPE],account:account,forceRefresh:!!force}); }catch(e){ msalApp.acquireTokenRedirect({scopes:[SCOPE]}); throw e; } }
+function exp(t){ try{ return JSON.parse(atob(t.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).exp*1000; }catch(e){ return 0; } }
+async function api(path,data){ var t=await tokens(); if(exp(t.idToken)<Date.now()+120000) t=await tokens(true); var r;
+  try{ r=await fetch(API+path,{method:data?"POST":"GET",headers:Object.assign({Authorization:"Bearer "+t.idToken},data?{"Content-Type":"application/json"}:{}),body:data?JSON.stringify(data):undefined}); }catch(e){ throw new Error("Can't reach the customer fab service. If it hasn't been set up yet, run setup_fab.sh in Cloud Shell; otherwise try again in a minute."); }
+  var j=null; try{ j=await r.json(); }catch(e){} if(!r.ok) throw new Error((j&&j.error)||("Error "+r.status)); return j; }
+async function gfetch(url,opt){ opt=opt||{}; var t=await tokens(); opt.headers=Object.assign({Authorization:"Bearer "+t.accessToken},opt.headers||{}); var r=await fetch(url,opt); if(!r.ok) throw new Error("SharePoint error "+r.status+" "+(await r.text()).slice(0,160)); return r.status===204?null:r.json(); }
+async function pull(list,sel){ var u=GRAPH+list+"/items?$expand=fields($select="+sel+")&$top=999", o=[]; while(u){ var j=await gfetch(u); (j.value||[]).forEach(function(i){ if(i.fields){ i.fields._id=i.id; o.push(i.fields); } }); u=j["@odata.nextLink"]||null; } return o; }
+E("signin").onclick=function(){ msalApp.loginRedirect({scopes:[SCOPE]}); };
+msalApp.handleRedirectPromise().then(function(r){ var all=msalApp.getAllAccounts(), a=r&&r.account?r.account:(msalApp.getActiveAccount()||all.filter(function(x){return /@visionmech\.net$/i.test(x.username||"");})[0]||all[0]||null); if(a) start(a); }).catch(function(e){ E("gateMsg").textContent="Sign-in error: "+e.message; });
+async function start(a){ account=a; msalApp.setActiveAccount(a); E("gate").style.display="none"; E("app").style.display="block"; E("who").textContent=a.name||a.username;
+  if(!VMR.isOwner(a.username)){ showMsg("topMsg","err","Customer fab requests are for Kegan and Bill only."); return; }
+  E("eGa").innerHTML=GAUGES.map(function(g){return '<option value="'+g+'">'+g+' ga</option>';}).join(""); E("eLiner").innerHTML=LINERS.map(function(l){return '<option>'+esc(l)+'</option>';}).join(""); buildTypeGrid();
+  showMsg("topMsg","info","Loading… the first load can take about 20 seconds.");
+  try{ await load(); }catch(e){ bad(e); return; } E("topMsg").className="msg";
+  var no=new URLSearchParams(location.search).get("no"); if(no) openReq(no);
+  if(window.VMAutoRefresh) VMAutoRefresh.start({refresh:async function(){ if(!CUR&&TAB!=="cust"&&TAB!=="rates") await load(); },minutes:3,watch:E("list")}); }
+async function load(){ DB=await api("/o/all"); render(); }
+/* ===== list ===== */
+function inTab(r){ return TAB==="all"||(TAB==="act"?/New|Change|Approved/.test(r.status):TAB==="cus"?r.status==="Quoted":r.status==="In shop"); }
+function render(){ var c={act:0,cus:0,shop:0,all:DB.requests.length}, t0=TAB; ["act","cus","shop"].forEach(function(k){ TAB=k; c[k]=DB.requests.filter(inTab).length; }); TAB=t0;
+  E("tabs").innerHTML=[["act","Needs you"],["cus","With the customer"],["shop","In shop"],["all","All"],["cust","Customers & links"],["rates","Rates"]].map(function(t){ return '<button data-t="'+t[0]+'"'+(TAB===t[0]?' class="on"':'')+'>'+t[1]+(t[0] in c?' · '+c[t[0]]:'')+'</button>'; }).join("");
+  E("tabs").querySelectorAll("button").forEach(function(b){ b.onclick=function(){ TAB=b.getAttribute("data-t"); E("topMsg").className="msg"; render(); }; });
+  if(TAB==="cust") return custs(); if(TAB==="rates") return ratesView();
+  var rows=DB.requests.filter(inTab);
+  E("list").innerHTML=rows.length?rows.map(function(r){ var s=ST[r.status]; return '<button class="rq" data-no="'+esc(r.no)+'"><span class="m"><span class="t">'+esc(r.no)+' · '+esc(r.company)+'</span><br><span class="s">'+esc(r.project)+' · '+r.fittings+' fittings, '+r.pieces+' pc'+(r.supplies?' · '+r.supplies+' supply lines':'')+' · need '+esc(nice(r.need))+(r.quote?' · '+money(r.quote.total):'')+(r.ft?' · '+esc(r.ft.no):'')+'</span></span><span>'+(r.prio==="Rush"?'<span class="pill rush">RUSH</span> ':'')+'<span class="pill '+s[1]+'">'+s[0]+'</span></span></button>'; }).join(""):'<div class="empty">'+(DB.customers.length?"Nothing here.":"Start in Customers &amp; links: add a customer and send them their link.")+'</div>';
+  E("list").querySelectorAll(".rq").forEach(function(b){ b.onclick=function(){ openReq(b.getAttribute("data-no")); }; }); }
+/* ===== customers ===== */
+function link(c){ return location.origin+"/fab.html#"+c.id+"."+c.key; }
+function mailto(c,sub,body){ return "mailto:"+encodeURIComponent(c.email||"")+"?subject="+encodeURIComponent(sub)+"&body="+encodeURIComponent(body); }
+function custForm(c){ return '<div class="g2">'+[["company","Company"],["contact","Contact"],["email","Email"],["phone","Phone"]].map(function(f){ return '<div><label>'+f[1]+'</label><input type="text" data-f="'+f[0]+'" value="'+esc(c[f[0]]||"")+'"></div>'; }).join("")+'</div>'; }
+function custs(){ E("list").innerHTML='<div class="card" data-id=""><h2>Add a customer</h2>'+custForm({})+'<div class="acts"><button class="btn btn-p" data-a="save">Add customer</button></div></div>'+DB.customers.map(function(c){ return '<div class="card" data-id="'+esc(c.id)+'"><h2><span>'+esc(c.company)+'</span><span class="pill '+(c.active?"ok":"no")+'">'+(c.active?"Link on":"Link off")+'</span></h2>'+custForm(c)+(c.active?'<label>Private link. Anyone who has it can send requests and approve prices for this customer.</label><div class="lnk">'+esc(link(c))+'</div>':'')+'<div class="acts"><button class="btn btn-g btn-s" data-a="save">Save</button>'+(c.active?'<button class="btn btn-p btn-s" data-a="copy">Copy link</button><button class="btn btn-g btn-s" data-a="mail">Open an email with the link</button><button class="btn btn-g btn-s" data-a="new">Replace the link</button>':'')+'<button class="btn btn-g btn-s" data-a="tog">'+(c.active?"Turn link off":"Turn link on")+'</button></div></div>'; }).join("");
+  E("list").querySelectorAll("[data-a]").forEach(function(b){ b.onclick=async function(){ var box=b.closest(".card"), id=box.getAttribute("data-id"), c=DB.customers.filter(function(x){return x.id===id;})[0], a=b.getAttribute("data-a");
+    if(a==="copy"){ try{ await navigator.clipboard.writeText(link(c)); showMsg("topMsg","ok","Link copied."); }catch(e){ showMsg("topMsg","err","Couldn't copy. Select the link and copy it by hand."); } return; }
+    if(a==="mail"){ location.href=mailto(c,"Vision Mechanical fab requests","Hi "+(c.contact||"")+",\n\nHere is your private link for sending us duct and fitting requests. Draw what you need, send it, and you'll see our price on the same page to approve.\n\n"+link(c)+"\n\nPlease keep the link within your company, since anyone who has it can approve prices for you.\n\nThank you,\n"+DB.me+"\nVision Mechanical\n719-547-0218"); return; }
+    if(a==="new"&&!confirm("Replace "+c.company+"'s link? Their old one stops working right away.")) return;
+    var d={}; if(id) d.id=id; box.querySelectorAll("[data-f]").forEach(function(i){ d[i.getAttribute("data-f")]=i.value; }); if(a==="tog") d.active=!c.active; if(a==="new") d.newLink=true;
+    b.disabled=true; try{ await api("/o/customers",d); await load(); showMsg("topMsg","ok","Saved."); }catch(e){ b.disabled=false; bad(e); } }; }); }
+/* ===== rates ===== */
+var RF=[["shopRate","Shop rate ($ per hour)"],["ductSmall","Duct & fittings, small batch (lbs per hour)"],["ductBig","Duct & fittings, big batch (lbs per hour)"],["roundPipe","Straight round pipe (lbs per hour)"],["matPerLb","Metal cost ($ per lb)"],["matMarkup","Markup on metal (%)"],["laborMarkup","Markup on shop labor (%)"]];
+function ratesView(){ E("list").innerHTML='<div class="card"><h2>Rates for the suggested price</h2><div class="hint">Only you and Bill can see these. The suggestion stays blank until the metal cost and markup are filled in.</div><div class="g2">'+RF.map(function(f){ return '<div><label for="r_'+f[0]+'">'+f[1]+'</label><input type="number" step="any" min="0" id="r_'+f[0]+'" value="'+(DB.rates[f[0]]==null?"":DB.rates[f[0]])+'"></div>'; }).join("")+'</div><div class="acts"><button class="btn btn-p" id="rSave">Save rates</button></div></div>';
+  E("rSave").onclick=async function(){ var d={}; RF.forEach(function(f){ var v=E("r_"+f[0]).value; d[f[0]]=v===""?null:+v; }); try{ DB.rates=Object.assign(DB.rates,await api("/o/rates",d)); showMsg("topMsg","ok","Rates saved."); ratesView(); }catch(e){ bad(e); } }; }
+/* ===== one request ===== */
+function setPrio(v){ PRIO=v; E("prio").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on",x.getAttribute("data-v")===v); }); }
+E("prio").querySelectorAll("button").forEach(function(b){ b.onclick=function(){ setPrio(b.getAttribute("data-v")); saveDraft(); }; });
+var HF=["project","po","contact","need","deliver","notes"]; HF.forEach(function(k){ E(k).addEventListener("input",function(){ saveDraft(); }); });
+function bodyNow(){ var b={prio:PRIO,items:ITEMS,sups:SUPS}; HF.forEach(function(k){ b[k]=E(k).value; }); return b; }
+function fill(b){ HF.forEach(function(k){ E(k).value=b[k]||""; }); setPrio(b.prio); ITEMS=JSON.parse(JSON.stringify(b.items)); SUPS=JSON.parse(JSON.stringify(b.sups)); renderItems(); renderSups(); BASE=JSON.stringify(bodyNow()); }
+function dirty(){ return !!CUR&&JSON.stringify(bodyNow())!==BASE; }
+/* fitedit.js calls this after every change to the ticket */
+function saveDraft(){ if(!CUR) return; var d=dirty(); E("saveBox").style.display=d?"block":"none"; E("saveT").textContent=CUR.meta.quote?"You changed a ticket that already has a price. Saving clears the price"+(CUR.meta.approval?" and the customer's approval":"")+", so it has to be approved again.":"You have changes that aren't saved."; pricePanel(); shopPanel(); }
+E("undoB").onclick=function(){ fill(CUR.body); saveDraft(); };
+E("saveB").onclick=function(){ go("Saving…",async function(){ await api("/o/requests/"+CUR.meta.no+"/save",{rev:CUR.meta.rev,body:bodyNow()}); },"Saved."); };
+window.addEventListener("beforeunload",function(e){ if(dirty()) e.preventDefault(); });
+async function go(m,fn,done){ var bs=E("det").querySelectorAll("button"); bs.forEach(function(b){b.disabled=true;}); wait(m); try{ await fn(); await openReq(CUR.meta.no,true); showMsg("msg","ok",done); }catch(e){ bs.forEach(function(b){b.disabled=false;}); bad(e); } }
+E("bk").onclick=function(){ if(dirty()&&!confirm("Leave without saving your changes?")) return; CUR=null; E("det").style.display="none"; E("vList").style.display="block"; load().catch(bad); };
+async function openReq(no,again){ if(!again){ showMsg("topMsg","info","Opening "+no+"…"); } var r; try{ r=await api("/o/requests/"+encodeURIComponent(no)); }catch(e){ if(again) throw e; bad(e); return; }
+  E("topMsg").className="msg"; if(!again) E("msg").className="msg"; CUR=r; var m=r.meta, s=ST[m.status], lock=m.status==="In shop"||m.status==="Declined";
+  E("vList").style.display="none"; E("det").style.display="block"; E("origBox").style.display="none"; E("orig").textContent="Show what the customer sent"; E("orig").style.display=m.rev||lock?"":"none";
+  E("dT").textContent=m.no+" · "+m.company; E("dS").innerHTML='<span class="pill '+(r.expired?"no":s[1])+'">'+(r.expired?"Price expired":s[0])+'</span>';
+  var last=m.log.filter(function(l){return l.mail==="change";}).pop(); E("dI").innerHTML=(m.status==="Change requested"&&last?'<div class="msg info" style="white-space:pre-wrap">'+esc(last.what)+'</div>':'')+(m.approval?'<div class="msg ok">'+esc(m.approval.name)+' approved '+money(m.approval.total)+' on '+esc(new Date(m.approval.at).toLocaleString())+(m.approval.po?' · PO '+esc(m.approval.po):'')+'</div>':'')+(m.ft?'<div class="msg ok">In the shop as '+esc(m.ft.no)+' on job '+esc(m.ft.job)+'. <a href="/shopqueue.html">Open the Shop Queue</a></div>':'');
+  var x=m.price||{}, g=new Date(); g.setDate(g.getDate()+30); PR={batch:x.batch||"small",extras:(x.extras||[]).map(function(e){return Object.assign({},e);}),note:x.note||"",good:x.good&&x.good>=iso(new Date())?x.good:iso(g),total:x.total||"",typed:!!x.total};
+  E("edit").style.display=lock?"none":"block"; fill(r.body); saveDraft();
+  if(lock) showOrig(r.body,true);
+  E("hist").innerHTML=m.log.slice().reverse().map(function(l){ return esc(new Date(l.at).toLocaleString())+" · <b>"+esc(l.by)+"</b> · "+esc(l.what); }).join("<br>");
+  E("ends").innerHTML=m.status==="Declined"?'<button class="btn btn-g btn-s" id="reB">Reopen this request</button>':(lock?'':'<button class="btn btn-g btn-s" id="noB">Decline this request</button>');
+  if(E("reB")) E("reB").onclick=function(){ go("Reopening…",function(){ return api("/o/requests/"+m.no+"/reopen",{}); },"Reopened."); };
+  if(E("noB")) E("noB").onclick=function(){ var n=prompt("Decline "+m.no+"? The customer sees this reason on their page:",""); if(n!==null) go("Declining…",function(){ return api("/o/requests/"+m.no+"/decline",{note:n}); },"Declined. The customer isn't emailed; they'll see it on their page."); };
+  if(!again) window.scrollTo(0,0); }
+async function showOrig(b,keep){ var box=E("origBox"); if(!keep&&box.style.display!=="none"){ box.style.display="none"; E("orig").textContent="Show what the customer sent"; return; } var m=CUR.meta;
+  box.innerHTML=await buildReportHTML({title:keep?"Ticket":"What the customer sent:",no:m.no,jobLabel:"Project",job:b.project+(b.po?" · PO "+b.po:""),by:b.contact+" ("+m.company+")",date:new Date(m.created).toLocaleDateString(),need:b.need,deliver:b.deliver,notes:b.notes,rush:b.prio==="Rush",items:b.items,sups:b.sups}); box.style.display="block"; if(!keep) E("orig").textContent="Hide what the customer sent"; }
+E("orig").onclick=function(){ showOrig(CUR.original,false); };
+/* ===== price ===== */
+function suggest(){ var r=DB.rates, sh=0, rd=0, miss=[]; ITEMS.forEach(function(i){ var l=estLbs(i); if(i.type==="rpipe") rd+=l; else sh+=l; if(!(l>0)) miss.push(i.mark+" (no pounds)"); });
+  var lined=ITEMS.filter(function(i){return i.liner!=="None";}).length; if(lined) miss.push("liner on "+lined+" fitting"+(lined>1?"s":"")); if(SUPS.length) miss.push(SUPS.length+" supply line"+(SUPS.length>1?"s":""));
+  var rate=PR.batch==="big"?r.ductBig:r.ductSmall, hrs=sh/rate+rd/r.roundPipe, lab=hrs*r.shopRate*(1+(r.laborMarkup||0)/100), ok=r.matPerLb!=null&&r.matMarkup!=null, mat=ok?(sh+rd)*r.matPerLb*(1+r.matMarkup/100):null, ex=PR.extras.reduce(function(a,e){return a+(+e.cost||0);},0);
+  return {sh:sh,rd:rd,rate:rate,hrs:hrs,lab:lab,mat:mat,ex:ex,total:ok?Math.round(lab+mat+ex):null,miss:miss}; }
+function n0(n){ return Math.round(n).toLocaleString(); }
+function pricePanel(){ var m=CUR.meta, B=E("priceBox"), c=DB.customers.filter(function(x){return x.id===m.cid;})[0];
+  if(m.status==="In shop"||m.status==="Declined"||m.status==="Approved"){ B.style.display=m.quote?"block":"none"; B.innerHTML=m.quote?'<h2>Price</h2><b style="font-size:22px">'+money(m.quote.total)+'</b>'+(m.quote.note?'<div style="white-space:pre-wrap">'+esc(m.quote.note)+'</div>':''):''; return; }
+  B.style.display="block"; var s=suggest(), d=dirty(), r=DB.rates;
+  B.innerHTML='<h2>4. Price</h2>'+(m.quote?'<div class="msg info">'+money(m.quote.total)+' is on the customer\'s page now. They aren\'t emailed automatically, so let them know: '+(c&&c.active?'<button class="btn btn-g btn-s" id="tellB">Open an email to '+esc(c.contact||c.company)+'</button>':'their link is turned off.')+'</div>':'')+
+    '<label>Batch</label><div class="seg" id="bat"><button data-v="small"'+(PR.batch==="small"?' class="on"':'')+'>Small · '+r.ductSmall+' lbs/hr</button><button data-v="big"'+(PR.batch==="big"?' class="on"':'')+'>Big · '+r.ductBig+' lbs/hr</button></div>'+
+    '<table class="pr" style="margin-top:8px"><tr><td>Shop labor: '+n0(s.sh)+' lb duct &amp; fittings'+(s.rd?', '+n0(s.rd)+' lb round pipe':'')+' = '+s.hrs.toFixed(1)+' hrs at $'+r.shopRate+(r.laborMarkup?' + '+r.laborMarkup+'%':'')+'</td><td>'+money(s.lab)+'</td></tr><tr><td>Metal: '+n0(s.sh+s.rd)+' lb'+(s.mat==null?'':' at $'+r.matPerLb+' + '+r.matMarkup+'%')+'</td><td>'+(s.mat==null?'<button class="btn btn-g btn-s" id="setR">Set metal cost &amp; markup</button>':money(s.mat))+'</td></tr><tr><td>Other costs below</td><td>'+money(s.ex)+'</td></tr><tr><td><b>Suggested price</b></td><td>'+(s.total==null?'—':money(s.total))+'</td></tr></table>'+
+    (s.miss.length?'<div class="hint" style="color:#b45309;font-weight:700">Not in the pounds: '+esc(s.miss.join(", "))+'. Add a cost line for them.</div>':'')+
+    '<label>Other costs (liner, supplies, delivery…) at the price you\'d charge</label><div id="exs">'+PR.extras.map(function(e,i){ return '<div class="ex"><input type="text" aria-label="What" data-i="'+i+'" data-k="what" placeholder="What" value="'+esc(e.what)+'"><input type="number" aria-label="Cost" step="any" data-i="'+i+'" data-k="cost" placeholder="$" value="'+esc(e.cost)+'"><button class="btn btn-g btn-s" data-x="'+i+'" aria-label="Remove">✕</button></div>'; }).join("")+'</div><button class="btn btn-g btn-s" id="exA">+ Add a cost</button>'+
+    '<div class="g2"><div><label for="pT">Your price ($)</label><input type="number" step="any" min="0" id="pT" value="'+esc(PR.typed?PR.total:(s.total==null?"":s.total))+'"></div><div><label for="pG">Good through</label><input type="date" id="pG" value="'+esc(PR.good)+'"></div></div><label for="pN">Note to the customer (tax, delivery, lead time)</label><textarea id="pN" rows="2" maxlength="1500">'+esc(PR.note)+'</textarea>'+
+    '<div class="acts"><button class="btn btn-p" id="pGo"'+(d?' disabled':'')+'>'+(m.quote?"Post the new price":"Post price for approval")+'</button>'+(PR.typed&&s.total!=null?'<button class="btn btn-g" id="pS">Use '+money(s.total)+'</button>':'')+'</div>'+(d?'<div class="hint">Save your ticket changes first.</div>':'');
+  E("bat").querySelectorAll("button").forEach(function(b){ b.onclick=function(){ PR.batch=b.getAttribute("data-v"); pricePanel(); }; });
+  E("exA").onclick=function(){ PR.extras.push({what:"",cost:""}); pricePanel(); var l=E("exs").lastElementChild; if(l) l.querySelector("input").focus(); };
+  E("exs").querySelectorAll("input").forEach(function(i){ i.onchange=function(){ var e=PR.extras[+i.getAttribute("data-i")], k=i.getAttribute("data-k"); e[k]=k==="cost"?(parseFloat(i.value)||0):i.value; if(k==="cost") setTimeout(pricePanel,0); }; });
+  E("exs").querySelectorAll("[data-x]").forEach(function(b){ b.onclick=function(){ PR.extras.splice(+b.getAttribute("data-x"),1); pricePanel(); }; });
+  E("pT").oninput=function(){ PR.total=E("pT").value; PR.typed=PR.total!==""; }; E("pG").onchange=function(){ PR.good=E("pG").value; }; E("pN").oninput=function(){ PR.note=E("pN").value; };
+  if(E("pS")) E("pS").onclick=function(){ PR.typed=false; PR.total=""; pricePanel(); }; if(E("setR")) E("setR").onclick=function(){ if(dirty()&&!confirm("Leave without saving your changes?")) return; CUR=null; E("det").style.display="none"; E("vList").style.display="block"; TAB="rates"; render(); };
+  if(E("tellB")) E("tellB").onclick=function(){ location.href=mailto(c,"Price for "+m.no+", "+m.project,"Hi "+(c.contact||"")+",\n\nYour price for "+m.project+" ("+m.no+") is ready. Please check the drawings and sizes along with the price. Once you approve it on your page, we can release it to our shop.\n\n"+link(c)+"\n\nIf anything needs to change, you can tell us right there too.\n\nThank you,\n"+DB.me+"\nVision Mechanical\n719-547-0218"); };
+  E("pGo").onclick=function(){ var t=parseFloat(E("pT").value); if(!(t>0)){ bad(new Error("Enter a price.")); return; } var now=suggest(); go("Posting the price…",function(){ return api("/o/requests/"+m.no+"/quote",{rev:m.rev,price:{batch:PR.batch,extras:PR.extras.filter(function(e){return e.what||+e.cost;}).map(function(e){return {what:e.what,cost:+e.cost||0};}),total:t,suggested:now.total,note:PR.note,good:PR.good}}); },"The price is on the customer's page. Let them know it's ready."); }; }
+/* ===== push to the shop ===== */
+async function shopPanel(){ var m=CUR.meta, S=E("shopBox"); S.style.display=m.status==="Approved"?"block":"none"; if(m.status!=="Approved") return;
+  S.innerHTML='<h2>5. Push to the shop</h2><label for="jb">Job number</label><input id="jb" list="jbl" autocomplete="off" placeholder="Pick a job or type a number"><datalist id="jbl"></datalist><div class="hint">The shop gets the approved ticket with no price on it.</div><div class="acts"><button class="btn btn-p" id="push"'+(dirty()?' disabled':'')+'>Push to the shop</button></div>';
+  E("push").onclick=push;
+  if(!JOBS){ try{ var a={}, seen={}; (await pull(JOBSL,"Title,Archive")).forEach(function(j){ if(j.Archive===true||j.Archive==="Yes") a[String(j.Title).trim()]=1; }); JOBS=(await pull(JOBTASKS,"JobNo,JobName,Active")).filter(function(t){ var n=String(t.JobNo||"").trim(); if(!n||seen[n]||a[n]||t.Active==="No") return false; return seen[n]=1; }).map(function(t){return {no:String(t.JobNo).trim(),name:String(t.JobName||"").trim()};}).sort(function(x,y){return x.name.localeCompare(y.name);}); }catch(e){ JOBS=null; } }
+  if(E("jbl")&&JOBS) E("jbl").innerHTML=JOBS.map(function(j){ return '<option value="'+esc(j.no)+'">'+esc(j.name)+'</option>'; }).join(""); }
+function push(){ var m=CUR.meta, job=E("jb").value.trim(), J=(JOBS||[]).filter(function(j){return j.no.toLowerCase()===job.toLowerCase();})[0]; if(!job){ bad(new Error("Pick the job number first.")); return; }
+  if(!J&&!confirm(job+" isn't in the portal's job list. Push it to the shop under that number anyway?")) return; if(J) job=J.no;
+  go("Pushing to the shop…",async function(){
+    var f=await api("/o/requests/"+m.no); if(f.meta.status!=="Approved"||f.meta.rev!==m.rev||f.meta.approval.rev!==f.meta.rev) throw new Error("This request changed. Go back and open it again.");
+    var L=(await gfetch(SITEURL+"/lists?$select=id,displayName&$top=999")).value.filter(function(l){return (l.displayName||"").toLowerCase()==="fitting tickets";})[0]; if(!L) throw new Error("The Fitting Tickets list wasn't found.");
+    var cols={}; (await gfetch(GRAPH+L.id+"/columns?$select=name,readOnly")).value.forEach(function(c){ if(!c.readOnly) cols[c.name]=1; });
+    var tag="["+m.no+"] ", by=m.company+" (customer)", name=J?J.name:m.company, b=f.body, h={job:job,jobName:name,by:by,email:(account.username||"").toLowerCase(),need:b.need,prio:b.prio,deliver:b.deliver,stratus:"",notes:tag+"Outside customer: "+m.company+", "+b.project+"."+(b.notes?"\n"+b.notes:""),log:"outside customer request "+m.no+", pushed by "+DB.me};
+    var trim=function(o){ Object.keys(o).forEach(function(k){ if((k!=="Title"&&!cols[k])||o[k]==="") delete o[k]; }); return o; };
+    /* if an earlier try got partway, finish that ticket instead of making a second one */
+    var it=(await pull(L.id,"Title,Notes")).filter(function(t){return String(t.Notes||"").indexOf(tag)===0;})[0], id=it?it._id:null, fields=trim(ticketFields(h));
+    if(!id) id=(await gfetch(GRAPH+L.id+"/items",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fields:fields})})).id;
+    var no="FT-"+String(id).padStart(4,"0"), html=await buildReportHTML({no:no,job:job+" "+name,by:by,need:h.need,deliver:h.deliver,notes:h.notes,rush:h.prio==="Rush"});
+    await gfetch(GRAPH+L.id+"/items/"+id+"/fields",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign(it?{JobNo:job,JobName:name}:{},trim({Title:no+" | "+job+" "+name+" | "+by,TicketNo:no,ReportHTML:html})))});
+    await api("/o/requests/"+m.no+"/released",{rev:m.rev,ft:no,job:job});
+  },"It's in the Shop Queue."); }
+</script>
+<script src="/feedback.js" defer></script>
+</body>
+</html>

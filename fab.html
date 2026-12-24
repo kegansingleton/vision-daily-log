@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#7f1d1d">
+<title>Vision Mechanical — Fab Request</title>
+<link rel="stylesheet" href="/fitedit.css">
+<link rel="icon" type="image/png" href="/favicon-32.png">
+<style>
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1;padding:11px;border-radius:10px;border:1.5px solid #cbd5e1;background:#fff;font-weight:800;font-size:14px;cursor:pointer;color:var(--gry)}
+.tabs button.on{background:var(--vm);border-color:var(--vm);color:#fff}
+.rq{display:flex;gap:10px;align-items:center;width:100%;text-align:left;font-family:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;cursor:pointer}
+.rq .m{flex:1;min-width:0}.rq .t{font-weight:800;font-size:15px}.rq .s{font-size:13px;color:var(--mut);margin-top:3px}
+.pill{font-size:12px;font-weight:800;border-radius:12px;padding:4px 10px;white-space:nowrap;background:var(--grybg);color:var(--gry)}
+.pill.act{background:var(--ambbg);color:var(--amb)}.pill.ok{background:var(--okbg);color:var(--ok)}.pill.no{background:var(--redbg);color:var(--red)}
+.price{font-size:32px;font-weight:800;margin:2px 0}.rep{overflow:auto}.rep img{max-width:100%}
+.ck{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;font-weight:600;color:var(--ink);margin:12px 0}.ck input{width:22px;height:22px;flex:0 0 22px;margin:0}
+button:focus-visible,a:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+@media print{header,.tabs,.bar,.np{display:none!important}.wrap{padding:0}}
+</style>
+</head>
+<body>
+<header><div class="row">
+  <img src="https://img1.wsimg.com/isteam/ip/758c2db3-5548-4484-9c69-07d1b4315f5e/logo%20main%20jpg.jpg/:/rs=h:96,m/qt=q:92" alt="Vision Mechanical">
+  <div><h1>Fab Request</h1><div class="who" id="who"></div></div>
+</div></header>
+<div class="wrap">
+  <div class="msg info" id="topMsg" role="status">Opening your page… the first load can take about 20 seconds.</div>
+  <div id="main" style="display:none">
+    <div class="tabs"><button id="tNew" class="on">New request</button><button id="tMine">My requests <span id="mineN"></span></button></div>
+    <div id="vNew">
+      <div class="card">
+        <h2>1. Your request</h2>
+        <div class="g2">
+          <div><label for="project">Project name</label><input type="text" id="project" maxlength="120"></div>
+          <div><label for="po">PO number (if you have one)</label><input type="text" id="po" maxlength="60"></div>
+          <div><label for="contact">Your name</label><input type="text" id="contact" maxlength="80"></div>
+          <div><label for="need">Needed by</label><input type="date" id="need"></div>
+        </div>
+        <label>Priority</label><div class="seg" id="prio"><button data-v="Normal" class="on">Normal</button><button data-v="Rush" class="rush">Rush</button></div>
+        <label for="deliver">Pickup or delivery</label><input type="text" id="deliver" maxlength="200" placeholder="e.g. We'll pick up, or a delivery address">
+        <label for="notes">Notes</label><textarea id="notes" rows="2" maxlength="3000" placeholder="Anything that applies to the whole request"></textarea>
+      </div>
+      <div class="card">
+        <h2><span>2. Fittings <span id="cnt" style="color:#6b7280;font-weight:700;font-size:13px"></span></span><button class="btn btn-p btn-s" id="addBtn">+ Add fitting</button></h2>
+        <div id="items"></div>
+      </div>
+      <div class="card">
+        <h2><span>3. Hardware &amp; supplies <span id="supCnt" style="color:#6b7280;font-weight:700;font-size:13px"></span></span><button class="btn btn-g btn-s" id="supAdd">+ Add item</button></h2>
+        <div id="sups"><div class="empty">Optional: screws, sealer, hangers, rod, Unistrut…</div></div>
+        <div class="msg" id="msg" role="status"></div>
+      </div>
+    </div>
+    <div id="vMine" style="display:none"></div>
+  </div>
+</div>
+<div class="bar" id="bar" style="display:none"><div class="in"><div class="cnt" id="barCnt"></div><button class="btn btn-p" id="sendBtn">Send for pricing</button></div></div>
+<script>window.VM_HIDE_LBS=true;</script>
+<script src="/fitedit.js"></script>
+<script>
+/* Outside customers: draw fittings, send them for pricing, approve the price. No Vision sign-in: the private link's key
+   (after the #, so it never reaches a web server log) is the way in. Everything goes through the vision-fab service. */
+var API=window.VM_FAB_API||"https://vision-fab.thankfulpebble-e0927ebd.centralus.azurecontainerapps.io";
+var KEY=(/^#([A-Za-z0-9._-]+)$/.exec(location.hash)||[])[1]||"", ME=null, PRIO="Normal", SENDID="", OPEN=null;
+var ST={"New":["Being priced",""],"Quoted":["Price ready — needs your approval","act"],"Change requested":["Vision is making your change",""],"Approved":["Approved","ok"],"In shop":["In the shop","ok"],"Declined":["Declined","no"]};
+function money(n){ return "$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function when(s){ return s?new Date(s).toLocaleDateString():""; }
+function uid(){ var b=crypto.getRandomValues(new Uint8Array(16)); b[6]=b[6]&15|64; b[8]=b[8]&63|128; var h=Array.from(b,function(x){return x.toString(16).padStart(2,"0");}).join(""); return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20); }
+async function api(path,data){ var r; try{ r=await fetch(API+path,{method:data?"POST":"GET",headers:Object.assign({"X-Fab-Key":KEY},data?{"Content-Type":"application/json"}:{}),body:data?JSON.stringify(data):undefined}); }catch(e){ throw new Error("Couldn't reach Vision. Check your connection and try again."); }
+  var j=null; try{ j=await r.json(); }catch(e){} if(!r.ok) throw new Error((j&&j.error)||"Something went wrong. Try again in a minute."); return j; }
+function dkey(){ return "vm_fab_draft_"+KEY.split(".")[0]; }
+function saveDraft(){ var d={project:E("project").value,po:E("po").value,contact:E("contact").value,need:E("need").value,deliver:E("deliver").value,notes:E("notes").value,prio:PRIO,sendId:SENDID,items:ITEMS,sups:SUPS}; try{ localStorage.setItem(dkey(),JSON.stringify(d)); }catch(e){} }
+function setPrio(v){ PRIO=v; E("prio").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on",x.getAttribute("data-v")===v); }); }
+function blank(){ ITEMS=[]; SUPS=[]; SENDID=uid(); ["project","po","deliver","notes"].forEach(function(k){ E(k).value=""; }); E("contact").value=ME.contact||""; E("need").value=iso(addDays(new Date(),7)); setPrio("Normal"); renderItems(); renderSups(); }
+function show(v){ var n=v==="new"; E("vNew").style.display=n?"block":"none"; E("vMine").style.display=n?"none":"block"; E("bar").style.display=n?"block":"none"; E("tNew").classList.toggle("on",n); E("tMine").classList.toggle("on",!n); if(!n&&!OPEN) mine(); window.scrollTo(0,0); }
+function mine(){ OPEN=null; var act=ME.requests.filter(function(r){return r.status==="Quoted"&&!r.expired;}).length; E("mineN").textContent=ME.requests.length?"("+ME.requests.length+(act?", "+act+" to approve":"")+")":"";
+  E("vMine").innerHTML=ME.requests.length?ME.requests.map(function(r){ var s=r.expired?["Price expired","no"]:(ST[r.status]||[r.status,""]); return '<button class="rq" data-no="'+esc(r.no)+'"><span class="m"><span class="t">'+esc(r.no)+' · '+esc(r.project)+'</span><br><span class="s">Sent '+esc(when(r.created))+' · '+r.fittings+' fittings, '+r.pieces+' pc'+(r.supplies?' · '+r.supplies+' supply lines':'')+' · needed '+esc(nice(r.need))+(r.quote?' · '+money(r.quote.total):'')+'</span></span><span class="pill '+s[1]+'">'+esc(s[0])+'</span></button>'; }).join(""):'<div class="empty">Nothing sent yet. Start with a new request.</div>';
+  E("vMine").querySelectorAll(".rq").forEach(function(b){ b.onclick=function(){ detail(b.getAttribute("data-no")); }; }); }
+async function reload(){ ME=await api("/c/me"); if(!OPEN) mine(); }
+async function detail(no){ OPEN=no; E("topMsg").className="msg"; E("vMine").innerHTML='<div class="empty">Opening '+esc(no)+'…</div>'; var r; try{ r=await api("/c/requests/"+no); }catch(e){ E("vMine").innerHTML='<div class="msg err">'+esc(e.message)+'</div><button class="btn btn-g" id="bk">Back</button>'; E("bk").onclick=mine; return; }
+  var html=await buildReportHTML({title:"Fab request",no:r.no,jobLabel:"Project",job:r.body.project+(r.po?" · PO "+r.po:""),by:r.body.contact,date:when(r.created),need:r.body.need,deliver:r.body.deliver,notes:r.body.notes,rush:r.body.prio==="Rush",hideLbs:true,items:r.body.items,sups:r.body.sups});
+  if(OPEN!==no) return; var q=r.quote, s=r.expired?["Price expired","no"]:(ST[r.status]||[r.status,""]), h='<div class="np" style="display:flex;gap:8px;margin-bottom:10px"><button class="btn btn-g btn-s" id="bk">← All requests</button><button class="btn btn-g btn-s" id="pr">Print</button></div>';
+  if(q){ h+='<div class="card"><h2><span>Price</span><span class="pill '+s[1]+'">'+esc(s[0])+'</span></h2><div class="price">'+money(q.total)+'</div>'+(q.note?'<div style="white-space:pre-wrap;font-size:14.5px;margin:6px 0">'+esc(q.note)+'</div>':'')+(q.good?'<div class="hint">Good through '+esc(nice(q.good))+'</div>':'');
+    if(r.status==="Quoted"&&r.expired) h+='<div class="msg err">This price has expired. Call Vision at <a href="tel:+17195470218">719-547-0218</a> for an updated one.</div>';
+    else if(r.status==="Quoted") h+='<div class="np"><p style="font-size:14px">Check every drawing, size and quantity below. The shop builds from what you approve.</p><div class="g2"><div><label for="aName">Your name</label><input type="text" id="aName" maxlength="80" value="'+esc(r.contact)+'"></div><div><label for="aPo">PO number (if you have one)</label><input type="text" id="aPo" maxlength="60" value="'+esc(r.po)+'"></div></div><label class="ck"><input type="checkbox" id="aOk"><span>I approve this price and the drawings below, and I\'m authorized to order this work.</span></label><button class="btn btn-p" id="aGo">Approve '+money(q.total)+'</button><div class="msg" id="aMsg" role="status"></div><label for="cNote" style="margin-top:18px">Something not right? Tell us what to change</label><textarea id="cNote" rows="2" maxlength="2000"></textarea><button class="btn btn-g btn-s" id="cGo" style="margin-top:6px">Ask for a change</button></div>';
+    if(r.approval) h+='<div class="msg ok">Approved by '+esc(r.approval.name)+' on '+esc(new Date(r.approval.at).toLocaleString())+(r.approval.po?' · PO '+esc(r.approval.po):'')+'</div>'; h+='</div>'; }
+  else h+='<div class="card"><h2><span>'+esc(r.no)+'</span><span class="pill '+s[1]+'">'+esc(s[0])+'</span></h2>'+(r.declined?'<div style="white-space:pre-wrap">'+esc(r.declined)+'</div>':(r.status==="Declined"?'Call Vision at 719-547-0218 with any questions.':'We\'ll send you a price. This page shows it as soon as it\'s ready.'))+'</div>';
+  E("vMine").innerHTML=h+'<div class="card rep">'+html+'</div>'; E("bk").onclick=function(){ mine(); reload().catch(function(){}); }; E("pr").onclick=function(){ window.print(); };
+  if(E("aGo")){ var act=async function(btn,path,data){ btn.disabled=true; showMsg("aMsg","info","Sending…"); try{ await api("/c/requests/"+no+path,data); await reload(); await detail(no); }catch(e){ btn.disabled=false; showMsg("aMsg","err",e.message); } };
+    E("aGo").onclick=function(){ if(!E("aName").value.trim()||!E("aOk").checked){ showMsg("aMsg","err","Enter your name and check the box to approve."); return; } act(E("aGo"),"/approve",{quote:q.id,total:q.total,name:E("aName").value,po:E("aPo").value,agree:true}); };
+    E("cGo").onclick=function(){ if(!E("cNote").value.trim()){ showMsg("aMsg","err","Tell us what needs to change."); return; } act(E("cGo"),"/change",{quote:q.id,note:E("cNote").value}); }; } }
+E("tNew").onclick=function(){ OPEN=null; show("new"); }; E("tMine").onclick=function(){ OPEN=null; show("mine"); reload().catch(function(){}); };
+E("prio").querySelectorAll("button").forEach(function(b){ b.onclick=function(){ setPrio(b.getAttribute("data-v")); saveDraft(); }; });
+E("sendBtn").onclick=async function(){ var miss=[]; if(!E("project").value.trim()) miss.push("Project name"); if(!E("contact").value.trim()) miss.push("Your name"); if(!E("need").value) miss.push("Needed by"); if(!ITEMS.length&&!SUPS.length) miss.push("At least one fitting or supply item");
+  var see=function(){ E("msg").scrollIntoView({behavior:"smooth",block:"center"}); }; if(miss.length){ showMsg("msg","err","Still needed: "+miss.join(", ")+"."); see(); return; }
+  var b=E("sendBtn"); b.disabled=true; showMsg("msg","info","Sending…"); see();
+  try{ var r=await api("/c/requests",{sendId:SENDID,project:E("project").value,po:E("po").value,contact:E("contact").value,need:E("need").value,prio:PRIO,deliver:E("deliver").value,notes:E("notes").value,items:ITEMS,sups:SUPS});
+    try{ localStorage.removeItem(dkey()); }catch(e){} blank(); E("msg").className="msg"; showMsg("topMsg","ok","Sent. Your request number is "+r.no+". Your price will show here under My requests."); show("mine"); await reload(); }
+  catch(e){ showMsg("msg","err",e.message+" Your request is still here on this device."); see(); } b.disabled=false; };
+(async function(){
+  E("eGa").innerHTML=GAUGES.map(function(g){return '<option value="'+g+'">'+g+' ga</option>';}).join(""); E("eLiner").innerHTML=LINERS.map(function(l){return '<option>'+esc(l)+'</option>';}).join(""); buildTypeGrid();
+  if(!KEY){ showMsg("topMsg","err","This page opens from the private link Vision sent you. Call 719-547-0218 if you need it again."); return; }
+  try{ ME=await api("/c/me"); }catch(e){ showMsg("topMsg","err",e.message); return; }
+  E("topMsg").className="msg"; E("who").textContent=ME.company; E("main").style.display="block"; blank();
+  var d=null; try{ d=JSON.parse(localStorage.getItem(dkey())||"null"); }catch(e){}
+  if(d&&d.items){ ["project","po","contact","need","deliver","notes"].forEach(function(k){ E(k).value=d[k]||""; }); setPrio(d.prio||"Normal"); SENDID=d.sendId||SENDID; ITEMS=d.items; SUPS=d.sups||[]; renderItems(); renderSups(); if(ITEMS.length||SUPS.length) showMsg("topMsg","info","Picked up the request you hadn't sent yet."); }
+  ["project","po","contact","need","deliver","notes"].forEach(function(k){ E(k).addEventListener("input",saveDraft); });
+  mine(); show(!(ITEMS.length||SUPS.length)&&ME.requests.some(function(r){return r.status==="Quoted";})?"mine":"new");
+})();
+</script>
+</body>
+</html>
