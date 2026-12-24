@@ -16,7 +16,7 @@
   function orderBy(eff){ var p=eff.split("-"),d=new Date(+p[0],+p[1]-1,+p[2]); do{ d.setDate(d.getDate()-1); var k=(d.getMonth()+1)+"/"+d.getDate(); }while([0,5,6].indexOf(d.getDay())>-1||["1/1","7/4","12/25"].indexOf(k)>-1);
     return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); }
   /* first hit wins, so the specific ones come first */
-  var TYPES=[[/webstone/i,/WEBSTONE/],[/flare/i,/FLARE/],[/strut fitting/i,/STRUT.*(FITTING|CLAMP|BRACKET|NUT)/],[/strut/i,/STRUT/],[/dwv/i,/\bDWV\b/],[/refrigeration/i,/REFRIG|\bACR\b|SCHRADER/],[/pureflow|\bpex\b/i,/\bPEX\b|PUREFLOW/],[/regulator/i,/\bPRV\b|REGULATOR/],
+  var TYPES=[[/webstone/i,/WEBSTONE/],[/flare/i,/FLARE/],[/strut fitting/i,/STRUT.*(FITTING|CLAMP|BRACKET|\bNUT|BASE|\bELL|PLATE|ANGLE|\bTEE|WASHER|END CAP|HOLE)|HOLE.*STRUT|CLAMP.*STRUT/],[/strut/i,/STRUT/],[/dwv/i,/\bDWV\b/],[/refrigeration/i,/REFRIG|\bACR\b|SCHRADER/],[/pureflow|\bpex\b/i,/\bPEX\b|PUREFLOW/],[/regulator/i,/\bPRV\b|REGULATOR/],
     [/\brod\b/i,/ALL ?THREAD|\bATR\b|THREADED ROD/],[/stainless.*nipple/i,/(\bSS\b|STAINLESS).*NIPPLE|NIPPLE.*(\bSS\b|STAINLESS)/],[/brass.*nipple/i,/BRASS.*NIPPLE|NIPPLE.*BRASS/],[/chrome.*nipple/i,/CHROME.*NIPPLE|NIPPLE.*CHROME/],[/nipple/i,/NIPPLE/],[/brass (flare )?fitting/i,/BRASS/],
     [/gruvlok|grooved/i,/GROOVED|GRUVLOK/],[/valve|\bstrainer/i,/VALVE|\bVLV\b|\bBV\b|\bBFV\b|STRAINER/],[/\bpress\b/i,/PRO ?PRESS|\bPRESS\b/],[/hanger/i,/HANGER|CLEVIS/],[/coupling|gasket/i,/NO ?HUB|HUSKY/]];
   var FIT=TYPES[2], STRUT=TYPES[3];
