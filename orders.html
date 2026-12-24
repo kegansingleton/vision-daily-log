@@ -9,6 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
 <script src="/autorefresh.js"></script>
 <script src="/roles.js"></script>
+<script src="/pricealerts.js"></script>
 <style>
 :root{--vm:#c0392b;--vm2:#7f1d1d;--page:#f4f5f7;--surface:#fff;--ink:#111827;--ink2:#4b5563;--muted:#6b7280;--line:#e5e7eb;--wash:#f9fafb;
   --s1:#2a78d6;--track:#dbe8f8;--good:#15803d;--goodbg:#dcfce7;--warn:#a16207;--warnbg:#fef3c7;--crit:#b91c1c;--critbg:#fde8e8;--info:#1e40af;--infobg:#dbeafe}
@@ -73,6 +74,10 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:#fff7f6}
 .spark{display:block}
 .empty{padding:26px;text-align:center;color:var(--muted)}
 .tip{position:fixed;z-index:9999;background:#111827;color:#fff;font-size:12px;padding:6px 9px;border-radius:7px;pointer-events:none;display:none;max-width:320px}
+.pa-strip{display:none;align-items:center;gap:10px;flex-wrap:wrap;border-left:5px solid var(--warn);background:var(--warnbg)}
+.pa-strip b{color:#713f12}.pa-ty{font-size:11.5px;font-weight:700;color:var(--ink2)}
+#paList th{white-space:nowrap}
+@media(max-width:700px){#paList thead{display:none}#paList tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}#paList td{display:flex;justify-content:space-between;gap:14px;border:none;padding:3px 4px;text-align:right;white-space:normal}#paList td:before{content:attr(data-l);font-size:12px;font-weight:800;color:var(--ink2);text-align:left;flex:none}}
 </style>
 </head>
 <body>
@@ -95,6 +100,7 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:#fff7f6}
 
   <!-- OPEN -->
   <section id="v-open">
+    <div class="card pa-strip" id="paStrip"></div>
     <div class="tiles" id="openTiles"></div>
     <div class="card">
       <div class="filters">
@@ -132,6 +138,11 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:#fff7f6}
       <select id="iVen"><option value="">All vendors</option></select>
       <span class="muted" id="iNote"></span>
     </div></div>
+    <div class="card" id="cPA" style="display:none"><h3>Price alerts <span class="sp"></span><span class="muted" id="paAsOf"></span></h3>
+      <div class="chips" id="paChips" style="margin:0 0 10px"></div>
+      <div class="scroll" id="paList"></div>
+      <div class="muted" style="margin-top:8px">List prices from Harrison (HPH). Check your multiplier, and ask the vendor if the cutoff is the order date or the ship date.</div>
+    </div>
     <div class="tiles" id="insTiles"></div>
     <div class="grid2">
       <div class="card" id="cTopCost"><h3>Top 100 most costly <span class="sp"></span><span class="muted">total $ spent</span></h3><div class="scroll" id="topCost"></div></div>
@@ -544,8 +555,30 @@ E("impGo").onclick=async function(){
   E("impMsg").textContent="Done: "+done.toLocaleString()+" loaded"+(fail?", "+fail+" failed (run it again to retry)":"")+". Reloading…"; E("impGo").disabled=false;
   setTimeout(function(){ location.reload(); },1500); };
 
+/* ===== price alerts ===== */
+var PA=null, PA_ALL=false;
+function paRows(){ if(!PA) return []; var t=today(), yr=addDays(t,-365), hist=LINES.filter(function(l){return !isCx(l)&&lineDate(l)>=yr;});
+  /* same maker, date and % = one row, so NIBCO's 14 valve lines don't flood the card */
+  var g={}; PA.rows.filter(function(a){return a.eff>t;}).forEach(function(a){ var m=VMPrice.match(a,hist), k=[a.mfr,a.eff,a.chg].join("|"), x=g[k]=g[k]||{a:a,prods:[],s:{},m:{}}; x.prods.push(a.prod);
+    m.sure.forEach(function(l){x.s[l.key]=l;}); m.maybe.forEach(function(l){x.m[l.key]=l;}); });
+  return Object.keys(g).map(function(k){ var x=g[k], a=x.a, sl=Object.keys(x.s), sure=!!sl.length, use=sure?sl.map(function(i){return x.s[i];}):Object.keys(x.m).map(function(i){return x.m[i];}), sp=use.reduce(function(s,l){return s+(cost(l).tot||0);},0);
+    return {a:a,prods:x.prods,by:VMPrice.orderBy(a.eff),sure:sure,n:use.length,sp:sp,hit:a.pct!=null?sp/4*a.pct/100:null}; })
+    .sort(function(x,y){ return x.by.localeCompare(y.by)||(y.sure-x.sure)||(y.hit||0)-(x.hit||0)||(y.a.pct||0)-(x.a.pct||0); }); }
+function daysTo(d){ var p=d.split("-"),q=today().split("-"); return Math.round((new Date(+p[0],p[1]-1,+p[2])-new Date(+q[0],q[1]-1,+q[2]))/864e5); }
+/* owners and people with the Admin check only (Kegan 12/24) */
+async function loadPA(){ if(!IS_ADMIN||!window.VMPrice) return; try{ PA=await VMPrice.feed(); renderPA(); }catch(e){ if(!PA){ E("cPA").style.display=""; E("paList").innerHTML='<div class="empty">Couldn\'t reach Harrison\'s price list. It will try again on its own.</div>'; } } }
+function renderPA(){ if(!PA||!IS_ADMIN) return; var all=paRows(), ours=all.filter(function(r){return r.n;}), show=PA_ALL?all:ours;
+  E("cPA").style.display=""; E("paAsOf").textContent="Harrison list dated "+shortD(PA.asOf)+(PA.stale?" · saved copy, couldn't reach the list":"");
+  E("paChips").innerHTML='<button class="chip'+(PA_ALL?'':' on')+'" data-pa="0">Things we buy ('+ours.length+')</button><button class="chip'+(PA_ALL?' on':'')+'" data-pa="1">Everything coming ('+all.length+')</button>';
+  E("paChips").querySelectorAll("button").forEach(function(b){ b.onclick=function(){ PA_ALL=b.getAttribute("data-pa")==="1"; renderPA(); }; });
+  E("paList").innerHTML=show.length?'<table><thead><tr><th>Order by</th><th>Product</th><th class="n">Increase</th><th>Starts</th><th>Have we bought it? (12 mo.)</th>'+(COSTS?'<th class="n">Costs us per quarter</th>':'')+'</tr></thead><tbody>'+show.map(function(r){ var d=daysTo(r.by), big=r.a.pct>=10;
+    return '<tr><td data-l="Order by"><span><b class="'+(d<=7?"od":"soon")+'">'+shortD(r.by)+'</b><div class="muted">'+(d<0?"passed":d===0?"today":d+" day"+(d===1?"":"s")+" left")+'</div></span></td><td data-l="Product"><span><b>'+esc(r.a.mfr)+'</b><div class="muted">'+esc(r.prods.slice(0,3).join(", ")+(r.prods.length>3?" + "+(r.prods.length-3)+" more":""))+'</div></span></td><td class="n" data-l="Increase"><span class="'+(big?"up":"")+'">'+esc(r.a.pct!=null&&!/up to|-/.test(r.a.chg)?"+"+r.a.chg:r.a.chg)+'</span></td><td data-l="Starts">'+shortD(r.a.eff)+'</td><td data-l="Bought (12 mo.)"><span>'+
+      (r.n?'<span class="pill '+(r.sure?"p-rec":"p-part")+'">'+(r.sure?"Yes":"Maybe")+'</span> '+r.n+' order line'+(r.n===1?"":"s")+(COSTS&&r.sp?" · "+money0(r.sp):"")+(r.sure?"":'<div class="muted">Right type, brand not on the order</div>'):'<span class="muted">No match</span>')+'</span></td>'+(COSTS?'<td class="n" data-l="Costs us per quarter">'+(r.n&&r.hit?'<b>'+(r.sure?"+":"up to +")+money0(r.hit)+'</b>':'—')+'</td>':'')+'</tr>'; }).join("")+'</tbody></table>':'<div class="empty">Nothing coming up on things we buy.</div>';
+  var soon=ours.filter(function(r){var d=daysTo(r.by); return d>=0&&d<=14;}); E("paStrip").style.display=soon.length?"flex":"none";
+  if(soon.length){ E("paStrip").innerHTML='<span><b>'+soon.length+' price increase'+(soon.length===1?"":"s")+' coming on things we buy.</b> First order-by date: <b>'+shortD(soon[0].by)+'</b></span><span class="sp" style="flex:1"></span><button class="btn sm" id="paGo">See price alerts</button>'; E("paGo").onclick=function(){ document.querySelector('#tabs [data-t="ins"]').click(); E("cPA").scrollIntoView(); }; } }
+
 /* ===== tabs / wiring ===== */
-function render(){ if(TAB==="open") renderOpen(); else if(TAB==="hist") renderHist(); else if(TAB==="ins") renderIns(); }
+function render(){ if(TAB==="open") renderOpen(); else if(TAB==="hist") renderHist(); else if(TAB==="ins") renderIns(); renderPA(); }
 E("tabs").addEventListener("click",function(e){ var b=e.target.closest("[data-t]"); if(!b) return; TAB=b.getAttribute("data-t");
   E("tabs").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on",x===b); }); ["open","hist","ins","adm"].forEach(function(t){ E("v-"+t).style.display=t===TAB?"":"none"; }); render(); });
 ["oq","oJob","oVen","oTo"].forEach(function(id){ E(id).addEventListener("input",renderOpen); });
@@ -565,8 +598,8 @@ async function start(a){
   E("gate").style.display="none"; E("app").style.display="block"; E("newTop").style.display="";
   if(SETUP_USERS.indexOf(me)>-1) E("tabAdm").style.display="";
   var QP=new URLSearchParams(location.search); if(QP.get("chip")) OF.chip=QP.get("chip");
-  fillFilters(); render();
-  if(window.VMAutoRefresh) VMAutoRefresh.start({minutes:3, refresh:async function(){ await load(); fillFilters(); render(); }});
+  fillFilters(); render(); loadPA();
+  if(window.VMAutoRefresh) VMAutoRefresh.start({minutes:3, refresh:async function(){ await load(); fillFilters(); render(); loadPA(); }});
   var qt=QP.get("tab"); if(qt){ var tb=document.querySelector('#tabs [data-t="'+qt+'"]'); if(tb&&tb.style.display!=="none") tb.click(); }
 }
 </script>
