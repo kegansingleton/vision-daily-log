@@ -16,14 +16,22 @@
   function orderBy(eff){ var p=eff.split("-"),d=new Date(+p[0],+p[1]-1,+p[2]); do{ d.setDate(d.getDate()-1); var k=(d.getMonth()+1)+"/"+d.getDate(); }while([0,5,6].indexOf(d.getDay())>-1||["1/1","7/4","12/25"].indexOf(k)>-1);
     return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); }
   /* first hit wins, so the specific ones come first */
-  var TYPES=[[/strut fitting/i,/STRUT.*(FITTING|CLAMP|BRACKET|NUT)/],[/strut/i,/STRUT/],[/dwv/i,/\bDWV\b/],[/refrigeration/i,/REFRIG|\bACR\b|SCHRADER/],[/pureflow|\bpex\b/i,/\bPEX\b|PUREFLOW/],[/regulator/i,/\bPRV\b|REGULATOR/],
+  var TYPES=[[/webstone/i,/WEBSTONE/],[/flare/i,/FLARE/],[/strut fitting/i,/STRUT.*(FITTING|CLAMP|BRACKET|NUT)/],[/strut/i,/STRUT/],[/dwv/i,/\bDWV\b/],[/refrigeration/i,/REFRIG|\bACR\b|SCHRADER/],[/pureflow|\bpex\b/i,/\bPEX\b|PUREFLOW/],[/regulator/i,/\bPRV\b|REGULATOR/],
     [/\brod\b/i,/ALL ?THREAD|\bATR\b|THREADED ROD/],[/stainless.*nipple/i,/(\bSS\b|STAINLESS).*NIPPLE|NIPPLE.*(\bSS\b|STAINLESS)/],[/brass.*nipple/i,/BRASS.*NIPPLE|NIPPLE.*BRASS/],[/chrome.*nipple/i,/CHROME.*NIPPLE|NIPPLE.*CHROME/],[/nipple/i,/NIPPLE/],[/brass (flare )?fitting/i,/BRASS/],
-    [/gruvlok|grooved/i,/GROOVED|GRUVLOK/],[/valve|\bstrainer/i,/VALVE|\bVLV\b|\bBV\b|\bBFV\b|STRAINER/],[/press/i,/PRO ?PRESS|\bPRESS\b/],[/hanger/i,/HANGER|CLEVIS/],[/coupling|gasket/i,/NO ?HUB|HUSKY/]];
+    [/gruvlok|grooved/i,/GROOVED|GRUVLOK/],[/valve|\bstrainer/i,/VALVE|\bVLV\b|\bBV\b|\bBFV\b|STRAINER/],[/\bpress\b/i,/PRO ?PRESS|\bPRESS\b/],[/hanger/i,/HANGER|CLEVIS/],[/coupling|gasket/i,/NO ?HUB|HUSKY/]];
+  var FIT=TYPES[2], STRUT=TYPES[3];
   var MAIN={"B-LINE":/B-?LINE/,"WATTS":/WATTS|LF009/,"FEBCO":/FEBCO/,"NIBCO":/NIBCO/,"APOLLO":/APOLLO/,"VIEGA":/VIEGA/,"HAMMOND VALVE":/HAMMOND/,"MILWAUKEE VALVE":/MILWAUKEE/,"SLOAN VALVE":/SLOAN/,"MERIT BRASS":/MERIT/,"DELTA FAUCET":/\bDELTA\b/,"JR SMITH":/J\.? ?R\.? SMITH/};
   function brandRe(m){ return MAIN[m.toUpperCase()]||new RegExp("\\b"+m.toUpperCase().split(/[\/(]/)[0].trim().replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b"); }
-  function match(a,lines){ var br=brandRe(a.mfr), ty=TYPES.filter(function(t){return t[0].test(a.prod)||(/^(Hammond|Milwaukee) Valve$/i.test(a.mfr)&&t[0].test("valve"));})[0], sure=[],maybe=[];
-    lines.forEach(function(l){ var s=l.item.toUpperCase(), b=br.test(s), t=ty?ty[1].test(s):null; if(ty&&t&&ty===TYPES[1]&&TYPES[0][1].test(s)) t=false;
-      if(b&&t!==false) sure.push(l); else if(!b&&t) maybe.push(l); }); return {sure:sure,maybe:maybe}; }
+  var GEN=/^(general|select|all products|import products)/i, OTHER=/\b(KITZ|CRANE|VICTAULIC|APOLLO|BELL ?& ?GOSSETT|B&G|HONEYWELL|BELIMO|CASH ACME|ZURN|WILKINS|STOCKHAM|LEGEND)\b/;
+  /* sure = our order names the brand and the product fits. maybe = the brand fits but the product isn't confirmed, or the product fits and the order names no brand.
+     An order that names a different brand never counts. mfrs = every maker on the list */
+  function match(a,lines,mfrs){ var br=brandRe(a.mfr), valve=/^(Hammond|Milwaukee) Valve$/i.test(a.mfr), ty=TYPES.filter(function(t){return t[0].test(a.prod);})[0]||(valve?TYPES.filter(function(t){return t[0].test("valve");})[0]:null);
+    var rest=(mfrs||[]).filter(function(m){return m!==a.mfr;}).map(brandRe), sure=[],maybe=[];
+    lines.forEach(function(l){ var s=l.item.toUpperCase(), b=br.test(s), t=ty?ty[1].test(s):false; if(t&&ty===STRUT&&FIT[1].test(s)) t=false;
+      if(b&&(t||(!ty&&GEN.test(a.prod)))) sure.push(l);
+      else if(b&&!ty) maybe.push(l);
+      else if(!b&&t&&!OTHER.test(s)&&!rest.some(function(r){return r.test(s);})) maybe.push(l); });
+    return {sure:sure,maybe:maybe}; }
   /* Harrison's public list, read straight from Google (free, no sign-in, nothing of ours is sent). Keeps the last good copy on this device. */
   var URL_="https://docs.google.com/spreadsheets/d/1NynHnNm36w4jJt6fCU07527fqImJJhvvULIa4XgYrP0/gviz/tq?tqx=out:csv", KEY="vm_hph_list_v1", mem=null;
   function build(t){ var rows=parse(t), asOf=""; csvRows(t).slice(0,4).forEach(function(r){ r.forEach(function(x){ if(!asOf) asOf=isoOf(x); }); }); if(!rows.length) throw new Error("no price changes found in the list"); return {asOf:asOf,rows:rows,stale:false}; }
