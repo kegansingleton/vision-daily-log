@@ -166,16 +166,17 @@ msalApp.handleRedirectPromise().then(function(resp){
 }).catch(function(e){ document.getElementById("gateMsg").textContent="Sign-in error: "+e.message; });
 
 /* ===== ROSTER: view / add / edit / deactivate / delete ===== */
-var ROSTER=[];
+var ROSTER=[], HAS_SF=null;   /* HAS_SF: the Employees list has the ShopForeman column (setup_lists.sh, connector 25) */
 function rMsg(cls,txt){ var m=document.getElementById("rosterMsg"); m.className="msg "+cls; m.style.display="block"; m.textContent=txt; }
 function escA(s){ return (s==null?"":String(s)).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;"); }
 async function loadRoster(){
   try{
     var token=await getToken();
-    var url=GRAPH+EMP_LIST+"/items?$expand=fields($select=EmployeeNumber,EmployeeName,Active,OfficeStaff,Foreman,LoginEmail,ShopAccess,Admin,PM,Owner,ServiceTech)&$top=999";
+    if(HAS_SF===null){ try{ var cj=await (await fetch(GRAPH+EMP_LIST+"/columns?$select=name",{headers:{Authorization:"Bearer "+token}})).json(); HAS_SF=(cj.value||[]).some(function(c){ return c.name==="ShopForeman"; }); }catch(e){ HAS_SF=false; } }
+    var url=GRAPH+EMP_LIST+"/items?$expand=fields($select=EmployeeNumber,EmployeeName,Active,OfficeStaff,Foreman,LoginEmail,ShopAccess,Admin,PM,Owner,ServiceTech"+(HAS_SF?",ShopForeman":"")+")&$top=999";
     var out=[], raw=[];
     while(url){ var j=await fetch(url,{headers:{Authorization:"Bearer "+token}}).then(function(r){return r.json();}); if(j.error)throw new Error(j.error.message);
-      (j.value||[]).forEach(function(it){ if(it.fields){ raw.push(it.fields); var yy=function(v){return v===true||v==="Yes"||v==="true";}; out.push({pm:yy(it.fields.PM),owner:yy(it.fields.Owner),svc:yy(it.fields.ServiceTech),id:it.id,num:it.fields.EmployeeNumber||"",name:it.fields.EmployeeName||"",active:(it.fields.Active||"Yes"),office:(it.fields.OfficeStaff===true||it.fields.OfficeStaff==="Yes"||it.fields.OfficeStaff==="true"),foreman:(it.fields.Foreman===true||it.fields.Foreman==="Yes"||it.fields.Foreman==="true"),email:(it.fields.LoginEmail||""),shop:(it.fields.ShopAccess===true||it.fields.ShopAccess==="Yes"||it.fields.ShopAccess==="true"),admin:(it.fields.Admin===true||it.fields.Admin==="Yes"||it.fields.Admin==="true")}); } });
+      (j.value||[]).forEach(function(it){ if(it.fields){ raw.push(it.fields); var yy=function(v){return v===true||v==="Yes"||v==="true";}; out.push({pm:yy(it.fields.PM),owner:yy(it.fields.Owner),svc:yy(it.fields.ServiceTech),id:it.id,num:it.fields.EmployeeNumber||"",name:it.fields.EmployeeName||"",active:(it.fields.Active||"Yes"),office:(it.fields.OfficeStaff===true||it.fields.OfficeStaff==="Yes"||it.fields.OfficeStaff==="true"),foreman:(it.fields.Foreman===true||it.fields.Foreman==="Yes"||it.fields.Foreman==="true"),email:(it.fields.LoginEmail||""),shop:(it.fields.ShopAccess===true||it.fields.ShopAccess==="Yes"||it.fields.ShopAccess==="true"),admin:(it.fields.Admin===true||it.fields.Admin==="Yes"||it.fields.Admin==="true"),sf:String(it.fields.ShopForeman||"")}); } });
       url=j["@odata.nextLink"]||null;
     }
     out.sort(function(a,b){ return ((parseInt(a.num)||0)-(parseInt(b.num)||0)) || String(a.name).localeCompare(String(b.name)); });
@@ -193,8 +194,8 @@ function renderRoster(){
   var list=ROSTER.filter(function(e){ return !q || (e.num+" "+e.name).toLowerCase().indexOf(q)>-1; });
   var active=ROSTER.filter(function(e){return e.active!=="No";}).length;
   document.getElementById("rosterStat").innerHTML='<div><b>'+active+'</b><span>Active</span></div><div><b>'+ROSTER.length+'</b><span>Total on file</span></div>';
-  var h='<tr><th>Emp #</th><th>Name</th><th>Status</th><th>Type</th><th title="Owes daily logs, timecards, look-aheads">Foreman</th><th title="Project manager">PM</th><th title="Service technician">Service</th><th title="Shop pages">Shop</th><th title="Office admin pages">Admin</th><th title="Owner: bids, everything">Owner</th><th>Login email</th><th style="text-align:right">Actions</th></tr>';
-  if(!list.length){ h+='<tr><td colspan="12" class="mut">No matches.</td></tr>'; }
+  var h='<tr><th>Emp #</th><th>Name</th><th>Status</th><th>Type</th><th title="Owes daily logs, timecards, look-aheads">Foreman</th><th title="Project manager">PM</th><th title="Service technician">Service</th><th title="Shop pages">Shop</th><th title="Gets STRATUS shop action items for this trade">Shop foreman</th><th title="Office admin pages">Admin</th><th title="Owner: bids, everything">Owner</th><th>Login email</th><th style="text-align:right">Actions</th></tr>';
+  if(!list.length){ h+='<tr><td colspan="13" class="mut">No matches.</td></tr>'; }
   var cb=function(e,flag,on,locked){ return '<td style="text-align:center"><input type="checkbox" class="rolecb" data-flag="'+flag+'"'+(on?" checked":"")+(locked?" disabled title=\"Only an owner can change this\"":"")+' style="width:18px;height:18px;margin:0"></td>'; };
   list.forEach(function(e){
     var badge = e.active==="No" ? '<span style="color:#b91c1c;font-weight:600">Inactive</span>' : '<span style="color:#15803d;font-weight:600">Active</span>';
@@ -203,13 +204,14 @@ function renderRoster(){
     var shopBadge = e.shop ? '<span style="color:#c8932a;font-weight:700">Shop</span>' : '<span class="mut">—</span>';
     var adminBadge = e.admin ? '<span style="color:#7f1d1d;font-weight:800">Admin</span>' : '<span class="mut">—</span>';
     var emailCell = e.email ? esc(e.email) : '<span class="mut" title="auto-generated from name — Edit to confirm">'+esc(autoEmail(e.name))+'</span>';
-    h+='<tr data-id="'+e.id+'"><td class="c-num">'+esc(e.num)+'</td><td class="c-name">'+esc(e.name)+'</td><td>'+badge+'</td><td>'+typeBadge+'</td>'+cb(e,"Foreman",e.foreman)+cb(e,"PM",e.pm)+cb(e,"ServiceTech",e.svc)+cb(e,"ShopAccess",e.shop)+cb(e,"Admin",e.admin,!isSuper)+cb(e,"Owner",e.owner,!isSuper)+'<td class="c-email" style="font-size:12px">'+emailCell+'</td>'+
+    h+='<tr data-id="'+e.id+'"><td class="c-num">'+esc(e.num)+'</td><td class="c-name">'+esc(e.name)+'</td><td>'+badge+'</td><td>'+typeBadge+'</td>'+cb(e,"Foreman",e.foreman)+cb(e,"PM",e.pm)+cb(e,"ServiceTech",e.svc)+cb(e,"ShopAccess",e.shop)+sfCell(e)+cb(e,"Admin",e.admin,!isSuper)+cb(e,"Owner",e.owner,!isSuper)+'<td class="c-email" style="font-size:12px">'+emailCell+'</td>'+
        '<td style="text-align:right"><div class="acts"><button class="mini" data-act="edit">Edit</button> '+
        '<button class="mini" data-act="office">'+(e.office?"Make Field":"Make Office")+'</button> '+
        '<button class="mini" data-act="toggle">'+(e.active==="No"?"Activate":"Deactivate")+'</button> '+
        '<button class="mini danger" data-act="del">Delete</button></div></td></tr>';
   });
   var tbl=document.getElementById("rosterTbl"); tbl.innerHTML=h;
+  tbl.querySelectorAll("select.sfsel").forEach(function(s){ s.onchange=function(){ setShopForeman(s.closest("tr").getAttribute("data-id"),s.value,s); }; });
   tbl.querySelectorAll("input.rolecb").forEach(function(c){ c.onchange=function(){ setFlag(c.closest("tr").getAttribute("data-id"),c.getAttribute("data-flag"),c.checked,c); }; });
   tbl.querySelectorAll("button[data-act]").forEach(function(b){
     b.onclick=function(){ var tr=b.closest("tr"), id=tr.getAttribute("data-id"), act=b.getAttribute("data-act");
@@ -251,6 +253,23 @@ async function toggleEmp(id){
     rMsg("ok",e.name+" set "+(to==="No"?"inactive":"active")+"."); loadRoster();
   }catch(err){ rMsg("err","Update failed: "+err.message); }
 }
+/* Shop foreman (Sheet metal / Piping): who gets STRATUS shop action items for that trade (connector 25). Picking one also
+   turns on Shop access. Changing it moves that person's open STRATUS items to the new person on the next hourly run. */
+function sfCell(e){
+  var v=String(e.sf||""), opt=function(val,lbl){ return '<option value="'+val+'"'+(v===val?" selected":"")+'>'+lbl+'</option>'; };
+  if(!HAS_SF) return '<td style="text-align:center" class="mut" title="Not set up yet (setup_lists.sh)">—</td>';
+  return '<td style="text-align:center"><select class="sfsel" style="font-size:12px;padding:3px 4px;border-radius:6px;border:1px solid #d1d5db'+(v?';font-weight:700;color:#92400e':'')+'">'+opt("","—")+opt("Sheet metal","Sheet metal")+opt("Piping","Piping")+'</select></td>';
+}
+async function setShopForeman(id,val,sel){
+  var e=ROSTER.filter(function(x){return x.id===id;})[0]; if(!e) return;
+  var body={ShopForeman:val}; if(val){ body.ShopAccess="Yes"; if(!e.email) body.LoginEmail=autoEmail(e.name); }
+  sel.disabled=true;
+  try{ var token=await getToken();
+    var r=await fetch(GRAPH+EMP_LIST+"/items/"+id+"/fields",{method:"PATCH",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(body)});
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    var others=ROSTER.filter(function(x){ return x.id!==id&&x.active!=="No"&&val&&x.sf===val; }).map(function(x){ return x.name; });
+    rMsg("ok",val?(e.name+" is now the "+val.toLowerCase()+" shop foreman. STRATUS shop items for "+val.toLowerCase()+" go to them from the next hourly run."+(others.length?" "+others.join(", ")+" also has it: clear theirs if this replaces them.":"")):(e.name+" is no longer a shop foreman. Their open STRATUS items close on the next run.")); loadRoster();
+  }catch(er){ sel.value=e.sf||""; sel.disabled=false; rMsg("err","Couldn't save: "+er.message); } }
 /* one checkbox = one role. Owner and Admin are owners-only. Turning a role on fills a blank login email from the name. */
 var FLAG_NAME={Foreman:"Foreman",PM:"PM",ServiceTech:"Service tech",ShopAccess:"Shop",Admin:"Admin",Owner:"Owner"};
 async function setFlag(id,flag,on,box){
