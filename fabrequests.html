@@ -81,7 +81,7 @@ async function start(a){ account=a; msalApp.setActiveAccount(a); E("gate").style
   try{ await load(); }catch(e){ bad(e); return; } E("topMsg").className="msg";
   var no=new URLSearchParams(location.search).get("no"); if(no) openReq(no);
   if(window.VMAutoRefresh) VMAutoRefresh.start({refresh:async function(){ if(!CUR&&TAB!=="cust"&&TAB!=="rates") await load(); },minutes:3,watch:E("list")}); }
-async function load(){ DB=await api("/o/all"); render(); }
+async function load(){ DB=await api("/o/all"); setTypes(DB.types); render(); }
 /* ===== list ===== */
 function inTab(r){ return TAB==="all"||(TAB==="act"?/New|Change|Approved/.test(r.status):TAB==="cus"?r.status==="Quoted":r.status==="In shop"); }
 function render(){ var c={act:0,cus:0,shop:0,all:DB.requests.length}, t0=TAB; ["act","cus","shop"].forEach(function(k){ TAB=k; c[k]=DB.requests.filter(inTab).length; }); TAB=t0;
@@ -138,7 +138,7 @@ async function showOrig(b,keep){ var box=E("origBox"); if(!keep&&box.style.displ
 E("orig").onclick=function(){ showOrig(CUR.original,false); };
 /* ===== price ===== */
 function suggest(){ var r=DB.rates, sh=0, rd=0, miss=[]; ITEMS.forEach(function(i){ var l=estLbs(i); if(i.type==="rpipe") rd+=l; else sh+=l; if(!(l>0)) miss.push(i.mark+" (no pounds)"); });
-  var lined=ITEMS.filter(function(i){return i.liner!=="None";}).length; if(lined) miss.push("liner on "+lined+" fitting"+(lined>1?"s":"")); if(SUPS.length) miss.push(SUPS.length+" supply line"+(SUPS.length>1?"s":""));
+  var lined=ITEMS.filter(function(i){return i.liner!=="None";}).length; if(lined) miss.push("liner on "+lined+" fitting"+(lined>1?"s":"")); var fx=ITEMS.filter(function(i){return i.type==="flex"||i.type==="flexr";}).length; if(fx) miss.push("fabric on "+fx+" flex connector"+(fx>1?"s":"")); if(SUPS.length) miss.push(SUPS.length+" supply line"+(SUPS.length>1?"s":""));
   var rate=PR.batch==="big"?r.ductBig:r.ductSmall, hrs=sh/rate+rd/r.roundPipe, lab=hrs*r.shopRate*(1+(r.laborMarkup||0)/100), ok=r.matPerLb!=null&&r.matMarkup!=null, mat=ok?(sh+rd)*r.matPerLb*(1+r.matMarkup/100):null, ex=PR.extras.reduce(function(a,e){return a+(+e.cost||0);},0);
   return {sh:sh,rd:rd,rate:rate,hrs:hrs,lab:lab,mat:mat,ex:ex,total:ok?Math.round(lab+mat+ex):null,miss:miss}; }
 function n0(n){ return Math.round(n).toLocaleString(); }

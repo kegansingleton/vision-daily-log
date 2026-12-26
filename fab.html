@@ -104,7 +104,7 @@ E("sendBtn").onclick=async function(){ var miss=[]; if(!E("project").value.trim(
   E("eGa").innerHTML=GAUGES.map(function(g){return '<option value="'+g+'">'+g+' ga</option>';}).join(""); E("eLiner").innerHTML=LINERS.map(function(l){return '<option>'+esc(l)+'</option>';}).join(""); buildTypeGrid();
   if(!KEY){ showMsg("topMsg","err","This page opens from the private link Vision sent you. Call 719-547-0218 if you need it again."); return; }
   try{ ME=await api("/c/me"); }catch(e){ showMsg("topMsg","err",e.message); return; }
-  E("topMsg").className="msg"; E("who").textContent=ME.company; E("main").style.display="block"; blank();
+  setTypes(ME.types); E("topMsg").className="msg"; E("who").textContent=ME.company; E("main").style.display="block"; blank();
   var d=null; try{ d=JSON.parse(localStorage.getItem(dkey())||"null"); }catch(e){}
   if(d&&d.items){ ["project","po","contact","need","deliver","notes"].forEach(function(k){ E(k).value=d[k]||""; }); setPrio(d.prio||"Normal"); SENDID=d.sendId||SENDID; ITEMS=d.items; SUPS=d.sups||[]; renderItems(); renderSups(); if(ITEMS.length||SUPS.length) showMsg("topMsg","info","Picked up the request you hadn't sent yet."); }
   ["project","po","contact","need","deliver","notes"].forEach(function(k){ E(k).addEventListener("input",saveDraft); });

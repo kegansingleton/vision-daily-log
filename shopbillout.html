@@ -340,7 +340,7 @@ function loadTicket(no){ no=String(no||"").trim().toUpperCase(); var t=FT_ROWS.f
     var k=g+"|"+ln; st[sec][k]=(st[sec][k]||0)+lbs; if(sec==="duct") dLbs+=lbs; else fLbs+=lbs;
     if(it.type==="straight"){ var c=ftConn(it.conn,"End 1")||ftConn(it.conn); DUCT.push({w:String(d.W||""),h:String(d.H||""),q:String(q),len:String(Math.round((+d.L||0)/12*100)/100),conn:/TDF|TDC/.test(c)?"TDC / TDF":(/S&D/.test(c)?"Slip & drive":"Other / none")}); return; }
     if(sec==="fit"){ var all=ftConn(it.conn); if(/TDF|TDC/.test(all)) tdf+=q; else if(/S&D/.test(all)) sd+=q;
-      var w=+(d.W||d.W1||0), h=+(d.H||d.H1||0); if(w>0&&h>0){ sw+=w*q; sh+=h*q; sn+=q; }
+      var w=+(d.W||d.W1||0), h=+(d.H||d.H1||0); if(w>0&&h>0&&it.type!=="uv"){ sw+=w*q; sh+=h*q; sn+=q; }
       if(it.type==="sqelbow"&&d.V==="Yes"){ vn+=q; vw+=((+d.W1||0)+(+d.W2||0))/2*q; vh+=(+d.H||0)*q; } } });
   ["duct","fit"].forEach(function(sec){ var keys=Object.keys(st[sec]); if(keys.length) STEEL[sec]=keys.map(function(k){ var p=k.split("|"); return {g:p[0],lbs:String(Math.round(st[sec][k]*10)/10),liner:p[1]}; }); });
   E("fTdf").value=tdf||""; E("fSd").value=sd||""; if(sn){ E("fW").value=Math.round(sw/sn); E("fH").value=Math.round(sh/sn); }

@@ -177,6 +177,60 @@ var FT=[
   draw:function(d){ var pr=[P([[0,0],[d.D,0],[d.D,d.L],[0,d.L]]),P([[-1.5,d.L],[d.D+1.5,d.L],[d.D+1.5,d.L+1],[-1.5,d.L+1]]),D([0,0],[d.D,0],-16,"Ø"+f1(d.D)),D([d.D,0],[d.D,d.L],22,f1(d.L))];
     if(d.DM==="Yes") pr.push(Ln([0,d.L*0.65],[d.D,d.L*0.35],{thin:1}),T([d.D/2,d.L*0.3],"damper",{c:1,muted:1})); return pr; },
   area:function(d){return Math.PI*d.D*d.L;}, max:function(d){return d.D;}, round:1, desc:function(d){return "Ø"+d.D+" spin-in"+(d.DM==="Yes"?" w/ damper":"");}},
+ {k:"roffset",name:"Round offset",grp:"Round",phase:"1250",v2:1,ends:[["Inlet","o"],["Outlet","o"]],
+  fields:[["D","Diameter",10],["L","Length",30],["O","Offset",8]],
+  draw:function(d){ var L=d.L, O=d.O, W=d.D, s=L*0.18; return [P([[0,0],[s,0],[L-s,O],[L,O],[L,O+W],[L-s,O+W],[s,W],[0,W]]),Ln([s,0],[s,W],{thin:1}),Ln([L-s,O],[L-s,O+W],{thin:1}),D([0,W],[0,0],-18,"Ø"+f1(W)),D([0,O+W],[L,O+W],18,f1(L)),D([L,0],[L,O],18,"Off "+f1(O)),Ln([s,0],[L,0],{dash:1})]; },
+  area:function(d){return Math.PI*d.D*Math.sqrt(d.L*d.L+d.O*d.O);}, max:function(d){return d.D;}, round:1, desc:function(d){return "Ø"+d.D+", "+d.O+'" offset in '+d.L+'"';}},
+ {k:"rcap",name:"Round end cap",grp:"Round",phase:"1250",v2:1,ends:[["Open end","o"]],
+  fields:[["D","Diameter",10],["DP","Cap depth",2]],
+  draw:function(d){ var R=d.D/2, x=d.D+Math.max(10,d.D*0.6); return [P(arcPts(R,R,R,0,360,40)),T([R,R],"FACE",{c:1,muted:1}),D([0,d.D],[d.D,d.D],18,"Ø"+f1(d.D)),P([[x,0],[x+d.DP,0],[x+d.DP,d.D],[x,d.D]]),Object.assign(D([x,d.D],[x+d.DP,d.D],18,"depth "+f1(d.DP)),{keep:1})]; },
+  area:function(d){return Math.PI*d.D*d.D/4+Math.PI*d.D*d.DP;}, max:function(d){return d.D;}, round:1, desc:function(d){return "Ø"+d.D+" end cap, "+d.DP+'" deep';}},
+ /* v91 (Kegan 12/26/2026). v2:1 = the customer page shows it only once the vision-fab service knows it. */
+ {k:"flex",name:"Flex connector",grp:"Flex & UV guards",phase:"1250",v2:1,ends:[["End 1","r"],["End 2","r"]],
+  fields:[["W","Duct width",24],["H","Duct height",12],["FW","Fabric width",3],["MW","Metal each side",3],["MT","Fabric","Neoprene","s:Neoprene,Hypalon (outdoor),Silicone (high temp),Vinyl"]],
+  draw:function(d){ var L=d.FW+2*d.MW, k=Math.max(1,d.W/L/1.6), m=d.MW*k, f=d.FW*k, x=2*m+f, x2=x+Math.max(d.W,d.H)*0.5+8, z=[], n=6; for(var i=0;i<=n;i++) z.push([m+f*(i%2?0.75:0.25),d.H*i/n]);
+    return [P([[0,0],[m,0],[m,d.H],[0,d.H]]),P([[m,0],[m+f,0],[m+f,d.H],[m,d.H]],{dash:1}),P([[m+f,0],[x,0],[x,d.H],[m+f,d.H]]),{t:"poly",pts:z,closed:false,thin:1},
+      Object.assign(D([0,0],[m,0],-16,f1(d.MW)),{keep:1}),Object.assign(D([m,0],[m+f,0],-32,"fabric "+f1(d.FW)),{keep:1}),Object.assign(D([m+f,0],[x,0],-16,f1(d.MW)),{keep:1}),Object.assign(D([0,d.H],[x,d.H],18,"overall "+f1(L)),{keep:1}),
+      P([[x2,0],[x2+d.W,0],[x2+d.W,d.H],[x2,d.H]]),T([x2+d.W/2,d.H/2],"FACE",{c:1,muted:1}),D([x2,d.H],[x2+d.W,d.H],18,f1(d.W)),Object.assign(D([x2+d.W,0],[x2+d.W,d.H],-18,f1(d.H)),{keep:1})]; },
+  area:function(d){return 2*(d.W+d.H)*2*d.MW;}, max:function(d){return Math.max(d.W,d.H);}, desc:function(d){return d.W+"x"+d.H+" flex connector, "+d.MW+"-"+d.FW+"-"+d.MW+", "+String(d.MT).toLowerCase();}},
+ {k:"flexr",name:"Round flex connector",grp:"Flex & UV guards",phase:"1250",v2:1,ends:[["End 1","o"],["End 2","o"]],
+  fields:[["D","Diameter",12],["FW","Fabric width",3],["MW","Metal each side",3],["MT","Fabric","Neoprene","s:Neoprene,Hypalon (outdoor),Silicone (high temp),Vinyl"]],
+  draw:function(d){ var m=d.MW, f=d.FW, x=2*m+f, k=Math.max(1,d.D/x), z=[], n=6; m*=k; f*=k; x*=k; for(var i=0;i<=n;i++) z.push([m+f*(i%2?0.75:0.25),d.D*i/n]);
+    return [P([[0,0],[m,0],[m,d.D],[0,d.D]]),P([[m,0],[m+f,0],[m+f,d.D],[m,d.D]],{dash:1}),P([[m+f,0],[x,0],[x,d.D],[m+f,d.D]]),{t:"poly",pts:z,closed:false,thin:1},
+      Object.assign(D([0,0],[m,0],-16,f1(d.MW)),{keep:1}),Object.assign(D([m,0],[m+f,0],-32,"fabric "+f1(d.FW)),{keep:1}),Object.assign(D([m+f,0],[x,0],-16,f1(d.MW)),{keep:1}),Object.assign(D([0,d.D],[x,d.D],18,"overall "+f1(d.FW+2*d.MW)),{keep:1}),Object.assign(D([0,d.D],[0,0],-18,"Ø"+f1(d.D)),{keep:1})]; },
+  area:function(d){return Math.PI*d.D*2*d.MW;}, max:function(d){return d.D;}, round:1, desc:function(d){return "Ø"+d.D+" flex connector, "+d.MW+"-"+d.FW+"-"+d.MW+", "+String(d.MT).toLowerCase();}},
+ {k:"uv",name:"UV guard (over flex)",grp:"Flex & UV guards",phase:"1250",v2:1,ends:[],
+  fields:[["W","Duct width",24],["H","Duct height",12],["L","Guard length (along duct)",10],["G","Gap off the duct",1],["FL","Fastening flange",1],["SD","Covers","Top & both sides","s:Top & both sides,All 4 sides,Top only"]],
+  draw:function(d){ var g=d.G, w=d.W, h=d.H, x2=w+2*g+Math.max(w,h)*0.5+10, t=[-g,-g], pr=[P([[0,0],[w,0],[w,h],[0,h]],{dash:1}),T([w/2,h/2],"duct "+w+"x"+h,{c:1,muted:1})];
+    if(d.SD==="All 4 sides") pr.push({t:"poly",pts:[[-g,-g],[w+g,-g],[w+g,h+g],[-g,h+g],[-g,-g]],closed:false});
+    else if(d.SD==="Top only") pr.push(Ln([-g,-g],[w+g,-g])); else pr.push({t:"poly",pts:[[-g,h],[-g,-g],[w+g,-g],[w+g,h]],closed:false});
+    var yb=d.SD==="Top only"?0:(d.SD==="All 4 sides"?h+g:h), T0=-g;
+    pr.push(Object.assign(D([-g,T0],[w+g,T0],-16,"guard "+f1(w+2*g)),{keep:1}),T([w/2,(d.SD==="All 4 sides"?h+g:h)+Math.max(3,h*0.18)],"END · gap "+f1(g),{c:1,muted:1}));
+    pr.push(P([[x2,T0],[x2+d.L,T0],[x2+d.L,yb],[x2,yb]]),P([[x2-d.FL,0],[x2,0],[x2,Math.max(yb,0.5)],[x2-d.FL,Math.max(yb,0.5)]],{thin:1}),T([x2+d.L/2,d.SD==="Top only"?d.H*0.75:(T0+yb)/2],"SIDE",{c:1,muted:1}),Object.assign(D([x2,T0],[x2+d.L,T0],-16,f1(d.L)),{keep:1}),Object.assign(D([x2-d.FL,yb],[x2,yb],16,"flange "+f1(d.FL)),{keep:1}));
+    if(d.SD!=="Top only") pr.push(Object.assign(D([x2+d.L,T0],[x2+d.L,yb],-18,f1(yb+g)),{keep:1})); return pr; },
+  area:function(d){ var top=d.W+2*d.G, p=d.SD==="Top only"?top:(d.SD==="All 4 sides"?2*top+2*(d.H+2*d.G):top+2*(d.H+d.G)); return p*(d.L+d.G+d.FL); },
+  max:function(d){return Math.max(d.W,d.H);}, desc:function(d){return "UV guard for "+d.W+"x"+d.H+" duct × "+d.L+'" long, '+String(d.SD).toLowerCase()+", "+d.G+'" gap';}},
+ {k:"saddle",name:"Saddle tap (round on round)",grp:"Taps on round duct",phase:"1250",v2:1,ends:[["Outlet","o"]],
+  fields:[["MD","Main duct dia.",16],["D","Tap dia.",8],["L","Tap length (throat side if 45°)",6],["FL","Saddle flange",1.5],["AN","Tap angle","90°","s:90°,45°"],["DM","Damper","No","s:No,Yes"]],
+  check:function(d){ return d.D>d.MD?"The tap can't be bigger than the main duct.":""; },
+  draw:function(d){ var R=d.MD/2, r=d.D/2, dip=R-Math.sqrt(Math.max(0,R*R-r*r)), a45=d.AN==="45°", c=Math.SQRT1_2, up=a45?(d.L+d.D)*c:d.L, half=Math.min(R*0.98,r+d.FL), a0=Math.acos(half/R)*180/Math.PI, sad=arcPts(R,R,R+0.35,a0,180-a0,16), x2=d.MD+Math.max(12,d.MD*0.8), ML=d.D*(a45?1.42:1)+2*d.FL+d.MD*0.7+(a45?up:0), xa=x2+d.MD*0.35+d.FL, w=a45?d.D/c:d.D;
+    var pr=[P(arcPts(R,R,R,0,360,40)),T([R,R+1+dip*0.55],"main Ø"+f1(d.MD),{c:1}),P([[R-r,dip],[R-r,-up],[R+r,-up],[R+r,dip]]),{t:"poly",pts:sad,closed:false},T([R,d.MD+Math.max(3,d.MD*0.14)],"END",{c:1,muted:1}),Object.assign(D([R-r,-up],[R+r,-up],-16,"Ø"+f1(d.D)),{keep:1})];
+    pr.push(P([[x2,0],[x2+ML,0],[x2+ML,d.MD],[x2,d.MD]]),T([x2+ML/2,d.MD+Math.max(3,d.MD*0.14)],"SIDE"+(d.DM==="Yes"?" · damper in tap":""),{c:1,muted:1}),{t:"poly",pts:arcPts(xa+w/2,0,1,0,180,16).map(function(q){return [xa+w/2+(q[0]-xa-w/2)*(w/2+d.FL),-q[1]*(dip+d.FL*0.6)];}),closed:false,thin:1});
+    if(a45){ /* length is the short (throat) side; the end is cut square */ var e=[xa+up,-up], n=[xa+w+d.L*c,-d.L*c]; pr.push(P([[xa,0],e,n,[xa+w,0]]),Object.assign(D(n,[xa+w,0],-18,"throat "+f1(d.L)),{keep:1}),T([x2+ML/2,d.MD*0.6],"45° lateral",{c:1})); }
+    else pr.push(P([[xa,0],[xa,-up],[xa+w,-up],[xa+w,0]]),Object.assign(D([xa+w,-up],[xa+w,0],-18,f1(d.L)),{keep:1}));
+    if(d.DM==="Yes") pr.push(Ln([R-r,-up*0.35],[R+r,-up*0.65],{thin:1}));
+    return pr; },
+  area:function(d){ var r=d.D/2, R=d.MD/2, dip=R-Math.sqrt(Math.max(0,R*R-r*r)); return Math.PI*d.D*(d.L+dip/2+(d.AN==="45°"?r:0))+Math.PI*(Math.pow(r+d.FL,2)-r*r)*(d.AN==="45°"?1.42:1); },
+  max:function(d){return d.D;}, round:1, desc:function(d){return "Ø"+d.D+" "+d.AN+" saddle tap on Ø"+d.MD+' main, '+d.L+'" '+(d.AN==="45°"?"throat":"long")+', '+d.FL+'" flange'+(d.DM==="Yes"?", w/ damper":"");}},
+ {k:"sqsaddle",name:"Square tap off round",grp:"Taps on round duct",phase:"1250",v2:1,ends:[["Outlet","r"]],zero:["S"],
+  fields:[["MD","Main duct dia.",20],["W","Tap width (across the main)",12],["H","Tap length (along the main)",12],["L","Tap height",6],["FL","Saddle flange",1.5],["S","Lead at 45° (inches, 0 = none)",0],["DM","Damper","No","s:No,Yes"]],
+  check:function(d){ return d.W>d.MD?"The tap can't be wider than the main duct.":(d.S>d.L?"The 45° lead can't be bigger than the tap height.":""); },
+  draw:function(d){ var R=d.MD/2, r=Math.min(R,d.W/2), dip=R-Math.sqrt(Math.max(0,R*R-r*r)), half=Math.min(R*0.98,r+d.FL), a0=Math.acos(half/R)*180/Math.PI, x2=d.MD+Math.max(12,d.MD*0.8), xa=x2+d.MD*0.35+d.FL+d.S, ML=d.H+d.S+2*d.FL+d.MD*0.7, S=d.S||0;
+    var pr=[P(arcPts(R,R,R,0,360,40)),T([R,R+1+dip*0.55],"main Ø"+f1(d.MD),{c:1}),P([[R-r,dip],[R-r,-d.L],[R+r,-d.L],[R+r,dip]]),{t:"poly",pts:arcPts(R,R,R+0.35,a0,180-a0,16),closed:false},T([R,d.MD+Math.max(3,d.MD*0.14)],"END",{c:1,muted:1}),Object.assign(D([R-r,-d.L],[R+r,-d.L],-16,f1(d.W)),{keep:1}),
+      P([[x2,0],[x2+ML,0],[x2+ML,d.MD],[x2,d.MD]]),T([x2+ML/2,d.MD+Math.max(3,d.MD*0.14)],"SIDE"+(d.DM==="Yes"?" · damper in tap":""),{c:1,muted:1}),P([[xa-S,dip],[xa-S,0],[xa,-S],[xa,-d.L],[xa+d.H,-d.L],[xa+d.H,dip]]),Object.assign(D([xa,-d.L],[xa+d.H,-d.L],-16,f1(d.H)),{keep:1}),Object.assign(D([xa+d.H,-d.L],[xa+d.H,0],-18,f1(d.L)),{keep:1})];
+    if(S>0) pr.push(Object.assign(D([xa-S,0],[xa,0],26,"lead "+f1(S)),{keep:1})); if(d.DM==="Yes") pr.push(Ln([R-r,-d.L*0.35],[R+r,-d.L*0.65],{thin:1})); return pr; },
+  area:function(d){ var R=d.MD/2, r=Math.min(R,d.W/2), dip=R-Math.sqrt(Math.max(0,R*R-r*r)), S=d.S||0; return 2*(d.W+d.H)*(d.L+dip/2)+S*S+0.42*S*d.W+2*d.FL*(d.W+d.H+S+2*d.FL); },
+  max:function(d){return Math.max(d.W,d.H);}, desc:function(d){return d.W+"x"+d.H+" tap on Ø"+d.MD+' round main, '+d.L+'" high, '+d.FL+'" flange'+(d.S>0?", "+d.S+'" 45° lead':"")+(d.DM==="Yes"?", w/ damper":"");}},
  {k:"curb",name:"RTU curb adapter",grp:"RTU",phase:"1250",ends:[["Supply opening","r"],["Return opening","r"]],
   fields:[["OL","Old curb length (outside)",92],["OW","Old curb width (outside)",58],["NL","New unit curb length",88],["NW","New unit curb width",50],["HT","Adapter height",14],
     ["SW","Supply opening W",28],["SH","Supply opening H",14],["RW","Return opening W",28],["RH","Return opening H",18],["IN","Insulated","Yes","s:Yes,No"],["GSK","Gasket top & bottom","Yes","s:Yes,No"]],
@@ -235,12 +289,14 @@ function nice(s){ s=String(s||"").slice(0,10); if(!s) return ""; var p=s.split("
 function showMsg(id,cls,t){ var m=E(id); m.className="msg "+cls; m.textContent=t; }
 var ITEMS=[], ED=null, EDI=-1;
 /* ===== type picker ===== */
+/* what the vision-fab service can take; older services don't say, so leave out the newer fittings */
+function setTypes(list){ window.VM_TYPES=list||FT.filter(function(t){return !t.v2;}).map(function(t){return t.k;}); buildTypeGrid(); }
 function defaults(t){ var d={}; t.fields.forEach(function(f){ d[f[0]]=f[3]?f[2]:+f[2]; }); var c0=connDefaults(t); t.fields.forEach(function(f){ if(f[4]) d[f[0]]=f[4](d,c0); }); return d; }
 function connDefaults(t){ var c={}; (t.ends||[]).forEach(function(e){ c[e[0]]=e[2]||(e[1]==="o"?"Crimp":"TDF"); }); return c; }
 function connText(it){ var t=ftype(it.type), c=it.conn||{}; if(typeof c==="string") return c; var ends=(t.ends||[]).map(function(e){return e[0];}); if(!ends.length) return "";
   var vals=ends.map(function(e){return c[e]||"";}); if(vals.every(function(v){return v===vals[0];})) return vals[0]+(ends.length>1?" all ends":"");
   return ends.map(function(e,i){return e+" "+vals[i];}).join(" / "); }
-function buildTypeGrid(){ var groups={}; FT.forEach(function(t){ (groups[t.grp]=groups[t.grp]||[]).push(t); });
+function buildTypeGrid(){ var groups={}; FT.forEach(function(t){ if(window.VM_TYPES&&window.VM_TYPES.indexOf(t.k)<0) return; (groups[t.grp]=groups[t.grp]||[]).push(t); });
   E("typeGrid").innerHTML=Object.keys(groups).map(function(g){ return '<div class="gh">'+esc(g)+'</div><div class="tg">'+groups[g].map(function(t){
     var pic=t.draw?renderSVG(t.draw(defaults(t)),240,150):'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150"><rect width="240" height="150" fill="#fff"/><path d="M40 110 C70 40,110 130,150 60 S200 50,205 95" fill="none" stroke="#1f2937" stroke-width="3"/><text x="120" y="140" font-size="14" text-anchor="middle" fill="#64748b">✎</text></svg>';
     return '<button data-k="'+t.k+'">'+pic+esc(t.name)+'</button>'; }).join("")+'</div>'; }).join("");
@@ -261,7 +317,7 @@ function openEditor(){ var it=ED, t=ftype(it.type);
   it.over=it.over||{}; if(typeof it.conn!=="object"||!it.conn){ var old=it.conn; it.conn=connDefaults(t); if(old) Object.keys(it.conn).forEach(function(k){ it.conn[k]=old; }); }
   var ends=t.ends||[], opt=function(list,v){ return list.map(function(c){return '<option'+(c===v?" selected":"")+'>'+esc(c)+'</option>';}).join(""); };
   var sameKind=ends.every(function(e){return e[1]===(ends[0]||[])[1];});
-  E("eConn").innerHTML=!ends.length?'<div class="hint" style="padding:6px 0">Put connections in the description.</div>':
+  E("eConn").innerHTML=!ends.length?'<div class="hint" style="padding:6px 0">'+(t.k==="sketch"?'Put connections in the description.':'No duct connections on this piece. Put how it fastens in the notes.')+'</div>':
     ((ends.length>1&&sameKind)?'<div class="cr all"><span>All ends</span><select data-all="1"><option value="">— set all —</option>'+opt(ends[0][1]==="o"?CONN_O:CONN_R,"")+'</select></div>':'')+
     ends.map(function(e){ var list=e[1]==="o"?CONN_O:CONN_R, v=it.conn[e[0]]||list[0]; if(list.indexOf(v)<0) list=list.concat([v]); return '<div class="cr"><span>'+esc(e[0])+'</span><select data-end="'+esc(e[0])+'">'+opt(list,v)+'</select></div>'; }).join("");
   E("eLiner").value=it.liner; E("eDimsAre").value=it.dimsAre; E("eNotes").value=it.notes;
@@ -292,7 +348,7 @@ E("eConn").addEventListener("change",function(e){ var el=e.target; if(el.getAttr
 E("eGa").onchange=function(){ ED.gauge=E("eGa").value; ED.gaugeSet=true; preview(); };
 E("edCancel").onclick=function(){ E("edModal").style.display="none"; ED=null; };
 E("edSave").onclick=function(){ readEditor(); var it=ED, t=ftype(it.type);
-  if(t.draw){ var bad=t.fields.filter(function(f){ return !f[3]&&!(+it.d[f[0]]>0); }); if(bad.length){ showMsg("edMsg","err","Fill in: "+bad.map(function(f){return f[1];}).join(", ")+"."); return; } }
+  if(t.draw){ var bad=t.fields.filter(function(f){ return !f[3]&&!(+it.d[f[0]]>0)&&(t.zero||[]).indexOf(f[0])<0; }); if(bad.length){ showMsg("edMsg","err","Fill in: "+bad.map(function(f){return f[1];}).join(", ")+"."); return; } var ck=t.check?t.check(it.d):""; if(ck){ showMsg("edMsg","err",ck); return; } }
   else if(!it.sketch&&!it.photo&&!it.desc){ showMsg("edMsg","err","Sketch it, add a photo, or describe it."); return; }
   if(!it.mark) it.mark=nextMark();
   if(EDI>-1) ITEMS[EDI]=it; else ITEMS.push(it);
