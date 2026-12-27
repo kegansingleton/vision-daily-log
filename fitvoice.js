@@ -156,8 +156,12 @@ var FV=(function(){
     /* throats and radius */
     if(/^(elbow|sqelbow)$/.test(k)){
       var tr=/\bthroat (inside )?radius\b|\bradius throat\b|\binside radius\b/.exec(text), cl=/\bcenter ?line\b|\bclr\b/.test(text);
-      if(tr){ g=grab(tk,/^(radius|throat)$/); if(g){ r.throatR=g.n; } eat(tk,"throat radius inside"); }
-      else if(cl){ g=grab(tk,/^(centerline|center|radius|clr)$/); if(g) r.clr=g.n; eat(tk,"centerline center line radius clr"); }
+      /* Kegan 12/27/2026: "6 inch throats" = straight metal on each end; a radius throat is always 1.5 x width */
+      if(tr) for(i=0;i<tk.length-1;i++){ var w1=tk[i].w, w2=tk[i+1].w; if(!((w1==="throat"&&w2==="radius")||(w1==="radius"&&w2==="throat")||(w1==="inside"&&w2==="radius"))) continue;
+        tk[i].used=tk[i+1].used=tk[i].grabbed=tk[i+1].grabbed=1; if(i&&tk[i-1].w==="throat"&&w1==="inside") tk[i-1].used=tk[i-1].grabbed=1;
+        var rb=numBefore(tk,i), ra=numAfter(tk,i+1); if(rb<0&&ra>=0&&!/^throat$/.test(W(tk,ra+1))&&!(W(tk,ra+1)==="inch"&&W(tk,ra+2)==="throat")) rb=ra; if(rb>=0) r.throatR=take(tk,rb); }
+      for(i=0;i<tk.length;i++) if((tk[i].w==="1.5x"||(tk[i].k==="num"&&tk[i].n===1.5&&!tk[i].used&&/^(radius|times|x)$/.test(W(tk,i+1))))){ tk[i].used=1; if(/^(times|x)$/.test(W(tk,i+1))) tk[i+1].used=1; }
+      if(cl){ g=grab(tk,/^(centerline|center|radius|clr)$/); if(g) r.clr=g.n; eat(tk,"centerline center line radius clr"); }
       else { /* "6 and 4 inch throats", "6 inch throat one side 2 the other", "6 inch throats" */
         for(i=0;i<tk.length;i++) if(tk[i].w==="throat"&&!tk[i].grabbed){ var b=numBefore(tk,i); if(b<0) b=numAfter(tk,i); if(b<0) continue; tk[i].grabbed=1; tk[i].used=1;
           var first=take(tk,b), p=b-1; while(p>=0&&/^(and|by|inch)$/.test(tk[p].w)) p--;
@@ -247,8 +251,7 @@ var FV=(function(){
       var lf=free(); if(lf>=0&&W(tk,lf+1)==="inch"){ S("L",take(tk,lf)); r.check.push("Read "+D.L+'" as the length.'); } }
 
     /* finish: what's required, what's standard */
-    if(k==="elbow"){ if(r.angle!=null) S("A",r.angle); if(r.t1!=null){ S("T1",r.t1); S("T2",r.t2!=null?r.t2:r.t1); } if(r.throatR!=null&&D.W!=null) S("CLR",r.throatR+D.W/2); if(r.clr!=null) S("CLR",r.clr); }
-    if(/^(elbow|sqelbow)$/.test(k)&&r.t1!=null) r.check.push("Throats read as straight metal on the ends: "+r.t1+'" and '+(r.t2!=null?r.t2:r.t1)+'".'+(k==="elbow"?' If you meant the inside radius, say "'+r.t1+' inch throat radius".':""));
+    if(k==="elbow"){ if(r.angle!=null) S("A",r.angle); if(r.t1!=null){ S("T1",r.t1); S("T2",r.t2!=null?r.t2:r.t1); } if(r.throatR!=null&&r.throatR!==1.5&&D.W!=null&&D.W!==r.throatR) r.check.push("Heard a "+r.throatR+'" throat radius. Using the standard 1.5x, which makes the throat radius '+D.W+'".'); if(r.clr!=null) S("CLR",r.clr); }
     if(k==="sqelbow"){ if(r.angle!=null&&r.angle!==90) r.check.push("Heard "+r.angle+"°, but the square elbow is 90° only."); if(r.t1!=null){ S("T1",r.t1); S("T2",r.t2!=null?r.t2:r.t1); } }
     if(k==="relbow"&&r.angle!=null) S("A",r.angle);
     if(k==="saddle"&&r.angle!=null) S("AN",r.angle===45?"45°":"90°");
