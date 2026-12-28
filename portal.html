@@ -125,7 +125,7 @@ var T={
  transmittal:{h:"/transmittal.html",i:"&#128228;",n:"Transmittal",s:"Hand-off of items, with photo"},
  files:{h:"/fieldfiles.html",i:"&#128193;",n:"Field Files",s:"Your job's drawings & files"},
  closeout:{h:"/closeout.html",i:"&#9989;",n:"Job Closeout",s:"O&Ms, warranties, permits, punch",w:"pm"},
- orders:{h:"/orders.html",i:"&#128230;",n:"Order Log",s:"POs, backorders & receiving",w:"lead"},
+ orders:{h:"/orders.html",i:"&#128230;",n:"Order Log",s:"POs, backorders & receiving",w:"orders"},
  fuel:{h:"/vehicle.html",i:"&#9981;",n:"Vehicle Fuel Report",s:"Fill-up photos, mileage & oil sticker"},
  inspect:{h:"/inspect.html",i:"&#128679;",n:"Equipment Inspection",s:"Daily check — lifts, forklifts, telehandlers, crane"},
  dvir:{h:"/inspect.html?dvir=1",i:"&#128666;",n:"Truck Pre/Post-Trip (DVIR)",s:"DOT inspection — box trucks, flatbeds, semi"},
@@ -196,7 +196,7 @@ var MYDAY={
 };
 var ROLE={owner:false,admin:false,pm:false,foreman:false,shop:false,svc:false}, ME_EMAIL="", PICK=null;
 function can(w){ var r=ROLE; if(!w||w==="all") return true; if(w==="owner") return r.owner||ME_EMAIL==="pguest@visionmech.net"; if(r.admin) return true;
-  if(w==="pm") return r.pm; if(w==="stratus") return r.pm||(window.VMR&&VMR.stratus.indexOf(ME_EMAIL)>-1); if(w==="lead") return r.pm||r.foreman; if(w==="task") return r.pm||r.foreman||r.shop; if(w==="billout") return r.shop||r.foreman; if(w==="shop") return r.shop; if(w==="svcadm") return r.svc; return false; }
+  if(w==="pm") return r.pm; if(w==="stratus") return r.pm||(window.VMR&&VMR.stratus.indexOf(ME_EMAIL)>-1); if(w==="lead") return r.pm||r.foreman; if(w==="task") return r.pm||r.foreman||r.shop; if(w==="orders") return r.pm||r.foreman||r.shop; if(w==="billout") return r.shop||r.foreman; if(w==="shop") return r.shop; if(w==="svcadm") return r.svc; return false; }
 function tileHtml(k){ var t=T[k]; return '<a class="tile" href="'+t.h+'" data-k="'+k+'"><div class="ic">'+t.i+'</div><div class="tx"><b>'+esc(t.n)+'</b><span>'+esc(t.s)+'</span></div></a>'; }
 function myKinds(){ var r=ROLE, out=[]; if(r.owner) out.push("owner"); if(r.admin&&!r.owner) out.push("office"); if(r.pm) out.push("pm"); if(r.foreman) out.push("foreman"); if(r.shop) out.push("shop"); if(r.svc) out.push("svc"); if(!out.length) out.push("crew"); return out; }
 function render(){
