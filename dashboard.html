@@ -121,6 +121,9 @@ table.tv th{color:var(--ink2);font-weight:700}
 #tip .tr2 i{width:12px;height:2px;display:inline-block;border-radius:1px}
 #tip .tr2 b{font-weight:700}
 #tip .tr2 span{color:var(--ink2)}
+.stats.tri{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pr{display:flex;align-items:baseline;gap:8px;padding:7px 2px;border-bottom:1px solid var(--grid)}
+.pr .m{flex:1;font-size:13.5px;font-weight:650}.pr .lw{font-size:12.5px;color:var(--muted);white-space:nowrap}.pr b{font-size:17px;min-width:76px;text-align:right;white-space:nowrap}.pr b small{font-size:12px;color:var(--muted);font-weight:600}
 /* tap-in lists (v95): the card shows the number, the full list opens on top */
 button.stat{font:inherit;color:inherit;text-align:left;border:0;width:100%;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start}
 @media(min-width:1101px){#cHours .stats{grid-template-columns:1fr}}
@@ -145,7 +148,7 @@ button.stat .l::after{content:" \203A";color:var(--link);font-weight:800}
 #drill .db h4{margin:14px 0 2px;font-size:13px;color:var(--ink2)}
 #drill .df{padding:12px 16px;border-top:1px solid var(--grid)}
 #drill .df a{display:block;text-align:center;background:var(--vm);color:#fff;font-weight:800;border-radius:10px;padding:12px}
-@media(max-width:700px){.tm10{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-flow:row}#cMissed .ch{flex-wrap:wrap}#cMissed .ch h3{flex:1 0 100%}#cMissed .ch>span{flex:1}header .row{gap:8px}header button{padding:9px 11px}.stats.two{grid-template-columns:1fr 1fr}#cHours .badge{flex-wrap:wrap}#drill{padding:0;align-items:flex-end}#drill .dbox{max-height:92vh;border-radius:14px 14px 0 0}#drill .db .r .m{white-space:normal}}
+@media(max-width:700px){.tm10{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-flow:row}#cMissed .ch{flex-wrap:wrap}#cMissed .ch h3{flex:1 0 100%}#cMissed .ch>span{flex:1}header .row{gap:8px}header button{padding:9px 11px}.stats.two,.stats.tri{grid-template-columns:1fr 1fr}.stats.tri .stat:nth-child(3n){grid-column:1/-1}#cHours .badge{flex-wrap:wrap}#drill{padding:0;align-items:flex-end}#drill .dbox{max-height:92vh;border-radius:14px 14px 0 0}#drill .db .r .m{white-space:normal}}
 /* gate */
 .gate{position:fixed;inset:0;background:linear-gradient(135deg,var(--vm),var(--vm2));display:flex;align-items:center;justify-content:center;z-index:100;color:#fff;text-align:center;padding:24px}
 .gate .box{max-width:360px}.gate img{height:74px;background:#fff;border-radius:12px;padding:8px 12px;margin-bottom:16px}
@@ -197,8 +200,8 @@ button.stat .l::after{content:" \203A";color:var(--link);font-weight:800}
   </div></section>
 
   <section class="sec"><h2>Shop</h2><div class="grid">
-    <div class="card c8" id="cShopSM"></div>
-    <div class="card c4" id="cShopPipe"></div>
+    <div class="card c6" id="cShopSM"></div>
+    <div class="card c6" id="cShopPipe"></div>
   </div></section>
 
   <section class="sec"><h2>Safety &amp; compliance</h2><div class="grid">
@@ -508,18 +511,35 @@ async function loadOrders(){ await section("cOrd","Order log","/orders.html",asy
 
 /* ===== 3. Shop ===== */
 function shopGroup(r){ var pc=String(r.PhaseCode||"").trim(); if(pc==="1230") return "duct"; if(pc==="1250") return "fit"; if(/^18\d\d$/.test(pc)&&pc!=="1860") return "pipe"; if(r.FabType==="Pipe"&&!pc) return "pipe"; return null; }
+/* fab rates: same groups and same math as shopdash.html (day's hours for the job + phase, split across its runs by output; runs with no hours don't count) */
+var SM_GROUP={"1230":"Duct","1250":"Fittings","1210":"Pre-assembly","1240":"Welded steel"}, PIPE_GROUP={"1810":"Steel pipe","1820":"Copper","1830":"PVC","1840":"Cast iron","1850":"Aquatherm"};
+var PIPE_GROUPS=["Steel — threaded","Steel — welded","Steel — grooved","Steel pipe","Copper","PVC","Cast iron","Aquatherm"];
+function grpOf(f){ if(f.FabType==="Pipe"){ if(f.PhaseCode==="1810"){ var m=String(f.Material||"").toLowerCase(); if(/thread/.test(m)) return "Steel — threaded"; if(/weld/.test(m)) return "Steel — welded"; if(/groov|victaulic/.test(m)) return "Steel — grooved"; } return PIPE_GROUP[f.PhaseCode]||"Other"; } return f.SMGroup||SM_GROUP[f.PhaseCode]||"Other"; }
+function fabRates(runs,tc,starts){ var key=function(r,d){ return (r.JobNo||"")+"|"+(r.PhaseCode||"")+"|"+d; }, hrs={}, out={}, W=starts.map(function(){return {};});
+  tc.forEach(function(f){ var k=key(f,dkey(f.WorkDate)); hrs[k]=(hrs[k]||0)+num(f.Hours); });
+  runs.forEach(function(r){ var k=key(r,dkey(r.RunDate)); out[k]=(out[k]||0)+num(r.Output); });
+  runs.forEach(function(r){ var d=dkey(r.RunDate), k=key(r,d), o=num(r.Output), h=out[k]>0?(hrs[k]||0)*o/out[k]:0, i=starts.length-1; while(i>=0&&d<starts[i]) i--; if(i<0) return;
+    var g=r.FabType+"::"+grpOf(r), x=W[i][g]||(W[i][g]={o:0,h:0,n:0}); x.n++; if(h>0){ x.o+=o; x.h+=h; } });
+  return {ran:function(g){ return W.some(function(w){return w[g];}); }, rate:function(back,g){ var x=W[W.length-1-back][g]; return x&&x.h>0?x.o/x.h:null; }}; }
+function rateTxt(v){ return v==null?"—":fmtH(v); }
 async function loadShop(){
   var now=new Date(), wk=payWeek(now), starts=[]; for(var i=8;i>=0;i--) starts.push(addDays(wk.start,-7*i));
   var from=iso(starts[0]), to=iso(wk.end), rows;
-  try{ rows=await getRange(SHOP,"RunDate",from,to,"RunDate,FabType,PhaseCode,Output"); }
+  try{ rows=await getRange(SHOP,"RunDate",from,to,"RunDate,FabType,JobNo,PhaseCode,Output,Material,SMGroup"); }
   catch(e){ failCard("cShopSM","Sheet metal fabbed — lbs per week","/shopdash.html",e); failCard("cShopPipe","Pipe fabbed — feet per week","/shopdash.html",e); return; }
   var data=starts.map(function(s){ return {s:iso(s),label:shortD(iso(s)),full:shortD(iso(s))+"–"+shortD(iso(addDays(s,6))),vals:{duct:0,fit:0,pipe:0}}; });
   rows.forEach(function(r){ var d=dkey(r.RunDate), g=shopGroup(r); if(!g) return; for(var i=data.length-1;i>=0;i--){ if(d>=data[i].s){ data[i].vals[g]+=num(r.Output); break; } } });
+  var tcs=[], tcErr=false; try{ tcs=await getRange(TC,"WorkDate",iso(addDays(wk.start,-7)),to,"JobNo,PhaseCode,WorkDate,Hours"); }catch(e){ tcErr=true; }
+  var R=fabRates(rows,tcs,starts.map(iso));
   var cur=data[data.length-1].vals, prev=data[data.length-2].vals;
   function dtxt(a,b,u){ var d=a-b; return '<span class="'+(d>0?"up":d<0?"down":"flat")+'" style="font-weight:700">'+(d>0?"&#9650; +":d<0?"&#9660; ":"")+fmt(d)+' '+u+'</span> vs last week'; }
   function pair(name,k,u){ return stat(name?name+" this week":"This week",fmt(cur[k]),"/shopdash.html",'<div class="badge">'+dtxt(cur[k],prev[k],u)+'</div>',u)+stat(name?name+" 9-week avg":"9-week avg",fmt(data.reduce(function(s,d){return s+d.vals[k];},0)/data.length),"/shopdash.html","",u); }
-  E("cShopSM").innerHTML=head("Sheet metal fabbed, lbs per pay week","/shopdash.html","Shop dashboard")+'<div class="stats two">'+pair("Duct","duct","lbs")+pair("Fittings","fit","lbs")+'</div>';
-  E("cShopPipe").innerHTML=head("Pipe fabbed, feet per pay week","/shopdash.html","Shop dashboard")+'<div class="stats two">'+pair("","pipe","ft")+'</div>';
+  function rstat(name,g){ var c=R.rate(0,g), p=R.rate(1,g), sub=tcErr?"Couldn't load timecards":c==null?"No hours matched yet"+(p!=null?" · last wk "+rateTxt(p):""):p==null?"No rate last week":null, d=Math.round((c-p)*10)/10;
+    return stat(name+" lbs per hour",rateTxt(c),"/shopdash.html",'<div class="badge">'+(sub?'<span style="color:var(--muted);font-weight:600">'+esc(sub)+'</span>':'<span class="'+(d>0?"up":d<0?"down":"flat")+'" style="font-weight:700">'+(d>0?"&#9650; +":d<0?"&#9660; ":"")+fmtH(d)+'</span> vs last week')+'</div>',"lbs/hr"); }
+  E("cShopSM").innerHTML=head("Sheet metal fabbed, this pay week","/shopdash.html","Shop dashboard")+'<div class="stats tri">'+pair("Duct","duct","lbs")+rstat("Duct","Sheet Metal::Duct")+pair("Fittings","fit","lbs")+rstat("Fittings","Sheet Metal::Fittings")+'</div>';
+  var mats=PIPE_GROUPS.concat(["Other"]).filter(function(m){ return R.ran("Pipe::"+m); });
+  E("cShopPipe").innerHTML=head("Pipe fabbed, this pay week","/shopdash.html","Shop dashboard")+'<div class="stats two">'+pair("","pipe","ft")+'</div>'+
+    '<div class="rows"><div class="pr" style="color:var(--ink2);font-size:12.5px;font-weight:700"><span style="flex:1">Feet per hour by material</span></div>'+(tcErr?'<div class="note">Couldn\'t load timecards for the rates.</div>':mats.length?mats.map(function(m){ return '<div class="pr"><span class="m">'+esc(m)+'</span><span class="lw">last wk '+rateTxt(R.rate(1,"Pipe::"+m))+'</span><b>'+rateTxt(R.rate(0,"Pipe::"+m))+' <small>ft/hr</small></b></div>'; }).join(""):'<div class="note">No pipe runs in the last 9 weeks.</div>')+'</div>';
 }
 /* ===== Most missed time: top 10 field employees (missedtime.js); full 30/60/90 report on Timecard Admin ===== */
 var MISSD=null, MISSW=30;
