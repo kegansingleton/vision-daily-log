@@ -160,7 +160,8 @@
     window.fetch=function(input,init){
       try{ var url=typeof input==="string"?input:(input&&input.url)||"", m=String((init&&init.method)||(input&&input.method)||"GET").toUpperCase();
         if(m!=="GET"&&m!=="HEAD"&&/graph\.microsoft\.com|sharepoint\.com/i.test(url)&&!FB_SENDING){
-          var miss=PICKERS.filter(function(p){ return document.body.contains(p.inp)&&!DESC.get.call(p.inp); })[0];
+          /* Toolbox Talks: the sign-in date only counts while the sign-in form is showing, so uploading or removing talks on the other tab isn't blocked */
+          var miss=PICKERS.filter(function(p){ return document.body.contains(p.inp)&&!DESC.get.call(p.inp)&&!(P==="/toolbox.html"&&!p.sel.getClientRects().length); })[0];
           if(miss){ miss.sel.style.borderColor="#b91c1c"; miss.sel.scrollIntoView({behavior:"smooth",block:"center"}); toast("Pick the date first — then submit again.");
             return Promise.reject(new Error("Pick the date first")); } } }catch(e){}
       var pr=inner(input,init);
