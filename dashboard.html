@@ -121,9 +121,18 @@ table.tv th{color:var(--ink2);font-weight:700}
 #tip .tr2 i{width:12px;height:2px;display:inline-block;border-radius:1px}
 #tip .tr2 b{font-weight:700}
 #tip .tr2 span{color:var(--ink2)}
-.stats.tri{grid-template-columns:repeat(3,minmax(0,1fr))}
-.pr{display:flex;align-items:baseline;gap:8px;padding:7px 2px;border-bottom:1px solid var(--grid)}
-.pr .m{flex:1;font-size:13.5px;font-weight:650}.pr .lw{font-size:12.5px;color:var(--muted);white-space:nowrap}.pr b{font-size:17px;min-width:76px;text-align:right;white-space:nowrap}.pr b small{font-size:12px;color:var(--muted);font-weight:600}
+/* shop: one line each = this week, 9-week bars with the average line, rate */
+.fab{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.5fr) minmax(0,.9fr);gap:14px;align-items:end;padding:10px 2px;border-top:1px solid var(--grid);color:inherit}
+.fab .l{font-size:12.5px;font-weight:700;color:var(--ink2)}.fab .v{font-size:26px;font-weight:650;line-height:1.15}.fab .v small{font-size:13px;font-weight:600;color:var(--muted)}
+.fab .d{font-size:12px;color:var(--muted);font-weight:600}.fab .d b{font-weight:700}
+.spk{position:relative;height:46px;display:flex;align-items:flex-end;gap:2px;border-bottom:1px solid var(--base)}
+.spk i{flex:1;min-width:0;height:100%;display:flex;align-items:flex-end}.spk i::before{content:"";width:100%;height:var(--h);background:var(--track);border-radius:3px 3px 0 0}.spk i:last-of-type::before{background:var(--s1)}
+.spk u{position:absolute;left:0;right:0;border-top:2px dashed var(--ink2);opacity:.65;pointer-events:none}
+.mb{display:grid;grid-template-columns:minmax(0,7.6em) minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:13px;border-top:1px solid var(--grid);padding-top:8px}
+.mb .h{grid-column:1/-1;font-size:12.5px;color:var(--muted)}.mb .h b{color:var(--ink2)}
+.mb .t{position:relative;height:14px;background:var(--wash);border-radius:0 4px 4px 0}.mb .t i{display:block;height:100%;background:var(--s1);border-radius:0 4px 4px 0}
+.mb .t u,.mb .h u{display:block;width:3px;height:20px;background:var(--ink);border-radius:2px}.mb .t u{position:absolute;top:-3px;margin-left:-1px}.mb .h u{display:inline-block;height:12px;vertical-align:-2px;margin-right:3px}
+.mb .n{font-weight:700;font-size:15px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.mb .n small{font-weight:600;font-size:12px;color:var(--muted)}
 /* tap-in lists (v95): the card shows the number, the full list opens on top */
 button.stat{font:inherit;color:inherit;text-align:left;border:0;width:100%;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start}
 @media(min-width:1101px){#cHours .stats{grid-template-columns:1fr}}
@@ -148,7 +157,7 @@ button.stat .l::after{content:" \203A";color:var(--link);font-weight:800}
 #drill .db h4{margin:14px 0 2px;font-size:13px;color:var(--ink2)}
 #drill .df{padding:12px 16px;border-top:1px solid var(--grid)}
 #drill .df a{display:block;text-align:center;background:var(--vm);color:#fff;font-weight:800;border-radius:10px;padding:12px}
-@media(max-width:700px){.tm10{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-flow:row}#cMissed .ch{flex-wrap:wrap}#cMissed .ch h3{flex:1 0 100%}#cMissed .ch>span{flex:1}header .row{gap:8px}header button{padding:9px 11px}.stats.two,.stats.tri{grid-template-columns:1fr 1fr}.stats.tri .stat:nth-child(3n){grid-column:1/-1}#cHours .badge{flex-wrap:wrap}#drill{padding:0;align-items:flex-end}#drill .dbox{max-height:92vh;border-radius:14px 14px 0 0}#drill .db .r .m{white-space:normal}}
+@media(max-width:700px){.tm10{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-flow:row}#cMissed .ch{flex-wrap:wrap}#cMissed .ch h3{flex:1 0 100%}#cMissed .ch>span{flex:1}header .row{gap:8px}header button{padding:9px 11px}.stats.two{grid-template-columns:1fr 1fr}.fab{gap:10px}.fab .v{font-size:22px}#cHours .badge{flex-wrap:wrap}#drill{padding:0;align-items:flex-end}#drill .dbox{max-height:92vh;border-radius:14px 14px 0 0}#drill .db .r .m{white-space:normal}}
 /* gate */
 .gate{position:fixed;inset:0;background:linear-gradient(135deg,var(--vm),var(--vm2));display:flex;align-items:center;justify-content:center;z-index:100;color:#fff;text-align:center;padding:24px}
 .gate .box{max-width:360px}.gate img{height:74px;background:#fff;border-radius:12px;padding:8px 12px;margin-bottom:16px}
@@ -532,14 +541,18 @@ async function loadShop(){
   var tcs=[], tcErr=false; try{ tcs=await getRange(TC,"WorkDate",iso(addDays(wk.start,-7)),to,"JobNo,PhaseCode,WorkDate,Hours"); }catch(e){ tcErr=true; }
   var R=fabRates(rows,tcs,starts.map(iso));
   var cur=data[data.length-1].vals, prev=data[data.length-2].vals;
-  function dtxt(a,b,u){ var d=a-b; return '<span class="'+(d>0?"up":d<0?"down":"flat")+'" style="font-weight:700">'+(d>0?"&#9650; +":d<0?"&#9660; ":"")+fmt(d)+' '+u+'</span> vs last week'; }
-  function pair(name,k,u){ return stat(name?name+" this week":"This week",fmt(cur[k]),"/shopdash.html",'<div class="badge">'+dtxt(cur[k],prev[k],u)+'</div>',u)+stat(name?name+" 9-week avg":"9-week avg",fmt(data.reduce(function(s,d){return s+d.vals[k];},0)/data.length),"/shopdash.html","",u); }
-  function rstat(name,g){ var c=R.rate(0,g), p=R.rate(1,g), sub=tcErr?"Couldn't load timecards":c==null?"No hours matched yet"+(p!=null?" · last wk "+rateTxt(p):""):p==null?"No rate last week":null, d=Math.round((c-p)*10)/10;
-    return stat(name+" lbs per hour",rateTxt(c),"/shopdash.html",'<div class="badge">'+(sub?'<span style="color:var(--muted);font-weight:600">'+esc(sub)+'</span>':'<span class="'+(d>0?"up":d<0?"down":"flat")+'" style="font-weight:700">'+(d>0?"&#9650; +":d<0?"&#9660; ":"")+fmtH(d)+'</span> vs last week')+'</div>',"lbs/hr"); }
-  E("cShopSM").innerHTML=head("Sheet metal fabbed, this pay week","/shopdash.html","Shop dashboard")+'<div class="stats tri">'+pair("Duct","duct","lbs")+rstat("Duct","Sheet Metal::Duct")+pair("Fittings","fit","lbs")+rstat("Fittings","Sheet Metal::Fittings")+'</div>';
-  var mats=PIPE_GROUPS.concat(["Other"]).filter(function(m){ return R.ran("Pipe::"+m); });
-  E("cShopPipe").innerHTML=head("Pipe fabbed, this pay week","/shopdash.html","Shop dashboard")+'<div class="stats two">'+pair("","pipe","ft")+'</div>'+
-    '<div class="rows"><div class="pr" style="color:var(--ink2);font-size:12.5px;font-weight:700"><span style="flex:1">Feet per hour by material</span></div>'+(tcErr?'<div class="note">Couldn\'t load timecards for the rates.</div>':mats.length?mats.map(function(m){ return '<div class="pr"><span class="m">'+esc(m)+'</span><span class="lw">last wk '+rateTxt(R.rate(1,"Pipe::"+m))+'</span><b>'+rateTxt(R.rate(0,"Pipe::"+m))+' <small>ft/hr</small></b></div>'; }).join(""):'<div class="note">No pipe runs in the last 9 weeks.</div>')+'</div>';
+  function chg(d,t){ return '<b class="'+(d>0?"up":d<0?"down":"flat")+'">'+(d>0?"&#9650; +":d<0?"&#9660; ":"")+t+'</b>'; }
+  function line(name,k,u,g){ var v=data.map(function(d){return d.vals[k];}), avg=v.reduce(function(a,b){return a+b;},0)/v.length, mx=Math.max.apply(null,v.concat([1]));
+    var c=g?R.rate(0,g):null, p=g?R.rate(1,g):null, d=Math.round(((c||0)-(p||0))*10)/10;
+    var rate=!g?'':'<div class="l">Per hour</div><div class="v">'+rateTxt(c)+' <small>'+u+'</small></div><div class="d">'+(tcErr?"no timecards":c==null?(p==null?"no hours yet":"last wk "+rateTxt(p)):p==null?"new this wk":chg(d,fmtH(d))+' vs last')+'</div>';
+    return '<a class="fab" href="/shopdash.html"><div><div class="l">'+name+'</div><div class="v">'+fmt(cur[k])+' <small>'+u+'</small></div><div class="d">'+chg(cur[k]-prev[k],fmt(cur[k]-prev[k]))+' vs last wk</div></div>'+
+      '<div'+(g?'':' style="grid-column:span 2"')+'><div class="spk">'+data.map(function(x){ return '<i style="--h:'+(x.vals[k]/mx*100).toFixed(1)+'%" data-tip="'+tipReg("Pay week "+x.full,[{v:fmt(x.vals[k])+" "+u,k:name}])+'"></i>'; }).join("")+'<u style="bottom:'+(avg/mx*100).toFixed(1)+'%"></u></div><div class="d" style="margin-top:3px">9-wk avg '+fmt(avg)+'</div></div>'+(g?'<div>'+rate+'</div>':'')+'</a>'; }
+  E("cShopSM").innerHTML=head("Sheet metal fabbed, this pay week","/shopdash.html","Shop dashboard")+line("Duct","duct","lbs","Sheet Metal::Duct")+line("Fittings","fit","lbs","Sheet Metal::Fittings");
+  var mats=PIPE_GROUPS.concat(["Other"]).filter(function(m){ return R.ran("Pipe::"+m); }).map(function(m){ return {m:m.replace("Steel — ","Steel, "),c:R.rate(0,"Pipe::"+m),p:R.rate(1,"Pipe::"+m)}; });
+  var mm=Math.max.apply(null,mats.map(function(x){return Math.max(x.c||0,x.p||0);}).concat([1]));
+  E("cShopPipe").innerHTML=head("Pipe fabbed, this pay week","/shopdash.html","Shop dashboard")+line("All pipe","pipe","ft",null)+
+    (tcErr?'<div class="note">Couldn\'t load timecards for the rates.</div>':mats.length?'<div class="mb"><div class="h"><b>Feet per hour by material</b> &middot; <u></u>last week</div>'+mats.map(function(x){ return '<span>'+esc(x.m)+'</span><div class="t">'+(x.c?'<i style="width:'+(x.c/mm*100).toFixed(1)+'%"></i>':'')+(x.p?'<u style="left:'+(x.p/mm*100).toFixed(1)+'%"></u>':'')+'</div><span class="n">'+rateTxt(x.c)+' <small>was '+rateTxt(x.p)+'</small></span>'; }).join("")+'</div>':'<div class="note">No pipe runs in the last 9 weeks.</div>');
+  bindTips(E("cShopSM")); bindTips(E("cShopPipe"));
 }
 /* ===== Most missed time: top 10 field employees (missedtime.js); full 30/60/90 report on Timecard Admin ===== */
 var MISSD=null, MISSW=30;
