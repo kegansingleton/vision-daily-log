@@ -133,7 +133,7 @@ var TABS=[
   row:function(f){return [d10(f.VisitDate),f.SiteName||"",f.Customer||"",f.Technician||"",f.UnitCount||""];},hd:["Date","Site","Customer","Technician","Units serviced"]},
  {k:"bech",t:"Bechtel Daily",id:"d0440f94-6e0e-4941-b34f-2037116ffc4f",date:"ReportDate",body:"ReportHTML",html:true,
   cols:["ReportDate","ReportNumber","Project","ReportedBy","Headcount","StdHours","OTHours","LoginEmail"],
-  row:function(f){return [d10(f.ReportDate),f.ReportNumber||"",f.Project||"",f.ReportedBy||f.LoginEmail||"",(f.Headcount||0)+" crew",hrs(f.StdHours,f.OTHours)];},hd:["Date","Report #","Project","Reported by","Crew","Hours"]},
+  row:function(f){return [d10(f.ReportDate),/^REPLACED\b/.test(f.Title||"")?esc(f.ReportNumber||"")+' <span class="tag late">Replaced</span>':f.ReportNumber||"",f.Project||"",f.ReportedBy||f.LoginEmail||"",(f.Headcount||0)+" crew",hrs(f.StdHours,f.OTHours)];},hd:["Date","Report #","Project","Reported by","Crew","Hours"]},
  {k:"insp",t:"Inspections",name:"Equipment Inspections",date:"InspectionDate",body:"ReportHTML",html:true,
   cols:["InspectionDate","Unit","InspectionKind","TripType","Inspector","HasDefects","SafeToOperate"],
   row:function(f){return [d10(f.InspectionDate),f.Unit||"",(f.InspectionKind||"")+(f.TripType?(" · "+f.TripType):""),f.Inspector||"",tags(f.HasDefects==="Yes"?"DEFECTS":"OK")];},hd:["Date","Unit","Type","Inspector","Result"]},
@@ -356,6 +356,8 @@ async function save(id,box,orig){
   if(rec&&tab.html&&bodyCol&&rec.f[bodyCol]&&patch[bodyCol]===undefined){ var html=String(rec.f[bodyCol]);
     Object.keys(patch).forEach(function(k){ var ov=rec.f[k], nv=patch[k]; if(ov==null||nv==null||typeof ov==="boolean"||/T\d\d:/.test(String(ov))) return; ov=String(ov).trim(); nv=String(nv).trim(); if(ov.length<2||ov===nv) return;
       var a=">"+esc(ov)+"<", b=">"+esc(nv)+"<"; if(html.indexOf(a)>-1){ html=html.split(a).join(b); fixed++; } });
+    /* Bechtel daily sent with no report number: the form's box is empty, so there's no old value to swap */
+    if(tab.k==="bech"&&patch.ReportNumber&&!rec.f.ReportNumber){ var h2=html.replace(/(Report Number:[\s\S]*?Project:<\/td>\s*<td[^>]*>[^<]*<\/td>\s*<td[^>]*>)(\s*<\/td>)/,function(m,x,y){ return x+esc(patch.ReportNumber)+y; }); if(h2!==html){ html=h2; fixed++; } }
     if(fixed){ html=html.replace(/(<p[^>]*>Corrected [^<]*<\/p>)?\s*$/,'')+'<p style="color:#b45309;font-size:12px;margin-top:6px">Corrected '+esc(new Date().toLocaleString())+' by '+esc(loginEmail)+'</p>'; patch[bodyCol]=html; } }
   btn.disabled=true; m.style.color=""; m.textContent="Saving…";
   try{ var t=await getToken();

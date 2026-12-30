@@ -144,13 +144,24 @@ function matchPerson(name,field){
   return S.people.filter(function(p){ var u=norm(p.n).split(" "); return u[u.length-1]===last&&u[0]&&u[0][0]===fi; })[0]||null;
 }
 async function dailyReports(){ var a=INV.start, b=addDays(INV.start,DAYS-1);
-  var rows=await pull(DAILY,"ReportDate,ReportDateText,ReportNumber,Crew,WOHours,RentalsUsed,UsedToday,WorkLines,ReportedBy","fields/ReportDate ge '"+a+"T00:00:00Z' and fields/ReportDate le '"+b+"T23:59:59Z'")
-    .catch(function(){ return pull(DAILY,"ReportDate,ReportDateText,ReportNumber,Crew,WOHours,RentalsUsed,UsedToday,WorkLines,ReportedBy"); });
-  return rows.filter(function(r){ var d=d10(r.ReportDateText||r.ReportDate); return d>=a&&d<=b; }).map(function(r){
-    var o={date:d10(r.ReportDateText||r.ReportDate),no:r.ReportNumber||"",by:r.ReportedBy||""};
+  var rows=await pull(DAILY,"Title,ReportDate,ReportDateText,ReportNumber,Crew,WOHours,RentalsUsed,UsedToday,WorkLines,ReportedBy","fields/ReportDate ge '"+a+"T00:00:00Z' and fields/ReportDate le '"+b+"T23:59:59Z'")
+    .catch(function(){ return pull(DAILY,"Title,ReportDate,ReportDateText,ReportNumber,Crew,WOHours,RentalsUsed,UsedToday,WorkLines,ReportedBy"); });
+  return liveDaily(rows).filter(function(r){ var d=d10(r.ReportDateText||r.ReportDate); return d>=a&&d<=b; }).map(function(r){
+    var o={date:d10(r.ReportDateText||r.ReportDate),no:r.ReportNumber||"",by:r.ReportedBy||"",id:r._id,title:r.Title||""};
     try{ o.crew=JSON.parse(r.Crew||"[]"); }catch(e){ o.crew=[]; } try{ o.wo=r.WOHours?JSON.parse(r.WOHours):null; }catch(e){ o.wo=null; }
     try{ o.work=JSON.parse(r.WorkLines||"[]"); }catch(e){ o.work=[]; } try{ o.rent=r.RentalsUsed?JSON.parse(r.RentalsUsed):null; }catch(e){ o.rent=null; }
     o.used=String(r.UsedToday||""); return o; }); }
+
+/* two or more daily reports for one day: their hours are added together, so somebody has to say whether that's right */
+function dupDays(reps){ var by={}; reps.forEach(function(r){ (by[r.date]=by[r.date]||[]).push(r); }); return Object.keys(by).sort().filter(function(d){ return by[d].length>1; }).map(function(d){ return by[d]; }); }
+function dupHrs(r){ return r2((r.crew||[]).reduce(function(s,p){ return s+num(p.std)+num(p.ot)+num(p.dt); },0)); }
+function dupText(reps){ var D=dupDays(reps); return D.length?" CHECK: more than one daily report for "+D.map(function(g){ return mdy(g[0].date); }).join(", ")+", so those hours may be counted twice. Open the double-check to drop the extra one, then fill again.":""; }
+function dupHtml(reps){ return dupDays(reps).map(function(g){ return '<div class="note crit"><b>'+g.length+' daily reports for '+mdy(g[0].date)+'.</b> Their hours are added together. If one is a repeat, drop it, then fill the invoice again.'+
+    g.map(function(r){ return '<div style="margin-top:6px">'+(r.no?'#'+esc(r.no):'No report number')+', '+esc(r.by)+', '+dupHrs(r)+' hrs (record '+esc(r.id)+') <button class="btn sm g2" data-dropdr="'+esc(r.id)+'" data-drt="'+esc(r.title)+'">Don\'t count this one</button></div>'; }).join("")+'</div>'; }).join(""); }
+document.addEventListener("click",async function(e){ var b=e.target.closest&&e.target.closest("[data-dropdr]"); if(!b) return;
+  if(!confirm("Stop counting this daily report? It stays on file in Admin Review, marked Replaced.")) return; b.disabled=true;
+  try{ await gx("PATCH",G+DAILY+"/items/"+b.getAttribute("data-dropdr")+"/fields",{Title:("REPLACED | "+b.getAttribute("data-drt")).slice(0,250)}); if(E("cRe")) E("cRe").click(); }
+  catch(err){ b.disabled=false; alert("Didn't save: "+err.message); } });
 
 /* ---------- fill hours: from the daily reports, or from timecards (WA taken from the daily report's WO split) ---------- */
 async function tcRows(){ var a=INV.start, b=addDays(INV.start,DAYS-1);
@@ -210,6 +221,7 @@ async function fillHours(src){
   OPENWA={}; setDirty(true); renderEdit();
   var msg=(src==="tc"?tcs.length+" timecard lines":reps.length+" daily reports")+" read. Hours placed on "+order.length+" WA"+(order.length===1?"":"s")+"."+(src==="tc"&&splitDays?" "+splitDays+" person-days were split across WOs using the daily report's split.":"");
   var warn=[]; if(unassigned) warn.push(hrs(unassigned)+" hrs have no WO "+(src==="tc"?"(no daily report, or no WO picked on it)":"on the daily report")+" — they're on an UNASSIGNED WA. Move them, or set the WA #.");
+  if(dupText(reps)) warn.push(dupText(reps).trim());
   if(noLine.length) warn.push("Rentals on the daily reports with no matching rental line on Rates & setup (add one with that daily-report item and unit): "+noLine.join(", ")+".");
   var noCls=[]; (INV.was||[]).forEach(function(w){ (w.rows||[]).forEach(function(r){ if(!r.cls||!cls(r.cls)) if(noCls.indexOf(r.emp)<0) noCls.push(r.emp); }); });
   if(noCls.length) warn.push("No billing class for: "+noCls.join(", ")+" — their hours won't reach the Invoice or Accounting until they have one on Rates & setup.");
@@ -246,6 +258,7 @@ async function renderCheck(){
   var days=reps.map(function(r){return r.date;}), missing=!bech?[]:ds.filter(function(d){ var wd=pd(d).getDay(); var anyTc=names.some(function(n){ return P[n].tc[ds.indexOf(d)]>0; }); return anyTc&&days.indexOf(d)<0; });
   var h='<div class="card"><h2>Double-check — '+mdy(a)+' to '+mdy(b)+'<span class="r"><button class="btn sm g2" id="cRe">&#8635; Re-check</button></span></h2>';
   h+='<div class="note">Compares, person by person and day by day: hours on this invoice'+(bech?', hours on the Bechtel daily reports ('+reps.length+' reports),':'')+' and hours on timecards for job <b>'+esc(S.tcJob)+'</b> ('+tcs.length+' timecard lines).'+(bech?'':' (Daily report columns repeat the invoice — there is no daily report for T&amp;M jobs.)')+'</div>';
+  if(bech) h+=dupHtml(reps);
   h+=bad.length?'<div class="note crit"><b>'+bad.length+' day'+(bad.length===1?"":"s")+' don\'t match.</b> Fix the invoice, or check the daily report / timecard.</div>':'<div class="note ok"><b>Everything matches.</b> Invoice hours = '+(bech?'daily reports = ':'')+'timecards for every person, every day.</div>';
   if(missing.length) h+='<div class="note warn">Timecards show Bechtel time but there is no daily report for: '+missing.map(mdy).join(", ")+'</div>';
   if(Object.keys(unk).length) h+='<div class="note warn">Names not matched to a billing person: '+Object.keys(unk).map(function(k){return esc(k)+" ("+unk[k]+")";}).join(", ")+'. Add them (or their name as it appears there) under Rates &amp; setup → People.</div>';
@@ -360,11 +373,11 @@ E("bXlsx").onclick=async function(){ if(!INV) return; var b=E("bXlsx"), was=b.in
 E("bPrintDR").onclick=async function(){ if(!INV) return;
   var w=window.open("","_blank"); if(!w){ alert("Allow pop-ups for this page to print."); return; }
   w.document.write('<p style="font:16px Arial;padding:30px">Pulling the daily reports…</p>');
-  var a=INV.start, b=addDays(INV.start,DAYS-1), sel="ReportDate,ReportDateText,ReportNumber,ReportedBy,WorkLines,ReportHTML", rows;
+  var a=INV.start, b=addDays(INV.start,DAYS-1), sel="Title,ReportDate,ReportDateText,ReportNumber,ReportedBy,WorkLines,ReportHTML", rows;
   try{ rows=await pull(DAILY,sel,"fields/ReportDate ge '"+a+"T00:00:00Z' and fields/ReportDate le '"+b+"T23:59:59Z'").catch(function(){ return pull(DAILY,sel); }); }
   catch(e){ w.document.body.innerHTML='<p style="font:16px Arial;padding:30px;color:#b91c1c">Couldn\'t load the daily reports: '+esc(e.message)+'</p>'; return; }
   var firstWo=function(r){ var l=[]; try{ l=JSON.parse(r.WorkLines||"[]"); }catch(e){} l=l.map(function(x){ return String(x.wo||"").trim(); }).filter(Boolean).sort(function(x,y){ return x.localeCompare(y,undefined,{numeric:true}); }); return l[0]||"~"; };
-  rows=rows.map(function(r){ return {d:d10(r.ReportDateText||r.ReportDate),wo:firstWo(r),no:r.ReportNumber||"",by:r.ReportedBy||"",html:r.ReportHTML||""}; })
+  rows=liveDaily(rows).map(function(r){ return {d:d10(r.ReportDateText||r.ReportDate),wo:firstWo(r),no:r.ReportNumber||"",by:r.ReportedBy||"",html:r.ReportHTML||""}; })
     .filter(function(r){ return r.d>=a&&r.d<=b; })
     .sort(function(x,y){ return x.d.localeCompare(y.d)||x.wo.localeCompare(y.wo,undefined,{numeric:true})||String(x.no).localeCompare(String(y.no),undefined,{numeric:true}); });
   var title='Bechtel Daily Reports '+mdy(a)+' - '+mdy(b)+(INV.no?' (Inv. '+INV.no+')':'');

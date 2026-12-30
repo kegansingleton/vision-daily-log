@@ -269,10 +269,12 @@ async function syncCrewRoster(){ if(!S||S.key!=="bechtel") return;
 var OLD_ROSTER_DONE=false;
 async function cleanupOldRoster(){ if(OLD_ROSTER_DONE) return; OLD_ROSTER_DONE=true;
   try{ var rows=await pull(DAILY,"Title","fields/Title eq 'CREW ROSTER'"); for(var i=0;i<rows.length;i++){ if(rows[i].Title==="CREW ROSTER") await gx("DELETE",G+DAILY+"/items/"+rows[i]._id); } }catch(e){ console.warn("old roster cleanup",e); } }
+/* leaves out reports a foreman corrected (the correction counts, the old one doesn't) */
+function liveDaily(rows){ return VMBD.live(rows,function(r){ return r._id; },function(r){ return r.Title; }); }
 /* names with hours on the last 3 weeks of daily reports that aren't on the billing people list */
 async function checkDailyNames(){ NOT_BILLED=[]; if(!S||S.key!=="bechtel") return;
   var a=new Date(Date.now()-21*864e5).toISOString().slice(0,10), m={};
-  var rows=await pull(DAILY,"ReportDate,ReportDateText,Crew","fields/ReportDate ge '"+a+"T00:00:00Z'").catch(function(){ return []; });
+  var rows=liveDaily(await pull(DAILY,"Title,ReportDate,ReportDateText,Crew","fields/ReportDate ge '"+a+"T00:00:00Z'").catch(function(){ return []; }));
   rows.forEach(function(r){ var c=[]; try{ c=JSON.parse(r.Crew||"[]"); }catch(e){} var d=d10(r.ReportDateText||r.ReportDate); if(!d) return;
     c.forEach(function(p){ var nm=String(p.name||"").trim(); if(!nm||!(num(p.std)>0||num(p.ot)>0)||matchPerson(nm,"dr")) return; m[nm]=m[nm]||[]; if(m[nm].indexOf(d)<0) m[nm].push(d); }); });
   NOT_BILLED=Object.keys(m).sort().map(function(k){ return {n:k,d:m[k].sort()}; }); }
@@ -370,6 +372,7 @@ function showTab(t){ TAB=t;
 E("tabs").querySelectorAll(".tab").forEach(function(x){ x.onclick=function(){ var t=x.getAttribute("data-t"); if((t==="edit"||t==="check")&&!INV){ alert("Open or start an invoice first."); return; } showTab(t); }; });
 E("bSave").onclick=function(){ saveInvoice(false); };
 </script>
+<script src="/bechteldaily.js"></script>
 <script src="/bechtelbilling-app.js"></script>
 <script src="/bechtelxlsx.js"></script>
 <script src="/feedback.js" defer></script>

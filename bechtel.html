@@ -86,10 +86,18 @@ textarea{min-height:70px;resize:vertical}
 .msg.ok{background:var(--okbg);color:var(--ok);display:block}.msg.err{background:#fde8e8;color:#b91c1c;display:block}
 .denied{max-width:520px;margin:60px auto;padding:20px;text-align:center}
 .person .nb{font-size:12.5px;color:#92400e;background:#fef3c7;border-radius:6px;padding:4px 8px;margin:6px 0 2px}
+.sentrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.sentrow div{flex:1}.sentrow small{display:block;color:var(--mut);font-size:12px}
+.sentrow button,.after button{background:#fff;color:var(--vm2);border:1.5px solid var(--vm2);border-radius:9px;padding:9px 12px;font-size:13.5px;font-weight:700;cursor:pointer}
+.nonum{color:#b45309;font-weight:700}
+.after{display:none;gap:8px;margin:10px 0}.after button{flex:1;padding:12px}
+.corr{display:none;background:#fef3c7;border:1.5px solid #f59e0b;color:#78350f;border-radius:10px;padding:12px;margin:0 0 12px;font-size:14px;line-height:1.45}
+.corr a{color:#7f1d1d;font-weight:700}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.4/lib/msal-browser.min.js"></script>
 <script src="/roles.js"></script>
 <script src="/draft.js"></script>
+<script src="/bechteldaily.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/favicon-32.png">
@@ -109,6 +117,12 @@ textarea{min-height:70px;resize:vertical}
 </div></header>
 <div id="denied" class="denied" style="display:none"><h2 style="color:#7f1d1d">Not available</h2><p>The Bechtel daily report is for owners, admins and service. Signed in as <b id="deniedWho"></b>.</p><p><a href="/portal.html">&#8962; Home</a></p></div>
 <div class="wrap" id="app" style="display:none">
+  <div class="corr" id="corr"></div>
+  <div class="card" id="sentCard" style="display:none">
+    <h2>Already sent <span class="tag">last 14 days</span></h2>
+    <div class="hint" style="margin-top:0">Wrong report number, hours or WO? Tap Correct, fix it and send. You get a new PDF and the old one no longer counts. Don't start a second report for the same day.</div>
+    <div id="sent"></div>
+  </div>
   <div class="card">
     <h2><span class="n">1</span> Report</h2>
     <div class="grid2">
@@ -164,9 +178,11 @@ textarea{min-height:70px;resize:vertical}
     <label>Name <span class="req">*</span></label><input type="text" id="reportedBy">
     <label>Signature</label>
     <div class="sigwrap"><canvas id="sig"></canvas><button type="button" class="sigclr" id="sigClr">Clear</button></div>
+    <div class="hint" id="sigKept" style="display:none">Your signature from the original report is kept. Sign above to replace it, or tap Clear to remove it.<br><img id="sigKeptImg" alt="Signature on the original report" style="height:40px;background:#fff;border:1px solid var(--line);border-radius:6px;margin-top:4px"></div>
     <div class="hint">Reviewed By is left blank for Bechtel to sign.</div>
   </div>
   <div class="msg" id="msg"></div>
+  <div class="after" id="after"><button type="button" id="afterFix">Correct this report</button><button type="button" id="afterNew">Start a new report</button></div>
 </div>
 <div class="foot" id="foot" style="display:none"><div class="inner"><button class="btn btn2" id="printBtn">&#128424; Print</button><button class="btn" id="submitBtn">Submit report</button></div></div>
 
@@ -325,6 +341,8 @@ function renderWork(){
 E("addWo").onclick=function(){ var last=WORK[WORK.length-1]||{}; WORK.push({mp:last.mp||"",wa:last.wa||"",wo:"",desc:""}); renderWork(); var t=E("work").querySelectorAll(".wo"); t=t[t.length-1]; if(t) t.querySelector(last.wa?'[data-f="wo"]':'[data-f="wa"]').focus(); if(window.VMDraft) VMDraft.touch(); };
 
 /* ===== signature ===== */
+var SIGKEEP="";
+function keepSig(s){ SIGKEEP=s||""; E("sigKept").style.display=SIGKEEP?"block":"none"; if(SIGKEEP) E("sigKeptImg").src=SIGKEEP; }
 var SIG=(function(){ var c=E("sig"), g=c.getContext("2d"), on=false, used=false;
   function size(){ var r=c.getBoundingClientRect(); if(!r.width) return; var d=window.devicePixelRatio||1; c.width=r.width*d; c.height=r.height*d; g.setTransform(d,0,0,d,0,0); g.lineWidth=2.4; g.lineCap="round"; g.strokeStyle="#111"; used=false; }
   function pt(e){ var r=c.getBoundingClientRect(), t=e.touches?e.touches[0]:e; return [t.clientX-r.left,t.clientY-r.top]; }
@@ -332,7 +350,7 @@ var SIG=(function(){ var c=E("sig"), g=c.getContext("2d"), on=false, used=false;
   function move(e){ if(!on) return; e.preventDefault(); var p=pt(e); g.lineTo(p[0],p[1]); g.stroke(); used=true; }
   function up(){ on=false; }
   c.addEventListener("pointerdown",down); c.addEventListener("pointermove",move); window.addEventListener("pointerup",up);
-  E("sigClr").onclick=function(){ size(); };
+  E("sigClr").onclick=function(){ size(); keepSig(""); };
   return {size:size,data:function(){ if(!used) return ""; var o=document.createElement("canvas"), sc=Math.min(1,500/c.width); o.width=c.width*sc; o.height=c.height*sc; var x=o.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,o.width,o.height); x.drawImage(c,0,0,o.width,o.height); return o.toDataURL("image/jpeg",0.7); }};
 })();
 
@@ -344,7 +362,7 @@ function formData(){ var h=getHdr();
     used:(function(){ var ru=rentalsUsed(), has=function(n){ return ru.filter(function(x){return x.item===n;})[0]; }, ex=ru.filter(function(x){ return ["Pump Trailer","Power Snake","Sewer Camera"].indexOf(x.item)<0; }).map(rentTxt);
       [["Pump Trailer"],["Power Snake"],["Sewer Camera"]].forEach(function(n){ var x=has(n[0]); if(x&&x.unit!=="Daily") ex.unshift(rentTxt(x)); });
       return {pump:!!has("Pump Trailer"),snake:!!has("Power Snake"),camera:!!has("Sewer Camera"),other:ex.length>0,otherText:ex.join(", ")}; })(),
-    comments:E("comments").value.trim(), reportedBy:E("reportedBy").value.trim(), sig:SIG.data(), loginEmail:loginEmail, submittedAt:new Date().toLocaleString()}; }
+    comments:E("comments").value.trim(), reportedBy:E("reportedBy").value.trim(), sig:SIG.data()||SIGKEEP, loginEmail:loginEmail, submittedAt:new Date().toLocaleString()}; }
 function formHTML(a){
   var B="border:1px solid #444;", TAN="background:#f3d3a4;", ORG="background:#eea36a;", BLU="background:#a9d6f5;", GLD="background:#f5d77a;",
       td="padding:3px 6px;font-size:11.5px;"+B, lab="padding:3px 6px;font-size:11.5px;font-weight:700;color:#3b2a14;"+B+TAN;
@@ -387,6 +405,58 @@ function formHTML(a){
 E("printBtn").onclick=function(){ var w=window.open("","_blank"); if(!w){ alert("Allow pop-ups to print."); return; }
   var a=formData(); w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Subcontractor Daily Report '+esc(a.date)+'</title><style>@page{size:letter;margin:.4in}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>'+formHTML(a)+'</body></html>'); w.document.close(); setTimeout(function(){ w.print(); },400); };
 
+/* ===== already sent + correct a sent report =====
+   The PDF email goes out only when a new row is added, so a correction is a new row that replaces the old one (see bechteldaily.js). */
+var SENT=[], SENTALL=false, CORR=null, DONE=null, OKNONUM=false, OKDUP="", K_DRAFT="vm_bechtel_draft_v1";
+function pj(s){ try{ var a=JSON.parse(s||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+async function loadSent(){ try{ var t=await token(), d=new Date(); d.setDate(d.getDate()-14); var from=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2), rows=[];
+    var url=GRAPH+LIST+"/items?$expand=fields($select=Title,ReportDateText,ReportNumber,LoginEmail,StdHours,OTHours,Headcount,SubmittedAt)&$top=200&$filter="+encodeURIComponent("fields/LoginEmail eq '"+loginEmail.replace(/'/g,"''")+"' and fields/ReportDate ge '"+from+"T00:00:00Z'");
+    while(url){ var r=await fetch(url,{headers:{Authorization:"Bearer "+t,Prefer:"HonorNonIndexedQueriesWarningMayFailRandomly"}}); if(!r.ok) throw new Error("HTTP "+r.status); var j=await r.json(); (j.value||[]).forEach(function(i){ if(i.fields) rows.push({id:String(i.id),f:i.fields}); }); url=j["@odata.nextLink"]||null; }
+    SENT=VMBD.live(rows,function(r){return r.id;},function(r){return r.f.Title;}); }catch(e){ console.warn("sent reports",e); }
+  renderSent(); }
+function renderSent(){ SENT.sort(function(a,b){ return String(b.f.ReportDateText||"").localeCompare(String(a.f.ReportDateText||""))||(+b.id)-(+a.id); });
+  E("sentCard").style.display=SENT.length&&!CORR?"block":"none";
+  E("sent").innerHTML=(SENTALL?SENT:SENT.slice(0,3)).map(function(r){ var f=r.f; return '<div class="sentrow"><div><b>'+esc(nice(f.ReportDateText))+'</b> &nbsp;'+(f.ReportNumber?'#'+esc(f.ReportNumber):'<span class="nonum">No report number</span>')+'<small>'+(+f.Headcount||0)+' crew, '+r2(num(f.StdHours)+num(f.OTHours))+' hrs. Sent '+esc(f.SubmittedAt||"")+'</small></div><button type="button" data-fix="'+esc(r.id)+'">Correct</button></div>'; }).join("")+(!SENTALL&&SENT.length>3?'<div class="hint"><a href="#" id="sentMore">Show older ('+(SENT.length-3)+')</a></div>':'');
+  if(E("sentMore")) E("sentMore").onclick=function(e){ e.preventDefault(); SENTALL=true; renderSent(); };
+  E("sent").querySelectorAll("[data-fix]").forEach(function(b){ b.onclick=function(){ startCorr(b.getAttribute("data-fix"),b); }; }); }
+function showCorr(){ E("corr").style.display=CORR?"block":"none";
+  if(CORR){ E("corr").innerHTML='<b>Correcting the '+esc(nice(CORR.date))+' report'+(CORR.no?' (#'+esc(CORR.no)+')':' (sent with no report number)')+'.</b> Fix what\'s wrong, then tap Send corrected report. <a href="#" id="corrX">Cancel</a>';
+    E("corrX").onclick=function(e){ e.preventDefault(); if(!confirm("Stop correcting? The report you already sent stays as it is.")) return; if(window.VMDraft) VMDraft.clear(K_DRAFT); location.reload(); }; }
+  E("submitBtn").textContent=CORR?"Send corrected report":"Submit report"; renderSent(); }
+/* the date box ignores a page setting it to today, so pick it the way a person would */
+function setDate(d){ var i=E("rDate"), s=i.previousElementSibling; if(s&&s.tagName==="SELECT"&&Array.prototype.some.call(s.options,function(o){return o.value===d;})){ s.value=d; s.dispatchEvent(new Event("change",{bubbles:true})); } else i.value=d; }
+async function startCorr(id,b){
+  var typed=!DONE&&(localStorage.getItem(K_DRAFT)||CREW.some(function(p){ return num(p.std)||num(p.ot)||num(p.dt); })||WORK.some(function(w){ return (w.wa||w.wo||w.desc||"").trim(); }));
+  if(typed&&!confirm("This clears what's typed on the form now and opens the report you already sent. Go ahead?")) return;
+  var was=b?b.textContent:""; if(b){ b.disabled=true; b.textContent="Opening…"; }
+  try{ var t=await token(), r=await fetch(GRAPH+LIST+"/items/"+id+"?$expand=fields",{headers:{Authorization:"Bearer "+t}}); if(!r.ok) throw new Error("HTTP "+r.status);
+    var f=(await r.json()).fields||{}; if(VMBD.isReplaced(f.Title)) throw new Error("that one was already replaced; reload the page");
+    if(window.VMDraft) VMDraft.clear(K_DRAFT);
+    var doc=new DOMParser().parseFromString(f.ReportHTML||"","text/html"), tds=Array.prototype.slice.call(doc.querySelectorAll("td")), txt=function(x){ return x?x.textContent.trim():""; };
+    var strCell=tds.filter(function(x){ return txt(x)==="STR(s):"; })[0], subCell=tds.filter(function(x){ return txt(x)==="Subcontract No.:"; })[0], subRow=subCell?subCell.parentNode.children:[];
+    var repCell=tds.filter(function(x){ return txt(x)==="Reported By:"; })[0], sg=repCell&&repCell.parentNode.nextElementSibling?repCell.parentNode.nextElementSibling.querySelector("img"):null;
+    var saved=lsGet(K_HDR)||HDR_DEF, or=function(v,d){ return v==null?d:v; };
+    setHdr({contractor:or(f.Contractor,saved.contractor),subcontractor:or(f.Subcontractor,saved.subcontractor),subNo:or(f.SubcontractNo,saved.subNo),project:or(f.Project,saved.project),str1:strCell?txt(strCell.nextElementSibling):saved.str1,str2:subRow[3]?txt(subRow[3]):saved.str2});
+    var d=f.ReportDateText||String(f.ReportDate||"").slice(0,10);
+    CORR={id:String(id),date:d,no:f.ReportNumber||"",title:f.Title||""}; DONE=null; OKNONUM=false; OKDUP="";
+    setDate(d); E("reportNo").value=f.ReportNumber||""; E("comments").value=f.SpecialComments||""; E("reportedBy").value=f.ReportedBy||loginName;
+    if(f.Weather&&!Array.prototype.some.call(E("weather").options,function(o){return o.value===f.Weather;})) E("weather").add(new Option(f.Weather,f.Weather)); E("weather").value=f.Weather||"";
+    WORK=pj(f.WorkLines).map(function(w){ return {mp:w.mp||"",wa:w.wa||"",wo:w.wo||"",desc:w.desc||""}; }); if(!WORK.length) WORK=[{mp:"",wa:"",wo:"",desc:""}];
+    var wh=pj(f.WOHours), z=function(v){ return num(v)?String(v):""; };
+    CREW=pj(f.Crew).map(function(p){ var i=wh.findIndex(function(x){ return nrm(x.name)===nrm(p.name); }), w=i>-1?wh.splice(i,1)[0]:null;
+      return {cls:p.cls||"",name:p.name||"",std:z(p.std),ot:z(p.ot),dt:z(p.dt),asg:p.asg||"",ini:p.ini||"",ppe:p.ppe||"",alloc:((w&&w.alloc)||[]).map(function(a){ return {k:lkey(a),st:z(a.st),ot:z(a.ot),dt:z(a.dt)}; })}; });
+    E("iniReq").checked=CREW.some(function(p){ return p.ini; });
+    rentReset(); RENT_OTHER=""; pj(f.RentalsUsed).forEach(function(u){ var it=String(u.item||""), n=RENT[it]?it:"Other"; if(n==="Other") RENT_OTHER=it.replace(/^Other:?\s*/,""); RENT[n]={on:true,unit:u.unit||"Daily",hrs:u.unit==="Hourly"?String(u.qty):""}; });
+    renderRent(); renderWork(); renderCrew(); SIG.size(); keepSig(sg&&/^data:image\//.test(sg.getAttribute("src")||"")?sg.getAttribute("src"):"");
+    E("msg").className="msg"; E("after").style.display="none"; E("submitBtn").disabled=false; showCorr(); window.scrollTo(0,0); setTimeout(function(){ if(CORR&&window.VMDraft&&VMDraft.touch) VMDraft.touch(); },1700); if(!CORR.no) E("reportNo").focus();
+  }catch(e){ alert("Couldn't open that report ("+e.message+"). Check your signal and try again."); }
+  if(b){ b.disabled=false; b.textContent=was; } }
+E("afterFix").onclick=function(){ if(DONE) startCorr(DONE,this); };
+E("afterNew").onclick=function(){ location.reload(); };
+E("reportNo").addEventListener("input",function(){ OKNONUM=false; });
+/* mark the old one; if this can't get through, "Replaces #" on the new one already drops it */
+async function markOld(t,c){ for(var n=0;n<3;n++){ try{ var r=await fetch(GRAPH+LIST+"/items/"+c.id+"/fields",{method:"PATCH",headers:{Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify({Title:("REPLACED | "+c.title).slice(0,250)})}); if(r.ok) return true; }catch(e){} await new Promise(function(x){ setTimeout(x,800); }); } return false; }
+
 /* ===== submit ===== */
 function submitReport(){
   var msg=E("msg"), btn=E("submitBtn"), a=formData();
@@ -397,11 +467,15 @@ function submitReport(){
   var noPpe=CREW.filter(function(p){ return (p.name||"").trim()&&(num(p.std)>0||num(p.ot)>0||num(p.dt)>0)&&!p.ppe; }).map(function(p){ return p.name; }); if(noPpe.length) miss.push("PPE level for "+noPpe.join(", "));
   if(iniOn()){ var noIni=CREW.filter(function(p){ return (p.name||"").trim()&&(num(p.std)>0||num(p.ot)>0||num(p.dt)>0)&&!String(p.ini||"").trim(); }).map(function(p){ return p.name; }); if(noIni.length) miss.push("initials from "+noIni.join(", ")); }
   if(miss.length){ msg.className="msg err"; msg.textContent="Still needed: "+miss.join(", ")+"."; return; }
+  if(!a.reportNo&&!OKNONUM){ OKNONUM=true; msg.className="msg err"; msg.textContent="There's no report number. Enter it at the top, or tap "+(CORR?"Send corrected report":"Submit report")+" again to send it without one."; E("reportNo").scrollIntoView({behavior:"smooth",block:"center"}); return; }
+  var dup=SENT.filter(function(r){ return r.f.ReportDateText===a.date&&!(CORR&&CORR.id===r.id); })[0];
+  if(dup&&OKDUP!==a.date){ OKDUP=a.date; msg.className="msg err"; msg.textContent="You already sent a report for "+nice(a.date)+(dup.f.ReportNumber?" (#"+dup.f.ReportNumber+")":" (no report number)")+". To fix that one, use Correct under Already sent. If this really is a second report for that day, tap the button again."; return; }
+  var corr=CORR;
   var s=0,o=0,dd=0,n=0; a.crew.forEach(function(p){ s+=p.std; o+=p.ot; dd+=(p.dt||0); if(p.std>0||p.ot>0||p.dt>0) n++; });
   var fname="Bechtel Daily Report - "+a.date+(a.reportNo?" - "+a.reportNo:"");
   var used=rentalsUsed().map(rentTxt).join(", ");
   if(rentalsUsed().some(function(x){ return x.unit==="Hourly"&&!(x.qty>0); })) { msg.className="msg err"; msg.textContent="Enter the hours for each rental marked Hourly."; return; }
-  var fields={Title:a.date+" | "+(a.reportNo||"no report #")+" | "+a.reportedBy, ReportDate:a.date+"T12:00:00Z", ReportDateText:a.date, ReportNumber:a.reportNo, Weather:a.weather,
+  var fields={Title:a.date+" | "+(a.reportNo||"no report #")+" | "+a.reportedBy+(corr?" | Replaces #"+corr.id:""), ReportDate:a.date+"T12:00:00Z", ReportDateText:a.date, ReportNumber:a.reportNo, Weather:a.weather,
     Contractor:a.hdr.contractor, Subcontractor:a.hdr.subcontractor, SubcontractNo:a.hdr.subNo, Project:a.hdr.project, STR1:a.hdr.str1, STR2:a.hdr.str2,
     Crew:JSON.stringify(a.crew), WorkLines:JSON.stringify(a.work), UsedToday:used, SpecialComments:a.comments, ReportedBy:a.reportedBy,
     StdHours:r2(s), OTHours:r2(o), DTHours:r2(dd), Headcount:n, SubmittedBy:a.loginEmail, LoginEmail:a.loginEmail, SubmittedAt:a.submittedAt, FileName:fname, ReportHTML:formHTML(a), WOHours:JSON.stringify(woHours()), RentalsUsed:JSON.stringify(rentalsUsed())};
@@ -411,11 +485,13 @@ function submitReport(){
     .then(function(t){ /* only send columns the list actually has, so a missing column never blocks the report (everything is still in ReportHTML) */
       return fetch(GRAPH+LIST+"/columns?$select=name,readOnly",{headers:{Authorization:"Bearer "+t}}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; })
         .then(function(c){ if(c&&c.value&&c.value.length){ var ok={}; c.value.forEach(function(x){ if(!x.readOnly) ok[x.name]=1; }); Object.keys(fields).forEach(function(k){ if(k!=="Title"&&!ok[k]) delete fields[k]; }); }
-          return vmPostRetry(GRAPH+LIST+"/items",t,{fields:fields}); }); })
-    .then(function(){ if(window.VMDraft) VMDraft.clear("vm_bechtel_draft_v1");
+          return vmPostRetry(GRAPH+LIST+"/items",t,{fields:fields}); })
+        .then(function(j){ DONE=String(j.id); if(corr) return markOld(t,corr); }); })
+    .then(function(){ SENT=SENT.filter(function(r){ return !(corr&&r.id===corr.id); }).concat([{id:DONE,f:{Title:fields.Title,ReportDateText:a.date,ReportNumber:a.reportNo,StdHours:fields.StdHours,OTHours:fields.OTHours,Headcount:n,SubmittedAt:a.submittedAt}}]); CORR=null; showCorr();
+      if(window.VMDraft) VMDraft.clear("vm_bechtel_draft_v1");
       lsSet(K_HDR,a.hdr); lsSet(K_CREW,a.crew.map(function(p){ return {cls:p.cls,name:p.name,asg:p.asg,ppe:p.ppe,h:(p.std>0||p.ot>0||p.dt>0)?1:0}; }));
       var nb=ROSTER?a.crew.filter(function(p){ return (p.std>0||p.ot>0||p.dt>0)&&!onRoster(p.name); }).map(function(p){ return p.name; }):[];
-      msg.className="msg ok"; msg.textContent="Submitted. The PDF is on its way to you ("+a.loginEmail+") and reports@visionmech.net — forward or print it for Bechtel."+(nb.length?" Not on the billing list yet: "+nb.join(", ")+". The office will see them flagged on Bechtel Billing.":""); btn.textContent="Submitted"; })
+      msg.className="msg ok"; msg.textContent=(corr?"Corrected report sent. It replaces the one you sent before. ":"Submitted. ")+"The PDF is on its way to you ("+a.loginEmail+") and reports@visionmech.net — forward or print it for Bechtel."+(nb.length?" Not on the billing list yet: "+nb.join(", ")+". The office will see them flagged on Bechtel Billing.":""); btn.textContent="Submitted"; E("after").style.display="flex"; })
     .catch(function(e){ msg.className="msg err"; msg.textContent="Could not submit yet ("+e.message+"). Move to better signal and tap Submit again."; btn.disabled=false; });
 }
 E("submitBtn").onclick=submitReport;
@@ -447,7 +523,7 @@ async function showApp(a){
   rentReset(); renderRent();
   E("reportedBy").value=loginName;
   E("clsList").innerHTML=CLASSES.map(function(c){return '<option value="'+esc(c)+'">';}).join(""); E("nameList").innerHTML=NAMES.map(function(n){return '<option value="'+esc(n)+'">';}).join("");
-  renderCrew(); renderWork();
+  renderCrew(); renderWork(); loadSent();
   E("app").style.display="block"; E("foot").style.display="block"; setTimeout(SIG.size,50);
 }
 E("signin").onclick=function(){ msal_i.loginRedirect({scopes:["openid","profile","email",GRAPH_SCOPE]}); };
@@ -458,7 +534,7 @@ window.addEventListener("resize",function(){ clearTimeout(window._sz); window._s
 /* running draft — saved on this device until Submit */
 (function(){ var started=false; function go(){ if(started||!window.VMDraft) return; started=true;
     VMDraft.form({key:"vm_bechtel_draft_v1",root:"#app",label:function(){ return E("reportNo").value||E("rDate").value; },
-      extra:{get:function(){ return {crew:CREW,work:WORK,ini:iniOn(),rent:RENT,rentOther:RENT_OTHER}; }, set:function(x){ if(!x) return; if(x.rent){ Object.keys(x.rent).forEach(function(k){ if(RENT[k]) RENT[k]=x.rent[k]; }); RENT_OTHER=x.rentOther||""; renderRent(); } if(typeof x.ini==="boolean") E("iniReq").checked=x.ini; if(x.crew&&x.crew.length){ CREW=x.crew; renderCrew(); } if(x.work&&x.work.length){ WORK=x.work; renderWork(); renderCrew(); } }}}); }
+      extra:{get:function(){ return {crew:CREW,work:WORK,ini:iniOn(),rent:RENT,rentOther:RENT_OTHER,corr:CORR,sigKeep:CORR?SIGKEEP:""}; }, set:function(x){ if(!x) return; if(x.corr&&x.corr.id){ CORR=x.corr; setDate(CORR.date); keepSig(x.sigKeep||""); showCorr(); } if(x.rent){ Object.keys(x.rent).forEach(function(k){ if(RENT[k]) RENT[k]=x.rent[k]; }); RENT_OTHER=x.rentOther||""; renderRent(); } if(typeof x.ini==="boolean") E("iniReq").checked=x.ini; if(x.crew&&x.crew.length){ CREW=x.crew; renderCrew(); } if(x.work&&x.work.length){ WORK=x.work; renderWork(); renderCrew(); } }}}); }
   var _o=window.showApp; window.showApp=function(){ var r=_o.apply(this,arguments); Promise.resolve(r).then(function(){ if(E("app").style.display!=="none") setTimeout(go,300); }); return r; };
 })();
 </script>
